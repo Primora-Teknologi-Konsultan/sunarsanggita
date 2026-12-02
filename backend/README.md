@@ -1,0 +1,127 @@
+# Sunar Sanggita Scheduling API
+
+Backend MVP penjadwalan les Sunar Sanggita. Schema database mengikuti rancangan final pada `Database_sunar sanggita.docx`, dengan koreksi constraint dan penamaan.
+
+## Menjalankan proyek
+
+1. Salin `.env.example` menjadi `.env`.
+2. Aktifkan Docker Desktop.
+3. Jalankan PostgreSQL: `docker compose up -d postgres`.
+4. Jalankan migrasi: `npm run prisma:migrate -- --name init`.
+5. Tambahkan data dummy: `npm run db:seed`.
+6. Jalankan API: `npm run dev`.
+
+Login data dummy:
+
+- Admin: `admin.demo@sunar.test` / `DemoPassword123!`
+- Pengajar: `pengajar.demo@sunar.test` / `DemoPassword123!`
+
+Kedua peran login dengan email dan password melalui endpoint yang sama. Frontend membaca nilai `role` dari respons untuk mengarahkan admin atau pengajar.
+
+Ganti seluruh password dan `JWT_SECRET` sebelum deployment produksi.
+
+Health check: `GET http://localhost:3000/api/health`.
+
+Kontrak request/response lengkap tersedia di [`API_CONTRACT.md`](API_CONTRACT.md).
+
+Status verifikasi backend tersedia di [`docs/BACKEND_STATUS.md`](docs/BACKEND_STATUS.md), sedangkan panduan VPS tersedia di [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+Postman Collection:
+
+- `postman/Sunar_Sanggita_API.postman_collection.json`
+- `postman/Local.postman_environment.json`
+
+## Pengujian
+
+Pastikan PostgreSQL berjalan dan seed sudah diterapkan, lalu jalankan:
+
+```bash
+npm test
+npm run typecheck
+npm run build
+```
+
+## Menjalankan seluruh layanan dengan Docker
+
+```bash
+docker compose up -d --build
+```
+
+Service API menjalankan migration otomatis sebelum server dimulai. Gunakan `docker compose logs -f api` untuk melihat log dan `docker compose down` untuk menghentikan layanan tanpa menghapus volume database.
+
+## Endpoint master data
+
+Setiap resource berikut menyediakan `GET /`, `GET /:id`, `POST /`, `PATCH /:id`, dan `DELETE /:id`:
+
+| Resource | Endpoint dasar | Catatan |
+| --- | --- | --- |
+| Pengajar | `/api/teachers` | Pembuatan akun, hash password, dan relasi instrumen dilakukan otomatis |
+| Instrumen | `/api/instruments` | Tidak dapat dihapus jika sudah digunakan jadwal |
+| Studio | `/api/studios` | Tidak dapat dihapus jika sudah digunakan jadwal; dapat dinonaktifkan |
+| Wali | `/api/guardians` | Detail wali menyertakan daftar siswa |
+| Siswa | `/api/students` | Tidak dapat dihapus jika memiliki riwayat; ubah menjadi `NONAKTIF` |
+
+Nomor WhatsApp menggunakan format internasional tanpa tanda `+`, misalnya `6281234567890`.
+
+## Struktur database
+
+Tabel utama:
+
+- `pengguna`, `pengajar`, `instrumen`, dan `pengajar_instrumen`
+- `studio`, `wali`, dan `siswa`
+- `slot_jadwal` dan `pendaftaran`
+- `notifikasi`
+- `ringkasan_jadwal_ai` sebagai fitur tambahan
+
+Semua primary key menggunakan UUID. Nama tabel dan kolom database menggunakan bahasa Indonesia, sedangkan nama model pada kode menggunakan bahasa Inggris agar konsisten dengan TypeScript.
+
+## Endpoint jadwal
+
+| Method | Endpoint | Fungsi |
+| --- | --- | --- |
+| GET | `/api/schedules` | Daftar/filter jadwal |
+| GET | `/api/schedules/:id` | Detail jadwal dan murid |
+| POST | `/api/schedules` | Membuat jadwal |
+| PATCH | `/api/schedules/:id` | Memperbarui/status jadwal |
+| DELETE | `/api/schedules/:id` | Menghapus jadwal tanpa pendaftaran |
+| POST | `/api/schedules/:id/enrollments` | Mendaftarkan murid |
+
+Filter yang tersedia: `teacherId`, `studioId`, `from`, dan `to`.
+
+Contoh membuat jadwal studio:
+
+```json
+{
+  "startsAt": "2026-12-02T09:00:00+07:00",
+  "endsAt": "2026-12-02T10:00:00+07:00",
+  "teacherId": "uuid-pengajar",
+  "instrumentId": "uuid-instrumen",
+  "locationType": "STUDIO",
+  "studioId": "uuid-studio",
+  "visitAddress": null,
+  "capacity": 6
+}
+```
+
+Contoh pendaftaran:
+
+```json
+{
+  "studentId": "uuid-siswa",
+  "type": "REGULER"
+}
+```
+
+## Aturan bisnis yang diterapkan
+
+- Kapasitas harus positif dan tidak boleh melebihi kapasitas studio.
+- Jadwal studio wajib menggunakan studio aktif; jadwal visit menggunakan alamat kunjungan dan tidak memengaruhi kapasitas studio.
+- Waktu berada pada interval 30 menit dengan durasi 60, 90, atau 120 menit.
+- Beberapa jadwal boleh overlap di studio yang sama selama total siswa pada setiap interval tidak melebihi kapasitas studio.
+- Pengajar hanya dapat mengajar instrumen yang terdaftar padanya.
+- Jadwal pengajar dan pemakaian studio tidak boleh bertabrakan.
+- Satu siswa hanya dapat terdaftar sekali pada satu slot.
+- Pendaftaran ditolak ketika kuota penuh atau jadwal tidak berstatus `DIBUKA`.
+- Jadwal yang sudah memiliki pendaftaran tidak dapat dihapus; gunakan status `DIBATALKAN`.
+- Proses pendaftaran menggunakan transaksi serializable untuk mencegah kelebihan kuota akibat request bersamaan.
+- Data pribadi asli tidak digunakan pada seed; seluruh data seed merupakan data dummy.

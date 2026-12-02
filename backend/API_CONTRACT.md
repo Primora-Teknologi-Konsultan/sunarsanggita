@@ -1,0 +1,160 @@
+# Kontrak API Sunar Sanggita
+
+Base URL development: `http://localhost:3000/api`
+
+Semua endpoint selain health check dan login memerlukan header:
+
+```http
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+```
+
+## Autentikasi
+
+### Login
+
+`POST /auth/login`
+
+```json
+{
+  "email": "admin.demo@sunar.test",
+  "password": "DemoPassword123!"
+}
+```
+
+Respons berisi `accessToken`, `tokenType`, dan profil pengguna. Frontend tidak boleh menyimpan password. Untuk MVP, token dapat disimpan di memori aplikasi; hindari localStorage untuk deployment produksi jika autentikasi berbasis cookie tersedia.
+
+Admin dan pengajar memakai payload login yang sama, yaitu `email` dan `password`. Gunakan `data.user.role` (`ADMIN` atau `PENGAJAR`) dari respons untuk menentukan halaman tujuan. ID pengajar bukan pengganti password.
+
+### Profil aktif
+
+`GET /auth/me`
+
+## Hak akses
+
+| Operasi | Admin | Pengajar |
+| --- | --- | --- |
+| Melihat master data | Ya | Ya |
+| Mengubah master data | Ya | Tidak |
+| Membuat/mengubah jadwal | Ya | Tidak |
+| Melihat jadwal | Semua | Milik sendiri |
+| Mendaftarkan siswa | Ya | Tidak |
+| Mengubah kehadiran | Ya | Hanya jadwal sendiri |
+| Memproses notifikasi | Ya | Tidak |
+
+## Master data
+
+Resource: `/teachers`, `/instruments`, `/studios`, `/guardians`, `/students`.
+
+Masing-masing mendukung `GET /`, `GET /:id`, `POST /`, `PATCH /:id`, dan `DELETE /:id`. Operasi tulis hanya untuk admin.
+
+Contoh membuat studio:
+
+```json
+{
+  "name": "Studio Utama",
+  "address": "Jl. Contoh Nomor 10, Denpasar",
+  "maxCapacity": 6
+}
+```
+
+Contoh membuat pengajar:
+
+```json
+{
+  "name": "Nama Pengajar",
+  "email": "pengajar@example.com",
+  "password": "minimal-8-karakter",
+  "whatsapp": "6281234567890",
+  "instrumentIds": ["uuid-instrumen"]
+}
+```
+
+## Jadwal dan pendaftaran
+
+- `GET /schedules` — mendukung filter `teacherId`, `studioId`, `from`, dan `to`.
+- `GET /schedules/:id`
+- `POST /schedules`
+- `PATCH /schedules/:id`
+- `DELETE /schedules/:id`
+- `POST /schedules/:id/enrollments`
+
+Respons jadwal memuat `remainingCapacity`.
+
+```json
+{
+  "startsAt": "2026-12-02T09:00:00+07:00",
+  "endsAt": "2026-12-02T10:00:00+07:00",
+  "teacherId": "uuid-pengajar",
+  "instrumentId": "uuid-instrumen",
+  "locationType": "STUDIO",
+  "studioId": "uuid-studio",
+  "visitAddress": null,
+  "capacity": 6
+}
+```
+
+Untuk jadwal kunjungan gunakan `locationType: "VISIT"`, `studioId: null`, dan isi `visitAddress`.
+
+Waktu mulai/selesai wajib berada pada kelipatan 30 menit. Durasi yang diterima adalah 60, 90, atau 120 menit.
+
+### Kapasitas studio per interval
+
+`GET /capacity/studios?date=2026-12-15&startTime=09:00`
+
+Respons berisi `used`, `capacity`, `remaining`, dan `isFull` untuk setiap studio pada interval 30 menit. Kapasitas terpakai merupakan total siswa aktif pada seluruh jadwal studio yang overlap. Jadwal visit tidak dihitung.
+
+Pendaftaran:
+
+```json
+{
+  "studentId": "uuid-siswa",
+  "type": "REGULER"
+}
+```
+
+## Kehadiran dan pembatalan
+
+- `GET /enrollments/:id`
+- `PATCH /enrollments/:id/status`
+
+```json
+{
+  "status": "HADIR"
+}
+```
+
+Nilai status: `TERDAFTAR`, `DIBATALKAN`, `HADIR`, atau `TIDAK_HADIR`.
+
+## Notifikasi
+
+- `GET /notifications?status=TERJADWAL`
+- `GET /notifications?type=PENGINGAT&recipient=PENGAJAR`
+- `GET /notifications?type=KONFIRMASI&from=2035-06-01T00:00:00.000Z&to=2035-06-30T23:59:59.999Z&search=Dimas`
+- `POST /notifications/process-mock`
+
+Filter daftar: `status`, `type`, `recipient`, `from`, `to`, dan `search` (nama siswa). Respons daftar juga memiliki `meta.summary` berisi jumlah per status untuk kartu Terjadwal/Terkirim/Gagal.
+
+Pendaftaran otomatis membuat konfirmasi dan pengingat H-1 untuk wali serta pengajar. Pembatalan pendaftaran juga memberi tahu keduanya. Perubahan atau pembatalan jadwal membuat notifikasi `PERUBAHAN_JADWAL` atau `PEMBATALAN`. Selama WhatsApp Cloud API belum dikonfigurasi, `process-mock` bertindak sebagai fallback dan menandai pesan jatuh tempo sebagai terkirim.
+
+Pemetaan frontend:
+
+- halaman **Pengingat**: `type=PENGINGAT`;
+- halaman **Konfirmasi Jadwal**: `type=KONFIRMASI`, `PERUBAHAN_JADWAL`, atau `PEMBATALAN` sesuai tab;
+- label **Menunggu** di UI memakai status API `TERJADWAL`.
+
+## Format respons dan error
+
+Sukses:
+
+```json
+{ "success": true, "data": {} }
+```
+
+Error:
+
+```json
+{ "success": false, "message": "Penjelasan error", "details": [] }
+```
+
+Kode utama: `400` input salah, `401` belum login, `403` tidak berizin, `404` tidak ditemukan, `409` konflik bisnis, dan `500` kesalahan server.

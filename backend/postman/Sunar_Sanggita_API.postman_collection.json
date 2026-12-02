@@ -1,0 +1,136 @@
+{
+  "info": {
+    "_postman_id": "72b6ca36-0b48-4b29-a834-3ac82d24a2f1",
+    "name": "Sunar Sanggita Scheduling API",
+    "description": "Collection backend MVP. Jalankan Login Admin terlebih dahulu agar token tersimpan otomatis.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "API Info",
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api" }
+        },
+        {
+          "name": "Health Check",
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/health" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('API sehat', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login Admin",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin.demo@sunar.test\",\n  \"password\": \"DemoPassword123!\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Login berhasil', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.environment.set('accessToken', body.data.accessToken);",
+            "pm.environment.set('adminId', body.data.user.id);"
+          ] } }]
+        },
+        {
+          "name": "My Profile",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "Master Data",
+      "item": [
+        { "name": "List Teachers", "request": { "method": "GET", "url": "{{baseUrl}}/api/teachers" } },
+        { "name": "List Instruments", "request": { "method": "GET", "url": "{{baseUrl}}/api/instruments" } },
+        { "name": "List Studios", "request": { "method": "GET", "url": "{{baseUrl}}/api/studios" } },
+        { "name": "List Guardians", "request": { "method": "GET", "url": "{{baseUrl}}/api/guardians" } },
+        { "name": "List Students", "request": { "method": "GET", "url": "{{baseUrl}}/api/students" } },
+        {
+          "name": "Create Instrument",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Biola\"\n}" },
+            "url": "{{baseUrl}}/api/instruments"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 201) pm.environment.set('instrumentId', pm.response.json().data.id);"] } }]
+        },
+        {
+          "name": "Create Studio",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Studio Postman\",\n  \"address\": \"Jl. Contoh Nomor 10, Denpasar\",\n  \"maxCapacity\": 6\n}" },
+            "url": "{{baseUrl}}/api/studios"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 201) pm.environment.set('studioId', pm.response.json().data.id);"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Schedules",
+      "item": [
+        { "name": "List Schedules", "request": { "method": "GET", "url": "{{baseUrl}}/api/schedules" } },
+        {
+          "name": "Create Schedule",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"startsAt\": \"2026-12-15T09:00:00+07:00\",\n  \"endsAt\": \"2026-12-15T10:00:00+07:00\",\n  \"teacherId\": \"{{teacherId}}\",\n  \"instrumentId\": \"{{instrumentId}}\",\n  \"locationType\": \"STUDIO\",\n  \"studioId\": \"{{studioId}}\",\n  \"visitAddress\": null,\n  \"capacity\": 6\n}" },
+            "url": "{{baseUrl}}/api/schedules"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 201) pm.environment.set('scheduleId', pm.response.json().data.id);"] } }]
+        },
+        {
+          "name": "Enroll Student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"studentId\": \"{{studentId}}\",\n  \"type\": \"REGULER\"\n}" },
+            "url": "{{baseUrl}}/api/schedules/{{scheduleId}}/enrollments"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 201) pm.environment.set('enrollmentId', pm.response.json().data.id);"] } }]
+        },
+        {
+          "name": "Mark Attendance",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"HADIR\"\n}" },
+            "url": "{{baseUrl}}/api/enrollments/{{enrollmentId}}/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Studio Capacity",
+      "item": [
+        {
+          "name": "Capacity per 30 Minute Slot",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/capacity/studios?date=2026-12-15&startTime=09:00" }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        { "name": "List Scheduled", "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications?status=TERJADWAL" } },
+        { "name": "Teacher Reminders", "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications?type=PENGINGAT&recipient=PENGAJAR" } },
+        { "name": "Schedule Confirmations", "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications?type=KONFIRMASI" } },
+        { "name": "Process Mock", "request": { "method": "POST", "url": "{{baseUrl}}/api/notifications/process-mock" } }
+      ]
+    }
+  ]
+}

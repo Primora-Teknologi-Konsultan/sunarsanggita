@@ -1,0 +1,268 @@
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { app } from "../src/app.js";
+import { prisma } from "../src/lib/prisma.js";
+
+let adminToken = "";
+let teacherToken = "";
+
+beforeAll(async () => {
+  const admin = await request(app).post("/api/auth/login").send({
+    email: "admin.demo@sunar.test",
+    password: "DemoPassword123!",
+  });
+  const teacher = await request(app).post("/api/auth/login").send({
+    email: "pengajar.demo@sunar.test",
+    password: "DemoPassword123!",
+  });
+  expect(admin.status).toBe(200);
+  expect(teacher.status).toBe(200);
+  adminToken = admin.body.data.accessToken;
+  teacherToken = teacher.body.data.accessToken;
+});
+
+afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+describe("API authentication and authorization", () => {
+  it("keeps health endpoint public", async () => {
+    const response = await request(app).get("/api/health");
+    expect(response.status).toBe(200);
+  });
+
+  it("rejects protected endpoint without a token", async () => {
+    const response = await request(app).get("/api/instruments");
+    expect(response.status).toBe(401);
+  });
+
+  it("rejects an invalid password", async () => {
+    const response = await request(app).post("/api/auth/login").send({
+      email: "admin.demo@sunar.test",
+      password: "password-salah",
+    });
+    expect(response.status).toBe(401);
+  });
+
+  it("allows admin to read master data", async () => {
+    const response = await request(app).get("/api/instruments").set("Authorization", `Bearer ${adminToken}`);
+    expect(response.status).toBe(200);
+    expect(Array.isArray(response.body.data)).toBe(true);
+  });
+
+  it("prevents teacher from creating master data", async () => {
+    const response = await request(app)
+      .post("/api/instruments")
+      .set("Authorization", `Bearer ${teacherToken}`)
+      .send({ name: "Tidak Boleh Dibuat" });
+    expect(response.status).toBe(403);
+  });
+
+  it("returns the authenticated profile without password hash", async () => {
+    const response = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${adminToken}`);
+    expect(response.status).toBe(200);
+    expect(response.body.data.email).toBe("admin.demo@sunar.test");
+    expect(response.body.data.passwordHash).toBeUndefined();
+  });
+});
+
+describe("Scheduling business rules", () => {
+  it("allows visit schedules without consuming studio capacity", async () => {
+    const teacher = await prisma.teacher.findFirstOrThrow({ where: { isActive: true }, include: { instruments: true } });
+    const response = await request(app)
+      .post("/api/schedules")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        startsAt: "2035-06-16T09:00:00+07:00",
+        endsAt: "2035-06-16T10:00:00+07:00",
+        teacherId: teacher.id,
+        instrumentId: teacher.instruments[0].instrumentId,
+        locationType: "VISIT",
+        studioId: null,
+        visitAddress: "Jl. Mawar Nomor 12, Denpasar",
+        capacity: 3,
+      });
+    expect(response.status).toBe(201);
+    expect(response.body.data.studioId).toBeNull();
+    expect(response.body.data.locationType).toBe("VISIT");
+    await prisma.scheduleSlot.delete({ where: { id: response.body.data.id } });
+  });
+
+  it("enforces conflicts, quota, cancellation, and notification flow", async () => {
+    const teacher = await prisma.teacher.findFirstOrThrow({
+      where: { isActive: true },
+      include: { instruments: true },
+    });
+    const instrumentId = teacher.instruments[0].instrumentId;
+    const students = await prisma.student.findMany({ where: { status: "AKTIF" }, take: 7 });
+    expect(students).toHaveLength(7);
+
+    const studioResponse = await request(app)
+      .post("/api/studios")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ name: `Studio Test ${Date.now()}`, address: "Alamat studio integration test", maxCapacity: 6 });
+    expect(studioResponse.status).toBe(201);
+    const studioId = studioResponse.body.data.id as string;
+
+    const secondTeacherResponse = await request(app)
+      .post("/api/teachers")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        name: `Pengajar Kapasitas ${Date.now()}`,
+        email: `kapasitas.${Date.now()}@example.com`,
+        password: "PasswordAman123!",
+        whatsapp: "6281399999999",
+        instrumentIds: [instrumentId],
+      });
+    expect(secondTeacherResponse.status).toBe(201);
+    const secondTeacherId = secondTeacherResponse.body.data.id as string;
+    const secondTeacherUserId = secondTeacherResponse.body.data.user.id as string;
+
+    let scheduleId = "";
+    let overlappingScheduleId = "";
+    const enrollmentIds: string[] = [];
+    try {
+      const scheduleResponse = await request(app)
+        .post("/api/schedules")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          startsAt: "2035-06-15T09:00:00+07:00",
+          endsAt: "2035-06-15T10:00:00+07:00",
+          teacherId: teacher.id,
+          instrumentId,
+          locationType: "STUDIO",
+          studioId,
+          capacity: 6,
+        });
+      expect(scheduleResponse.status).toBe(201);
+      scheduleId = scheduleResponse.body.data.id;
+
+      const conflict = await request(app)
+        .post("/api/schedules")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          startsAt: "2035-06-15T09:30:00+07:00",
+          endsAt: "2035-06-15T10:30:00+07:00",
+          teacherId: teacher.id,
+          instrumentId,
+          locationType: "STUDIO",
+          studioId,
+          capacity: 6,
+        });
+      expect(conflict.status).toBe(409);
+
+      const allowedOverlap = await request(app)
+        .post("/api/schedules")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          startsAt: "2035-06-15T09:30:00+07:00",
+          endsAt: "2035-06-15T10:30:00+07:00",
+          teacherId: secondTeacherId,
+          instrumentId,
+          locationType: "STUDIO",
+          studioId,
+          capacity: 6,
+        });
+      expect(allowedOverlap.status).toBe(201);
+      overlappingScheduleId = allowedOverlap.body.data.id;
+
+      for (const student of students.slice(0, 6)) {
+        const enrollment = await request(app)
+          .post(`/api/schedules/${scheduleId}/enrollments`)
+          .set("Authorization", `Bearer ${adminToken}`)
+          .send({ studentId: student.id, type: "REGULER" });
+        expect(enrollment.status).toBe(201);
+        enrollmentIds.push(enrollment.body.data.id);
+      }
+
+      const seventh = await request(app)
+        .post(`/api/schedules/${scheduleId}/enrollments`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ studentId: students[6].id, type: "REGULER" });
+      expect(seventh.status).toBe(409);
+      expect(seventh.body.message).toBe("Kuota kelas sudah penuh");
+
+      const fullSchedule = await request(app)
+        .get(`/api/schedules/${scheduleId}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(fullSchedule.body.data.remainingCapacity).toBe(0);
+
+      const aggregateFull = await request(app)
+        .post(`/api/schedules/${overlappingScheduleId}/enrollments`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ studentId: students[6].id, type: "REGULER" });
+      expect(aggregateFull.status).toBe(409);
+      expect(aggregateFull.body.message).toContain("Kapasitas studio penuh");
+
+      const cancellation = await request(app)
+        .patch(`/api/enrollments/${enrollmentIds[0]}/status`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ status: "DIBATALKAN" });
+      expect(cancellation.status).toBe(200);
+
+      const replacement = await request(app)
+        .post(`/api/schedules/${overlappingScheduleId}/enrollments`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ studentId: students[6].id, type: "REGULER" });
+      expect(replacement.status).toBe(201);
+      enrollmentIds.push(replacement.body.data.id);
+
+      const capacity = await request(app)
+        .get("/api/capacity/studios?date=2035-06-15&startTime=09:30")
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(capacity.status).toBe(200);
+      const studioCapacity = capacity.body.data.studios.find((item: { studioId: string }) => item.studioId === studioId);
+      expect(studioCapacity.used).toBe(6);
+      expect(studioCapacity.remaining).toBe(0);
+
+      const queued = await prisma.notification.count({ where: { scheduleId: { in: [scheduleId, overlappingScheduleId] } } });
+      expect(queued).toBeGreaterThanOrEqual(30);
+
+      const waliNotifications = await prisma.notification.count({
+        where: { scheduleId: { in: [scheduleId, overlappingScheduleId] }, recipient: "WALI" },
+      });
+      const teacherNotifications = await prisma.notification.count({
+        where: { scheduleId: { in: [scheduleId, overlappingScheduleId] }, recipient: "PENGAJAR" },
+      });
+      expect(waliNotifications).toBeGreaterThan(0);
+      expect(teacherNotifications).toBeGreaterThan(0);
+
+      const changedSchedule = await request(app)
+        .patch(`/api/schedules/${overlappingScheduleId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ startsAt: "2035-06-15T10:00:00+07:00", endsAt: "2035-06-15T11:00:00+07:00" });
+      expect(changedSchedule.status).toBe(200);
+
+      const changeRecipients = await prisma.notification.findMany({
+        where: { scheduleId: overlappingScheduleId, type: "PERUBAHAN_JADWAL" },
+        select: { recipient: true },
+      });
+      expect(changeRecipients.map((item) => item.recipient)).toContain("WALI");
+      expect(changeRecipients.map((item) => item.recipient)).toContain("PENGAJAR");
+
+      const reminderList = await request(app)
+        .get("/api/notifications?type=PENGINGAT&recipient=PENGAJAR")
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(reminderList.status).toBe(200);
+      expect(reminderList.body.meta.summary).toBeDefined();
+      expect(reminderList.body.data.every((item: { type: string; recipient: string }) =>
+        item.type === "PENGINGAT" && item.recipient === "PENGAJAR")).toBe(true);
+
+      const mock = await request(app)
+        .post("/api/notifications/process-mock")
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(mock.status).toBe(200);
+    } finally {
+      const scheduleIds = [scheduleId, overlappingScheduleId].filter(Boolean);
+      if (scheduleIds.length) {
+        await prisma.notification.deleteMany({ where: { scheduleId: { in: scheduleIds } } });
+        await prisma.enrollment.deleteMany({ where: { scheduleId: { in: scheduleIds } } });
+        await prisma.scheduleSlot.deleteMany({ where: { id: { in: scheduleIds } } });
+      }
+      await prisma.teacherInstrument.deleteMany({ where: { teacherId: secondTeacherId } });
+      await prisma.teacher.deleteMany({ where: { id: secondTeacherId } });
+      await prisma.user.deleteMany({ where: { id: secondTeacherUserId } });
+      await prisma.studio.deleteMany({ where: { id: studioId } });
+    }
+  });
+});

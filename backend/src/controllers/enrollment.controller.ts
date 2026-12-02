@@ -1,0 +1,52 @@
+import type { Request, Response } from "express";
+import { EnrollmentStatus, NotificationChannel, NotificationType, RecipientType, UserRole } from "@prisma/client";
+import { AppError } from "../errors/app-error.js";
+import { prisma } from "../lib/prisma.js";
+
+export const enrollmentController = {
+  async get(req: Request, res: Response) {
+    const data = await prisma.enrollment.findUnique({
+      where: { id: req.params.id as string },
+      include: { student: { include: { guardian: true } }, schedule: true },
+    });
+    if (!data) throw new AppError(404, "Pendaftaran tidak ditemukan");
+    if (req.auth?.role === UserRole.PENGAJAR && data.schedule.teacherId !== req.auth.teacherId) {
+      throw new AppError(403, "Pengajar hanya dapat melihat pendaftaran pada jadwal miliknya");
+    }
+    res.json({ success: true, data });
+  },
+  async updateStatus(req: Request, res: Response) {
+    const id = req.params.id as string;
+    const current = await prisma.enrollment.findUnique({
+      where: { id }, include: { student: { include: { guardian: true } }, schedule: { include: { teacher: true } } },
+    });
+    if (!current) throw new AppError(404, "Pendaftaran tidak ditemukan");
+    if (req.auth?.role === UserRole.PENGAJAR && current.schedule.teacherId !== req.auth.teacherId) {
+      throw new AppError(403, "Pengajar hanya dapat mengubah kehadiran pada jadwal miliknya");
+    }
+    const status = req.body.status as EnrollmentStatus;
+    const data = await prisma.$transaction(async (tx) => {
+      const result = await tx.enrollment.update({ where: { id }, data: { status } });
+      if (status === EnrollmentStatus.DIBATALKAN && current.status !== EnrollmentStatus.DIBATALKAN) {
+        await tx.notification.create({
+          data: {
+            scheduleId: current.scheduleId, enrollmentId: id,
+            type: NotificationType.PEMBATALAN, recipient: RecipientType.WALI,
+            targetPhone: current.student.guardian.whatsapp, channel: NotificationChannel.IN_APP,
+            message: `Pendaftaran ${current.student.name} telah dibatalkan.`, scheduledAt: new Date(),
+          },
+        });
+        await tx.notification.create({
+          data: {
+            scheduleId: current.scheduleId, enrollmentId: id,
+            type: NotificationType.PEMBATALAN, recipient: RecipientType.PENGAJAR,
+            targetPhone: current.schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
+            message: `Pendaftaran ${current.student.name} pada sesi Anda telah dibatalkan.`, scheduledAt: new Date(),
+          },
+        });
+      }
+      return result;
+    });
+    res.json({ success: true, message: "Status pendaftaran berhasil diperbarui", data });
+  },
+};
