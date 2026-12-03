@@ -24,7 +24,7 @@ export default function Login({ onLogin }) {
   const submissionRef = useRef(false)
   const navigate = useNavigate()
 
-  useEffect(() => { document.title = 'Login | Sunar Sanggita Music' }, [])
+  useEffect(() => { document.title = 'Login | Sunar Sanggita Music'; document.getElementById('login-heading')?.focus() }, [])
 
   function changeRole(nextRole) {
     setRole(nextRole); setUsername(''); setPassword(''); setTeacherId(''); setErrors({}); setMessage(''); setShowPassword(false); setRemember(false)
@@ -66,7 +66,7 @@ export default function Login({ onLogin }) {
         <img className="login-logo" src={logo} alt="Sunar Sanggita Music" width="921" height="921" />
         <section className="login-panel">
           <header>
-            <h1 id="login-heading">Login</h1>
+            <h1 id="login-heading" tabIndex={-1}>Login</h1>
             <p className="login-subtitle">Selamat datang, silakan masuk ke akun Anda.</p>
           </header>
           <form ref={formRef} onSubmit={handleSubmit} noValidate aria-busy={submitting}>

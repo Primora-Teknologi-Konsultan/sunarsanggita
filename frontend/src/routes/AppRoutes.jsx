@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Login from '@/pages/Login'
-import DashboardPlaceholder from '@/pages/DashboardPlaceholder'
+import TeacherDashboard from '@/pages/pengajar/TeacherDashboard'
 import AdminLayout from '@/layouts/AdminLayout'
 import AdminDashboard from '@/pages/admin/AdminDashboard'
 import Reminders from '@/pages/admin/Reminders'
@@ -14,7 +14,7 @@ export default function AppRoutes({ user, onLogin, onLogout }) {
   function dashboard(role) {
     if (!user) return <Navigate to="/login" replace />
     if (user.role !== role) return <Navigate to={`/${user.role}/dashboard`} replace />
-    return <DashboardPlaceholder role={role} user={user} onLogout={onLogout} />
+    return <TeacherDashboard user={user} onLogout={onLogout} />
   }
   return (
     <Routes>
