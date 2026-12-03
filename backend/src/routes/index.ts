@@ -4,7 +4,7 @@ import { authRouter } from "./auth.routes.js";
 import { enrollmentRouter } from "./enrollment.routes.js";
 import { notificationRouter } from "./notification.routes.js";
 import { capacityRouter } from "./capacity.routes.js";
-import { guardianRouter, instrumentRouter, studentRouter, studioRouter, teacherRouter } from "./master.routes.js";
+import { branchRouter, guardianRouter, instrumentRouter, studentRouter, studioRouter, teacherRouter } from "./master.routes.js";
 
 export const apiRouter = Router();
 
@@ -32,6 +32,7 @@ apiRouter.use("/notifications", notificationRouter);
 apiRouter.use("/capacity", capacityRouter);
 apiRouter.use("/schedules", scheduleRouter);
 apiRouter.use("/instruments", instrumentRouter);
+apiRouter.use("/branches", branchRouter);
 apiRouter.use("/studios", studioRouter);
 apiRouter.use("/guardians", guardianRouter);
 apiRouter.use("/students", studentRouter);

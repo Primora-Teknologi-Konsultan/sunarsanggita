@@ -28,6 +28,7 @@ type ScheduleInput = {
   locationType: LocationType;
   studioId?: string | null;
   visitAddress?: string | null;
+  visitNotes?: string | null;
   capacity: number;
   createdById: string;
 };
@@ -45,7 +46,7 @@ async function assertScheduleIsValid(input: ScheduleInput, excludeId?: string): 
   }
 
   const [teacher, instrument, creator] = await Promise.all([
-    prisma.teacher.findUnique({ where: { id: input.teacherId }, include: { instruments: true } }),
+    prisma.teacher.findUnique({ where: { id: input.teacherId }, include: { instruments: true, studios: true } }),
     prisma.instrument.findUnique({ where: { id: input.instrumentId } }),
     prisma.user.findUnique({ where: { id: input.createdById } }),
   ]);
@@ -56,11 +57,14 @@ async function assertScheduleIsValid(input: ScheduleInput, excludeId?: string): 
     throw new AppError(400, "Instrumen tidak terdaftar pada pengajar tersebut");
   }
   if (input.locationType === LocationType.STUDIO) {
-    if (!input.studioId || input.visitAddress) {
-      throw new AppError(400, "Jadwal studio memerlukan studioId dan tidak menggunakan alamat kunjungan");
+    if (!input.studioId || input.visitAddress || input.visitNotes) {
+      throw new AppError(400, "Jadwal studio memerlukan studioId dan tidak menggunakan detail kunjungan");
     }
     const studio = await prisma.studio.findUnique({ where: { id: input.studioId } });
     if (!studio?.isActive) throw new AppError(404, "Studio aktif tidak ditemukan");
+    if (!teacher.studios.some((item) => item.studioId === input.studioId)) {
+      throw new AppError(400, "Pengajar tidak ditempatkan pada studio tersebut");
+    }
     if (input.capacity > studio.maxCapacity) {
       throw new AppError(400, `Kapasitas jadwal tidak boleh melebihi kapasitas studio (${studio.maxCapacity})`);
     }
@@ -143,6 +147,7 @@ export const scheduleService = {
         ...input,
         studioId: input.locationType === LocationType.STUDIO ? input.studioId : null,
         visitAddress: input.locationType === LocationType.VISIT ? input.visitAddress : null,
+        visitNotes: input.locationType === LocationType.VISIT ? input.visitNotes : null,
         startsAt: new Date(input.startsAt), endsAt: new Date(input.endsAt),
       },
       include: scheduleInclude,
@@ -169,7 +174,7 @@ export const scheduleService = {
       include: scheduleInclude,
     });
     const notificationFields: Array<keyof typeof changes> = [
-      "startsAt", "endsAt", "teacherId", "instrumentId", "studioId", "locationType", "visitAddress", "status",
+      "startsAt", "endsAt", "teacherId", "instrumentId", "studioId", "locationType", "visitAddress", "visitNotes", "status",
     ];
     const shouldNotify = notificationFields.some((field) => {
       if (changes[field] === undefined) return false;
@@ -197,8 +202,8 @@ export const scheduleService = {
             scheduleId: id,
             enrollmentId: registration.id,
             type,
-            recipient: RecipientType.WALI,
-            targetPhone: registration.student.guardian.whatsapp,
+            recipient: registration.student.guardian ? RecipientType.WALI : RecipientType.SISWA,
+            targetPhone: registration.student.guardian?.whatsapp ?? registration.student.whatsapp!,
             channel: NotificationChannel.IN_APP,
             message: `${message} Siswa: ${registration.student.name}.`,
             scheduledAt: new Date(),
@@ -269,6 +274,11 @@ export const scheduleService = {
         if (schedule.status !== ScheduleStatus.DIBUKA) throw new AppError(409, "Pendaftaran hanya dapat dilakukan pada jadwal yang dibuka");
         const student = await tx.student.findUnique({ where: { id: studentId }, include: { guardian: true } });
         if (!student || student.status !== "AKTIF") throw new AppError(404, "Murid aktif tidak ditemukan");
+        const studentContact = student.guardian?.whatsapp ?? student.whatsapp;
+        if (!studentContact) throw new AppError(409, "Siswa tidak memiliki kontak WhatsApp");
+        if (!await tx.studentInstrument.findUnique({
+          where: { studentId_instrumentId: { studentId, instrumentId: schedule.instrumentId } },
+        })) throw new AppError(409, "Instrumen jadwal tidak terdaftar pada siswa");
         const enrolled = await tx.enrollment.count({ where: { scheduleId, status: { in: activeEnrollmentStatuses } } });
         if (enrolled >= schedule.capacity) throw new AppError(409, "Kuota kelas sudah penuh");
         if (schedule.locationType === LocationType.STUDIO && schedule.studioId) {
@@ -303,8 +313,8 @@ export const scheduleService = {
           data: [
             {
               scheduleId, enrollmentId: enrollment.id,
-              type: NotificationType.KONFIRMASI, recipient: RecipientType.WALI,
-              targetPhone: student.guardian.whatsapp, channel: NotificationChannel.IN_APP,
+              type: NotificationType.KONFIRMASI, recipient: student.guardian ? RecipientType.WALI : RecipientType.SISWA,
+              targetPhone: studentContact, channel: NotificationChannel.IN_APP,
               message: `${student.name} berhasil didaftarkan untuk sesi ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" })}.`,
               scheduledAt: now,
             },
@@ -317,8 +327,8 @@ export const scheduleService = {
             },
             ...(reminderAt > now ? [{
               scheduleId, enrollmentId: enrollment.id,
-              type: NotificationType.PENGINGAT, recipient: RecipientType.WALI,
-              targetPhone: student.guardian.whatsapp, channel: NotificationChannel.IN_APP,
+              type: NotificationType.PENGINGAT, recipient: student.guardian ? RecipientType.WALI : RecipientType.SISWA,
+              targetPhone: studentContact, channel: NotificationChannel.IN_APP,
               message: `Pengingat: sesi ${student.name} dimulai besok pada ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" })}.`,
               scheduledAt: reminderAt,
             }, {

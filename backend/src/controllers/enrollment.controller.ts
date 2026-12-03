@@ -31,11 +31,12 @@ export const enrollmentController = {
     const data = await prisma.$transaction(async (tx) => {
       const result = await tx.enrollment.update({ where: { id }, data: { status } });
       if (status === EnrollmentStatus.DIBATALKAN && current.status !== EnrollmentStatus.DIBATALKAN) {
-        await tx.notification.create({
+        const studentContact = current.student.guardian?.whatsapp ?? current.student.whatsapp;
+        if (studentContact) await tx.notification.create({
           data: {
             scheduleId: current.scheduleId, enrollmentId: id,
-            type: NotificationType.PEMBATALAN, recipient: RecipientType.WALI,
-            targetPhone: current.student.guardian.whatsapp, channel: NotificationChannel.IN_APP,
+            type: NotificationType.PEMBATALAN, recipient: current.student.guardian ? RecipientType.WALI : RecipientType.SISWA,
+            targetPhone: studentContact, channel: NotificationChannel.IN_APP,
             message: `Pendaftaran ${current.student.name} telah dibatalkan.`, scheduledAt: new Date(),
           },
         });

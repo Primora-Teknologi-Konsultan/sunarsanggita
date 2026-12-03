@@ -116,13 +116,15 @@ describe("Scheduling business rules", () => {
     const instrumentId = teacher.instruments[0].instrumentId;
     const students = await prisma.student.findMany({ where: { status: "AKTIF" }, take: 7 });
     expect(students).toHaveLength(7);
+    const branch = await prisma.branch.findFirstOrThrow({ where: { isActive: true } });
 
     const studioResponse = await request(app)
       .post("/api/studios")
       .set("Authorization", `Bearer ${adminToken}`)
-      .send({ name: `Studio Test ${Date.now()}`, address: "Alamat studio integration test", maxCapacity: 6 });
+      .send({ branchId: branch.id, name: `Studio Test ${Date.now()}`, address: "Alamat studio integration test", maxCapacity: 6 });
     expect(studioResponse.status).toBe(201);
     const studioId = studioResponse.body.data.id as string;
+    await prisma.teacherStudio.create({ data: { teacherId: teacher.id, studioId } });
 
     const secondTeacherResponse = await request(app)
       .post("/api/teachers")
@@ -133,6 +135,7 @@ describe("Scheduling business rules", () => {
         password: "PasswordAman123!",
         whatsapp: "6281399999999",
         instrumentIds: [instrumentId],
+        studioIds: [studioId],
       });
     expect(secondTeacherResponse.status).toBe(201);
     const secondTeacherId = secondTeacherResponse.body.data.id as string;

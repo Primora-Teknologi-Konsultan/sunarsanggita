@@ -24,11 +24,13 @@ model User {
 
 model Teacher {
   id          String              @id @default(uuid()) @db.Uuid
+  teacherCode String              @unique @map("kode_pengajar") @db.VarChar(20)
   userId      String              @unique @map("id_pengguna") @db.Uuid
   whatsapp    String              @map("no_whatsapp") @db.VarChar(20)
   isActive    Boolean             @default(true) @map("is_active")
   user        User                @relation(fields: [userId], references: [id], onDelete: Restrict)
   instruments TeacherInstrument[]
+  studios     TeacherStudio[]
   schedules   ScheduleSlot[]
   summaries   ScheduleSummary[]
 
@@ -40,9 +42,23 @@ model Instrument {
   name      String              @unique @map("nama_instrumen") @db.VarChar(100)
   isActive  Boolean             @default(true) @map("is_active")
   teachers  TeacherInstrument[]
+  students  StudentInstrument[]
   schedules ScheduleSlot[]
 
   @@map("instrumen")
+}
+
+model Branch {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @map("nama_cabang") @db.VarChar(100)
+  address   String   @map("alamat") @db.Text
+  mapsUrl   String?  @map("url_maps") @db.Text
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  studios   Studio[]
+
+  @@map("cabang")
 }
 
 model TeacherInstrument {
@@ -57,6 +73,7 @@ model TeacherInstrument {
 
 model Studio {
   id          String         @id @default(uuid()) @db.Uuid
+  branchId    String         @map("id_cabang") @db.Uuid
   name        String         @unique @map("nama_studio") @db.VarChar(100)
   address     String         @map("alamat") @db.Text
   maxCapacity Int            @map("kapasitas_maks")
@@ -64,8 +81,20 @@ model Studio {
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz
   schedules   ScheduleSlot[]
+  branch      Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  teachers    TeacherStudio[]
 
   @@map("studio")
+}
+
+model TeacherStudio {
+  teacherId String  @map("id_pengajar") @db.Uuid
+  studioId  String  @map("id_studio") @db.Uuid
+  teacher   Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  studio    Studio  @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  @@id([teacherId, studioId])
+  @@map("pengajar_studio")
 }
 
 model Guardian {
@@ -81,15 +110,32 @@ model Guardian {
 
 model Student {
   id          String        @id @default(uuid()) @db.Uuid
-  guardianId  String        @map("id_wali") @db.Uuid
+  guardianId  String?       @map("id_wali") @db.Uuid
   name        String        @map("nama_siswa") @db.VarChar(100)
+  nickname    String?       @map("nama_panggilan") @db.VarChar(100)
+  birthDate   DateTime?     @map("tanggal_lahir") @db.Date
+  address     String?       @map("alamat") @db.Text
+  notes       String?       @map("catatan") @db.Text
+  whatsapp    String?       @map("no_whatsapp") @db.VarChar(20)
   status      StudentStatus @default(AKTIF)
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
-  guardian    Guardian      @relation(fields: [guardianId], references: [id], onDelete: Restrict)
+  guardian    Guardian?     @relation(fields: [guardianId], references: [id], onDelete: Restrict)
   enrollments Enrollment[]
+  instruments StudentInstrument[]
 
   @@map("siswa")
+}
+
+model StudentInstrument {
+  studentId    String     @map("id_siswa") @db.Uuid
+  instrumentId String     @map("id_instrumen") @db.Uuid
+  isPrimary    Boolean    @default(false) @map("instrumen_utama")
+  student      Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  instrument   Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, instrumentId])
+  @@map("siswa_instrumen")
 }
 
 model ScheduleSlot {
@@ -101,6 +147,7 @@ model ScheduleSlot {
   locationType  LocationType   @default(STUDIO) @map("jenis_lokasi")
   studioId      String?        @map("id_studio") @db.Uuid
   visitAddress  String?        @map("alamat_kunjungan") @db.Text
+  visitNotes    String?        @map("catatan_lokasi") @db.Text
   capacity      Int            @map("kapasitas")
   status        ScheduleStatus @default(DIBUKA)
   createdById   String         @map("dibuat_oleh") @db.Uuid
@@ -178,7 +225,14 @@ enum UserRole {
 }
 
 enum StudentStatus {
+  CALON
+  TRIAL_TERJADWAL
+  TRIAL_SELESAI
+  MENUNGGU_KEPUTUSAN
   AKTIF
+  CUTI
+  BERHENTI
+  TIDAK_LANJUT
   NONAKTIF
 }
 
@@ -208,6 +262,7 @@ enum EnrollmentStatus {
 
 enum RecipientType {
   WALI
+  SISWA
   PENGAJAR
 }
 
@@ -234,4 +289,5 @@ enum NotificationStatus {
 enum SummarySource {
   TEMPLATE
   OPENAI
+  GEMINI
 }

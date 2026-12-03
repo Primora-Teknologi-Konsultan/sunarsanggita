@@ -2,6 +2,7 @@ import { Router } from "express";
 import { UserRole } from "@prisma/client";
 import {
   guardianController,
+  branchController,
   instrumentController,
   studentController,
   studioController,
@@ -12,12 +13,14 @@ import { allowRoles, requireAuth } from "../middleware/auth.js";
 import { asyncHandler } from "../utils/async-handler.js";
 import {
   createGuardianSchema,
+  createBranchSchema,
   createInstrumentSchema,
   createStudentSchema,
   createStudioSchema,
   createTeacherSchema,
   idSchema,
   updateGuardianSchema,
+  updateBranchSchema,
   updateInstrumentSchema,
   updateStudentSchema,
   updateStudioSchema,
@@ -50,6 +53,7 @@ const crudRouter = (
 };
 
 export const instrumentRouter = crudRouter(instrumentController, createInstrumentSchema, updateInstrumentSchema);
+export const branchRouter = crudRouter(branchController, createBranchSchema, updateBranchSchema);
 export const studioRouter = crudRouter(studioController, createStudioSchema, updateStudioSchema);
 export const guardianRouter = crudRouter(guardianController, createGuardianSchema, updateGuardianSchema, true);
 export const studentRouter = crudRouter(studentController, createStudentSchema, updateStudentSchema, true);

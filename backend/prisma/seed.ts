@@ -24,7 +24,7 @@ async function main() {
   });
   const teacher = await prisma.teacher.upsert({
     where: { userId: teacherUser.id }, update: {},
-    create: { userId: teacherUser.id, whatsapp: "6281234567890" },
+    create: { userId: teacherUser.id, teacherCode: "PGJ-DEMO", whatsapp: "6281234567890" },
   });
   const instrument = await prisma.instrument.upsert({
     where: { name: "Piano" }, update: {}, create: { name: "Piano" },
@@ -33,9 +33,17 @@ async function main() {
     where: { teacherId_instrumentId: { teacherId: teacher.id, instrumentId: instrument.id } },
     update: {}, create: { teacherId: teacher.id, instrumentId: instrument.id },
   });
+  const branch = await prisma.branch.upsert({
+    where: { name: "Cabang Utama" }, update: { address: "Alamat Cabang Demo" },
+    create: { name: "Cabang Utama", address: "Alamat Cabang Demo" },
+  });
   const studio = await prisma.studio.upsert({
     where: { name: "Studio Utama" }, update: {},
-    create: { name: "Studio Utama", address: "Alamat Studio Demo", maxCapacity: 6 },
+    create: { branchId: branch.id, name: "Studio Utama", address: "Alamat Studio Demo", maxCapacity: 6 },
+  });
+  await prisma.teacherStudio.upsert({
+    where: { teacherId_studioId: { teacherId: teacher.id, studioId: studio.id } },
+    update: {}, create: { teacherId: teacher.id, studioId: studio.id },
   });
   const students = [];
   for (let index = 1; index <= 7; index += 1) {
@@ -47,9 +55,14 @@ async function main() {
     const existingStudent = await prisma.student.findFirst({
       where: { name: `Murid Demo ${index}`, guardianId: guardian.id },
     });
-    students.push(existingStudent ?? await prisma.student.create({
+    const student = existingStudent ?? await prisma.student.create({
       data: { name: `Murid Demo ${index}`, guardianId: guardian.id },
-    }));
+    });
+    await prisma.studentInstrument.upsert({
+      where: { studentId_instrumentId: { studentId: student.id, instrumentId: instrument.id } },
+      update: { isPrimary: true }, create: { studentId: student.id, instrumentId: instrument.id, isPrimary: true },
+    });
+    students.push(student);
   }
   console.log({ adminId: admin.id, teacherId: teacher.id, instrumentId: instrument.id, studioId: studio.id, studentIds: students.map((s) => s.id) });
 }
