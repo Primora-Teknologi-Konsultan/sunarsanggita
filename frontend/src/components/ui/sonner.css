@@ -1,0 +1,19 @@
+/* Pointer events tetap tersedia ketika Dialog Radix mengunci halaman belakang. */
+[data-sonner-toaster].admin-toaster { pointer-events: auto; }
+[data-sonner-toaster].admin-toaster [data-sonner-toast] { pointer-events: auto; }
+[data-sonner-toaster].admin-toaster [data-icon] { width: 20px; height: 20px; margin-right: 8px; }
+[data-sonner-toaster].admin-toaster .admin-toast-description { color: #58667a; }
+[data-sonner-toaster].admin-toaster [data-title] { font-weight: 600; }
+[data-sonner-toaster].admin-toaster [data-close-button] {
+  left: auto;
+  right: 10px;
+  top: 10px;
+  transform: none;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: white;
+  color: #58667a;
+}
+[data-sonner-toaster].admin-toaster :focus-visible { outline: 2px solid #323b8b; outline-offset: 3px; }

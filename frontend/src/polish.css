@@ -1,0 +1,80 @@
+:root { --ui-fast: 180ms; --ui-ease: cubic-bezier(.2, .7, .2, 1); }
+button, input, select, textarea { font-family: inherit; }
+button { font-weight: 600; }
+.admin-nav-link { font-weight: 500; }
+.admin-nav-link.is-active { font-weight: 600; }
+.admin-stat strong, .confirmation-stat strong, .lesson-time, .lesson-capacity, .capacity-list strong, time { font-variant-numeric: tabular-nums; }
+.admin-shell, .login-page, .add-schedule-dialog { overflow-wrap: break-word; }
+
+:is(button, .admin-nav-link, .admin-card-link, .stat-arrow, .login-role-options span, select, input, .multi-select-box) {
+  transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease), opacity var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease);
+}
+@media (hover: hover) {
+  .admin-nav-link:hover { background-color: rgb(255 255 255 / 9%); }
+  :is(.schedule-save, .student-add, .teacher-add, .lesson-add-button, .login-submit):not(:disabled):hover { box-shadow: 0 4px 12px rgb(50 59 139 / 20%); transform: translateY(-1px); }
+  .schedule-cancel:hover { background: #f2f2ff; }
+}
+:is(.schedule-save, .student-add, .teacher-add, .lesson-add-button, .login-submit):not(:disabled):active { transform: translateY(0); }
+
+/* Radix Presence retains closing nodes until animationend. No JS timeout. */
+.app-dialog-overlay[data-state='open'] { animation: ui-overlay-in 270ms var(--ui-ease) both; }
+.app-dialog-overlay[data-state='closed'] { animation: ui-overlay-out 270ms var(--ui-ease) both; pointer-events: none; }
+.app-dialog-content:not(.admin-navigation-drawer)[data-state='open'] { animation: ui-modal-in 200ms var(--ui-ease) both; }
+.app-dialog-content:not(.admin-navigation-drawer)[data-state='closed'] { animation: ui-modal-out 180ms var(--ui-ease) both; pointer-events: none; }
+.admin-navigation-drawer {
+  transform: translateX(-100%); translate: none;
+  transition: transform 270ms var(--ui-ease);
+}
+.admin-navigation-drawer[data-state='open'] { transform: translateX(0); animation: ui-drawer-in 270ms var(--ui-ease) both; }
+.admin-navigation-drawer[data-state='closed'] { transform: translateX(-100%); animation: ui-drawer-exit-presence 270ms linear; pointer-events: none; }
+@keyframes ui-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ui-overlay-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ui-modal-in { from { opacity: 0; scale: .985; } to { opacity: 1; scale: 1; } }
+@keyframes ui-modal-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .985; } }
+@keyframes ui-drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+/* A presence signal gives the translateX transition time to finish before unmount. */
+@keyframes ui-drawer-exit-presence { from { outline-color: transparent; } to { outline-color: transparent; } }
+
+.loading-spinner { flex-shrink: 0; color: currentColor; animation: ui-spinner 850ms linear infinite; }
+@keyframes ui-spinner { to { rotate: 360deg; } }
+.button-loading-layout { display: grid; min-width: 0; }
+.button-loading-layout > span { grid-area: 1 / 1; }
+.button-loading-content { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.button-label-hidden { visibility: hidden; }
+.page-loader { min-height: 100svh; display: grid; place-items: center; padding: 24px; background: var(--admin-background); color: #323b8b; }
+.page-loader > div { text-align: center; }
+.page-loader svg { margin: auto; color: #5666f1; }
+.page-loader p { margin-top: 12px; font-size: 16px; }
+.data-load-error { padding: 24px; border: 1px solid #fecaca; border-radius: 20px; background: #fff; color: #9b1835; }
+.data-load-error h2 { font-weight: 600; margin-bottom: 8px; }
+.skeleton-block { min-width: 0; height: 14px; border-radius: 7px; background: #e5e7f4; animation: ui-skeleton 1.6s ease-in-out infinite alternate; }
+@keyframes ui-skeleton { from { opacity: .65; } to { opacity: 1; } }
+.skeleton-page-heading { display: grid; gap: 12px; margin: 0 0 28px; }
+.skeleton-page-heading > div:first-child { width: min(350px, 70%); height: 34px; }
+.skeleton-page-heading > div:last-child { width: min(650px, 90%); }
+.skeleton-stat-grid { display: grid; grid-template-columns: repeat(var(--skeleton-stats), minmax(0, 1fr)); gap: 24px; margin-bottom: 24px; }
+.skeleton-stat { height: 138px; border-radius: 22px; }
+.skeleton-stat-grid:has(> :only-child) { max-width: 265px; }
+.skeleton-table { background: white; border-radius: 20px; padding: 24px; min-width: 0; }
+.skeleton-table-heading { margin-bottom: 24px; max-width: 220px; }
+.skeleton-table-heading > div { height: 22px; }
+.skeleton-table-row { display: grid; grid-template-columns: repeat(var(--skeleton-columns), minmax(0, 1fr)); gap: 20px; padding-block: 18px; }
+.skeleton-table-header { border-bottom: 1px solid #eef0fc; }
+.skeleton-widget { height: 290px; border-radius: 20px; }
+.admin-middle-grid > .skeleton-widget { height: 360px; }
+[data-sonner-toaster].admin-toaster [data-sonner-toast] { font-family: var(--font-app); transition-duration: 200ms; }
+
+@media (max-width: 767px) {
+  .skeleton-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .skeleton-stat-grid:has(> :only-child) { max-width: none; grid-template-columns: minmax(0, 1fr); }
+  .skeleton-table { padding: 16px; }
+  .skeleton-table-header { display: none; }
+  .skeleton-table-row { grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 12px; padding: 16px; border: 1px solid #e2e5f3; border-radius: 14px; }
+  .skeleton-table-row > div { height: 32px; }
+}
+@media (max-width: 374px) { .skeleton-stat-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
+  .loading-spinner, .skeleton-block { animation: none !important; }
+  :is(.schedule-save, .student-add, .teacher-add, .lesson-add-button, .login-submit):hover { transform: none; }
+}

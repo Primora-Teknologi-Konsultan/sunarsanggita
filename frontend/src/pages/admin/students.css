@@ -1,0 +1,38 @@
+.students-page .student-stat { max-width: 265px; margin-bottom: 18px; }
+.student-stat .stat-indigo { background: #eef0fc; border-color: #a5a6ff; --stat-icon: #323b8b; }
+.student-stat .admin-stat p { margin-right: 0; }
+.student-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin: 0 0 20px; }
+.student-search { position: relative; width: min(100%, 300px); }
+.student-search > svg { position: absolute; top: 9px; left: 12px; color: #718096; pointer-events: none; }
+.student-search input { background: white; min-height: 36px; padding: 7px 12px 7px 40px; border: 1px solid #dfe4ee; border-radius: 12px; font-size: 13px; color: #35435a; }
+.student-search input::placeholder { color: #718096; opacity: 1; }
+.student-add { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 7px 12px; background: var(--admin-primary); color: white; border-radius: 9px; font-size: 13px; box-shadow: 0 2px 5px #2633590a; white-space: nowrap; }
+.student-table-card { min-width: 0; padding: 16px 24px 20px; background: white; border-radius: 20px; box-shadow: 0 4px 12px #26335906; }
+.student-table-scroll { overflow-x: auto; }
+.student-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; color: #35435a; }
+.student-table thead th { padding: 8px 14px 14px; font-size: 12px; color: #718096; font-weight: 600; }
+.student-table td, .student-table tbody th { padding: 10px 14px; font-weight: 600; vertical-align: middle; }
+.student-table th:first-child { width: 9%; }
+.student-table th:nth-child(2) { width: 29%; }
+.student-table th:nth-child(3) { width: 24%; }
+.student-table td:nth-child(4) { white-space: nowrap; }
+.student-table th:last-child, .student-table td:last-child { text-align: center; }
+.student-row-actions { display: flex; justify-content: center; gap: 6px; }
+.student-icon-button { position: relative; width: 30px; height: 30px; border-radius: 6px; color: #7486a2; }
+.student-icon-button:hover { color: var(--admin-badge); background: var(--admin-background); }
+.student-tooltip { position: absolute; z-index: 2; bottom: calc(100% + 5px); right: 0; width: max-content; padding: 4px 7px; border-radius: 5px; background: #26334b; color: white; font-size: 11px; font-weight: 400; opacity: 0; pointer-events: none; }
+.student-icon-button:hover .student-tooltip, .student-icon-button:focus-visible .student-tooltip { opacity: 1; }
+.student-table .student-empty { padding: 40px 12px; text-align: center; font-weight: 400; }
+.student-table-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; font-size: 12px; color: #35435a; }
+.student-table-footer p { margin: 0; }
+.student-placeholder:empty { display: none; }
+.student-placeholder { margin: 0 0 14px; padding: 10px 14px; border: 1px solid #d8dcff; border-radius: 10px; color: #323b8b; font-size: 13px; background: #eef0fc; }
+@media (max-width: 1000px) {
+  .student-table { min-width: 620px; }
+}
+@media (max-width: 550px) {
+  .student-toolbar { flex-wrap: wrap; }
+  .student-search { width: 100%; }
+  .student-table-card { padding-inline: 14px; }
+  .student-table-footer { flex-wrap: wrap; }
+}

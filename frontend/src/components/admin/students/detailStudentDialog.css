@@ -1,0 +1,15 @@
+.detail-student-dialog .schedule-dialog-header-icon { color: #5145ef; }
+.student-identity-card { display: flex; align-items: center; gap: 24px; padding: 10px 20px; border: 1px solid #a7a7ac; border-radius: 14px; background: white; }
+.student-detail-avatar { display: grid; place-items: center; flex-shrink: 0; width: 86px; height: 86px; background: #e0dff9; border-radius: 50%; color: #5145ef; }
+.student-identity-card h3 { min-width: 0; margin: 0; font-size: 26px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.detail-student-dialog .student-detail-list { padding: 0; margin-top: 32px; gap: 20px; }
+.detail-student-dialog .student-detail-footer { margin-top: 58px; }
+@media (max-height: 740px) {
+  .detail-student-dialog .student-detail-footer { margin-top: 36px; }
+}
+@media (max-width: 550px) {
+  .student-identity-card { padding: 12px; gap: 14px; }
+  .student-detail-avatar { width: 60px; height: 60px; }
+  .student-detail-avatar svg { width: 40px; height: 40px; }
+  .student-identity-card h3 { font-size: 20px; }
+}

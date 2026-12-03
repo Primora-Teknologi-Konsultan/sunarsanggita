@@ -1,0 +1,182 @@
+.login-page {
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  padding: 24px;
+  background: url('../assets/images/login-background.png') center / cover no-repeat;
+  color: #151515;
+}
+
+.login-layout {
+  width: min(100%, 772px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 230px) minmax(0, 470px);
+  align-items: center;
+  gap: clamp(32px, 5vw, 72px);
+}
+
+.login-logo {
+  display: block;
+  width: 100%;
+  max-width: 230px;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 8px 30px rgb(36 51 83 / 9%);
+}
+
+.login-panel {
+  border: 1px solid #a8c9ff;
+  min-width: 0;
+  min-height: 530px;
+  border-radius: 38px;
+  padding: 72px 48px 60px;
+  background: rgb(255 255 255 / 16%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.login-panel h1 {
+  margin: 0;
+  color: #5661ec;
+  font-size: clamp(36px, 2.8vw, 38px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -1px;
+}
+
+.login-subtitle {
+  margin: 5px 0 26px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.login-fields { display: grid; gap: 24px; }
+
+.login-field {
+  position: relative;
+  height: 52px;
+  border-radius: 20px;
+  /* Masked border keeps the center transparent, including over the artwork. */
+}
+
+.login-field::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(90deg, #323b8b 0%, #d4d8ff 50%, #323b8b 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.login-input {
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  padding: 0 56px 0 24px;
+  font-size: 16px;
+  color: #202337;
+}
+
+.login-input::placeholder { color: #595e68; opacity: 1; }
+.login-field-icon, .password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  width: 44px;
+  height: 44px;
+  color: #595e68;
+}
+.login-field-icon { padding: 11px; pointer-events: none; }
+.password-toggle { border-radius: 10px; cursor: pointer; }
+.password-toggle svg { width: 24px; height: 24px; stroke-width: 2; }
+
+.remember-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  width: fit-content;
+  min-height: 28px;
+  color: #555b65;
+  font-size: 16px;
+  cursor: pointer;
+}
+.remember-label input { width: 18px; height: 18px; accent-color: #5661ec; cursor: pointer; }
+.login-feedback { min-height: 40px; padding-block: 6px; }
+.login-error { margin: 7px 0 0; font-size: 14px; line-height: 1.5; color: #9b1835; }
+
+.login-submit {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 50px;
+  border: 1.5px solid #fff;
+  border-radius: 20px;
+  background: linear-gradient(90deg, #8592ff 0%, #5666f1 53%, #323b8b 100%);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+/* A subtle overlay preserves the specified stops and improves white text contrast. */
+.login-submit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 22%);
+  z-index: -1;
+}
+.login-signup { margin: 10px 0 0; text-align: center; font-size: 16px; line-height: 1.5; color: #555b65; }
+.signup-button { min-height: 30px; color: #082756; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.signup-status { margin: 10px 0 0; color: #323b8b; font-size: 14px; text-align: center; }
+.signup-status:empty { display: none; }
+.login-page :focus-visible { outline: 3px solid #24307b; outline-offset: 4px; }
+
+@media (max-width: 760px) {
+  .login-page { padding: 24px 16px; }
+  .login-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 470px; }
+  .login-logo { width: clamp(120px, 28vw, 150px); justify-self: center; }
+  .login-panel { min-height: 0; padding: 36px clamp(20px, 6vw, 48px); border-radius: 30px; }
+  .login-input { padding-left: 20px; }
+}
+
+@media (forced-colors: active) {
+  .login-field { border: 2px solid CanvasText; }
+  .login-field::before { display: none; }
+  .login-submit::before { display: none; }
+}
+
+/* Role controls use native radio semantics, including arrow-key selection. */
+.login-panel { min-height: 530px; padding-block: 38px; box-shadow: 0 8px 30px rgb(36 51 83 / 6%); }
+.login-roles { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; }
+.login-roles legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.login-role-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding: 5px; border-radius: 16px; background: #eceefc; }
+.login-role-options label { position: relative; min-width: 0; cursor: pointer; }
+.login-role-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.login-role-options span { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 7px; border-radius: 12px; color: #354393; font-size: 16px; }
+.login-role-options input:checked + span { background: #5666f1; color: white; font-weight: 700; }
+.login-role-options input:focus-visible + span { outline: 3px solid #24307b; outline-offset: 2px; }
+.login-help { margin: 8px 0 0; color: #4b5264; font-size: 13px; line-height: 1.5; }
+.login-contact { margin-top: 12px; text-align: center; }
+.login-page { min-height: 100svh; }
+@media (max-width: 760px) {
+  .login-panel { padding-block: 30px; }
+  .login-subtitle { margin-bottom: 20px; }
+}
+@media (max-width: 360px) {
+  .login-panel { padding-inline: 18px; border-radius: 26px; }
+  .login-role-options span { gap: 5px; }
+}
+@media (forced-colors: active) {
+  .login-role-options input:checked + span { border: 2px solid Highlight; }
+}
