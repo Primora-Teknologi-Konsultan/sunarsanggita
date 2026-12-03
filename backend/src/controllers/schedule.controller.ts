@@ -21,6 +21,10 @@ export const scheduleController = {
     const data = await scheduleService.create({ ...req.body, createdById: req.auth!.userId });
     res.status(201).json({ success: true, message: "Jadwal berhasil dibuat", data });
   },
+  async createWithEnrollment(req: Request, res: Response) {
+    const data = await scheduleService.createWithEnrollment({ ...req.body, createdById: req.auth!.userId });
+    res.status(201).json({ success: true, message: "Jadwal dan pendaftaran siswa berhasil dibuat", data });
+  },
   async update(req: Request, res: Response) {
     const data = await scheduleService.update(req.params.id as string, req.body);
     res.json({ success: true, message: "Jadwal berhasil diperbarui", data });

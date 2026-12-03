@@ -6,6 +6,7 @@ import { allowRoles, requireAuth } from "../middleware/auth.js";
 import { asyncHandler } from "../utils/async-handler.js";
 import {
   createScheduleSchema,
+  createScheduleWithEnrollmentSchema,
   enrollStudentSchema,
   listSchedulesSchema,
   scheduleIdSchema,
@@ -17,6 +18,7 @@ export const scheduleRouter = Router();
 scheduleRouter.use(requireAuth);
 scheduleRouter.get("/", validate(listSchedulesSchema), asyncHandler(scheduleController.list));
 scheduleRouter.get("/:id", validate(scheduleIdSchema), asyncHandler(scheduleController.getById));
+scheduleRouter.post("/with-enrollment", allowRoles(UserRole.ADMIN), validate(createScheduleWithEnrollmentSchema), asyncHandler(scheduleController.createWithEnrollment));
 scheduleRouter.post("/", allowRoles(UserRole.ADMIN), validate(createScheduleSchema), asyncHandler(scheduleController.create));
 scheduleRouter.patch("/:id", allowRoles(UserRole.ADMIN), validate(updateScheduleSchema), asyncHandler(scheduleController.update));
 scheduleRouter.delete("/:id", allowRoles(UserRole.ADMIN), validate(scheduleIdSchema), asyncHandler(scheduleController.remove));

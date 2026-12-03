@@ -25,6 +25,23 @@ export const createScheduleSchema = Joi.object({
   params: Joi.object().empty({}), query: Joi.object().empty({}),
 });
 
+export const createScheduleWithEnrollmentSchema = Joi.object({
+  body: Joi.object({
+    studentId: id,
+    instrumentId: Joi.string().guid({ version: "uuidv4" }),
+    enrollmentType: Joi.string().valid("REGULER", "TRIAL").default("REGULER"),
+    startsAt: Joi.date().iso().required(),
+    endsAt: Joi.date().iso().greater(Joi.ref("startsAt")).required(),
+    teacherId: id,
+    locationType: Joi.string().valid("STUDIO", "VISIT").required(),
+    studioId: Joi.string().guid({ version: "uuidv4" }).allow(null),
+    visitAddress: Joi.string().trim().min(10).max(500).allow(null, ""),
+    visitNotes: Joi.string().trim().max(1000).allow(null, ""),
+    capacity: Joi.number().integer().positive().default(1),
+  }).required(),
+  params: Joi.object().empty({}), query: Joi.object().empty({}),
+});
+
 export const updateScheduleSchema = Joi.object({
   body: Joi.object({
     startsAt: Joi.date().iso(), endsAt: Joi.date().iso(),

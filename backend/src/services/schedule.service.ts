@@ -33,7 +33,9 @@ type ScheduleInput = {
   createdById: string;
 };
 
-async function assertScheduleIsValid(input: ScheduleInput, excludeId?: string): Promise<void> {
+type DatabaseClient = typeof prisma | Prisma.TransactionClient;
+
+async function assertScheduleIsValid(input: ScheduleInput, excludeId?: string, db: DatabaseClient = prisma): Promise<void> {
   const startsAt = new Date(input.startsAt);
   const endsAt = new Date(input.endsAt);
   if (startsAt >= endsAt) throw new AppError(400, "Waktu selesai harus setelah waktu mulai");
@@ -46,9 +48,9 @@ async function assertScheduleIsValid(input: ScheduleInput, excludeId?: string): 
   }
 
   const [teacher, instrument, creator] = await Promise.all([
-    prisma.teacher.findUnique({ where: { id: input.teacherId }, include: { instruments: true, studios: true } }),
-    prisma.instrument.findUnique({ where: { id: input.instrumentId } }),
-    prisma.user.findUnique({ where: { id: input.createdById } }),
+    db.teacher.findUnique({ where: { id: input.teacherId }, include: { instruments: true, studios: true } }),
+    db.instrument.findUnique({ where: { id: input.instrumentId } }),
+    db.user.findUnique({ where: { id: input.createdById } }),
   ]);
   if (!teacher?.isActive) throw new AppError(404, "Pengajar aktif tidak ditemukan");
   if (!instrument) throw new AppError(404, "Instrumen tidak ditemukan");
@@ -60,7 +62,7 @@ async function assertScheduleIsValid(input: ScheduleInput, excludeId?: string): 
     if (!input.studioId || input.visitAddress || input.visitNotes) {
       throw new AppError(400, "Jadwal studio memerlukan studioId dan tidak menggunakan detail kunjungan");
     }
-    const studio = await prisma.studio.findUnique({ where: { id: input.studioId } });
+    const studio = await db.studio.findUnique({ where: { id: input.studioId } });
     if (!studio?.isActive) throw new AppError(404, "Studio aktif tidak ditemukan");
     if (!teacher.studios.some((item) => item.studioId === input.studioId)) {
       throw new AppError(400, "Pengajar tidak ditempatkan pada studio tersebut");
@@ -78,8 +80,45 @@ async function assertScheduleIsValid(input: ScheduleInput, excludeId?: string): 
     startsAt: { lt: endsAt },
     endsAt: { gt: startsAt },
   } satisfies Prisma.ScheduleSlotWhereInput;
-  const teacherConflict = await prisma.scheduleSlot.findFirst({ where: { ...overlap, teacherId: input.teacherId } });
+  const teacherConflict = await db.scheduleSlot.findFirst({ where: { ...overlap, teacherId: input.teacherId } });
   if (teacherConflict) throw new AppError(409, "Pengajar sudah memiliki jadwal pada waktu tersebut");
+}
+
+async function queueEnrollmentNotifications(
+  tx: Prisma.TransactionClient,
+  schedule: { id: string; startsAt: Date; teacher: { whatsapp: string } },
+  student: { name: string; whatsapp: string | null; guardian: { whatsapp: string } | null },
+  enrollmentId: string,
+): Promise<void> {
+  const targetPhone = student.guardian?.whatsapp ?? student.whatsapp;
+  if (!targetPhone) throw new AppError(409, "Siswa tidak memiliki kontak WhatsApp");
+  const recipient = student.guardian ? RecipientType.WALI : RecipientType.SISWA;
+  const now = new Date();
+  const reminderAt = new Date(schedule.startsAt.getTime() - 24 * 60 * 60 * 1000);
+  const when = schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" });
+  await tx.notification.createMany({
+    data: [
+      {
+        scheduleId: schedule.id, enrollmentId, type: NotificationType.KONFIRMASI, recipient,
+        targetPhone, channel: NotificationChannel.IN_APP,
+        message: `${student.name} berhasil didaftarkan untuk sesi ${when}.`, scheduledAt: now,
+      },
+      {
+        scheduleId: schedule.id, enrollmentId, type: NotificationType.KONFIRMASI, recipient: RecipientType.PENGAJAR,
+        targetPhone: schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
+        message: `${student.name} telah terdaftar pada sesi ${when}.`, scheduledAt: now,
+      },
+      ...(reminderAt > now ? [{
+        scheduleId: schedule.id, enrollmentId, type: NotificationType.PENGINGAT, recipient,
+        targetPhone, channel: NotificationChannel.IN_APP,
+        message: `Pengingat: sesi ${student.name} dimulai besok pada ${when}.`, scheduledAt: reminderAt,
+      }, {
+        scheduleId: schedule.id, enrollmentId, type: NotificationType.PENGINGAT, recipient: RecipientType.PENGAJAR,
+        targetPhone: schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
+        message: `Pengingat mengajar ${student.name} besok pada ${when}.`, scheduledAt: reminderAt,
+      }] : []),
+    ],
+  });
 }
 
 const halfHourBuckets = (startsAt: Date, endsAt: Date) => {
@@ -266,6 +305,80 @@ export const scheduleService = {
     await prisma.scheduleSlot.delete({ where: { id } });
   },
 
+  async createWithEnrollment(input: Omit<ScheduleInput, "instrumentId"> & {
+    studentId: string;
+    instrumentId?: string;
+    enrollmentType: EnrollmentType;
+  }) {
+    return prisma.$transaction(async (tx) => {
+      const student = await tx.student.findUnique({
+        where: { id: input.studentId },
+        include: { guardian: true, instruments: { orderBy: { isPrimary: "desc" } } },
+      });
+      if (!student || ["NONAKTIF", "BERHENTI", "TIDAK_LANJUT"].includes(student.status)) {
+        throw new AppError(404, "Siswa aktif tidak ditemukan");
+      }
+      const selectedInstrument = input.instrumentId
+        ? student.instruments.find((item) => item.instrumentId === input.instrumentId)
+        : student.instruments[0];
+      if (!selectedInstrument) throw new AppError(409, "Siswa belum memiliki instrumen yang dapat dijadwalkan");
+
+      const scheduleInput: ScheduleInput = { ...input, instrumentId: selectedInstrument.instrumentId };
+      await assertScheduleIsValid(scheduleInput, undefined, tx);
+      const startsAt = new Date(input.startsAt);
+      const endsAt = new Date(input.endsAt);
+      const studentConflict = await tx.enrollment.findFirst({
+        where: {
+          studentId: input.studentId,
+          status: { in: activeEnrollmentStatuses },
+          schedule: {
+            status: { in: [ScheduleStatus.DIBUKA, ScheduleStatus.DITUTUP] },
+            startsAt: { lt: endsAt }, endsAt: { gt: startsAt },
+          },
+        },
+      });
+      if (studentConflict) throw new AppError(409, "Siswa sudah memiliki jadwal pada waktu tersebut");
+
+      if (input.locationType === LocationType.STUDIO && input.studioId) {
+        const studio = await tx.studio.findUnique({ where: { id: input.studioId } });
+        if (!studio) throw new AppError(404, "Studio tidak ditemukan");
+        for (const bucket of halfHourBuckets(startsAt, endsAt)) {
+          const occupied = await tx.enrollment.count({
+            where: {
+              status: { in: activeEnrollmentStatuses },
+              schedule: {
+                studioId: input.studioId, locationType: LocationType.STUDIO,
+                status: { in: [ScheduleStatus.DIBUKA, ScheduleStatus.DITUTUP] },
+                startsAt: { lt: bucket.endsAt }, endsAt: { gt: bucket.startsAt },
+              },
+            },
+          });
+          if (occupied >= studio.maxCapacity) throw new AppError(409, "Kapasitas studio penuh pada waktu tersebut");
+        }
+      }
+
+      const schedule = await tx.scheduleSlot.create({
+        data: {
+          startsAt, endsAt,
+          teacherId: input.teacherId,
+          instrumentId: selectedInstrument.instrumentId,
+          locationType: input.locationType,
+          studioId: input.locationType === LocationType.STUDIO ? input.studioId : null,
+          visitAddress: input.locationType === LocationType.VISIT ? input.visitAddress : null,
+          visitNotes: input.locationType === LocationType.VISIT ? input.visitNotes : null,
+          capacity: input.capacity,
+          createdById: input.createdById,
+        },
+        include: scheduleInclude,
+      });
+      const enrollment = await tx.enrollment.create({
+        data: { scheduleId: schedule.id, studentId: input.studentId, type: input.enrollmentType },
+      });
+      await queueEnrollmentNotifications(tx, schedule, student, enrollment.id);
+      return { schedule, enrollment, derivedInstrumentId: selectedInstrument.instrumentId };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  },
+
   async enroll(scheduleId: string, studentId: string, type: EnrollmentType) {
     try {
       return await prisma.$transaction(async (tx) => {
@@ -279,6 +392,19 @@ export const scheduleService = {
         if (!await tx.studentInstrument.findUnique({
           where: { studentId_instrumentId: { studentId, instrumentId: schedule.instrumentId } },
         })) throw new AppError(409, "Instrumen jadwal tidak terdaftar pada siswa");
+        const studentConflict = await tx.enrollment.findFirst({
+          where: {
+            studentId,
+            status: { in: activeEnrollmentStatuses },
+            schedule: {
+              id: { not: scheduleId },
+              status: { in: [ScheduleStatus.DIBUKA, ScheduleStatus.DITUTUP] },
+              startsAt: { lt: schedule.endsAt },
+              endsAt: { gt: schedule.startsAt },
+            },
+          },
+        });
+        if (studentConflict) throw new AppError(409, "Siswa sudah memiliki jadwal pada waktu tersebut");
         const enrolled = await tx.enrollment.count({ where: { scheduleId, status: { in: activeEnrollmentStatuses } } });
         if (enrolled >= schedule.capacity) throw new AppError(409, "Kuota kelas sudah penuh");
         if (schedule.locationType === LocationType.STUDIO && schedule.studioId) {
@@ -307,39 +433,7 @@ export const scheduleService = {
           data: { scheduleId, studentId, type },
           include: { student: { include: { guardian: true } }, schedule: true },
         });
-        const now = new Date();
-        const reminderAt = new Date(schedule.startsAt.getTime() - 24 * 60 * 60 * 1000);
-        await tx.notification.createMany({
-          data: [
-            {
-              scheduleId, enrollmentId: enrollment.id,
-              type: NotificationType.KONFIRMASI, recipient: student.guardian ? RecipientType.WALI : RecipientType.SISWA,
-              targetPhone: studentContact, channel: NotificationChannel.IN_APP,
-              message: `${student.name} berhasil didaftarkan untuk sesi ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" })}.`,
-              scheduledAt: now,
-            },
-            {
-              scheduleId, enrollmentId: enrollment.id,
-              type: NotificationType.KONFIRMASI, recipient: RecipientType.PENGAJAR,
-              targetPhone: schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
-              message: `${student.name} telah terdaftar pada sesi ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" })}.`,
-              scheduledAt: now,
-            },
-            ...(reminderAt > now ? [{
-              scheduleId, enrollmentId: enrollment.id,
-              type: NotificationType.PENGINGAT, recipient: student.guardian ? RecipientType.WALI : RecipientType.SISWA,
-              targetPhone: studentContact, channel: NotificationChannel.IN_APP,
-              message: `Pengingat: sesi ${student.name} dimulai besok pada ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" })}.`,
-              scheduledAt: reminderAt,
-            }, {
-              scheduleId, enrollmentId: enrollment.id,
-              type: NotificationType.PENGINGAT, recipient: RecipientType.PENGAJAR,
-              targetPhone: schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
-              message: `Pengingat mengajar ${student.name} besok pada ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" })}.`,
-              scheduledAt: reminderAt,
-            }] : []),
-          ],
-        });
+        await queueEnrollmentNotifications(tx, schedule, student, enrollment.id);
         return enrollment;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {

@@ -87,6 +87,35 @@ describe("API authentication and authorization", () => {
 });
 
 describe("Scheduling business rules", () => {
+  it("creates a schedule and enrollment from one form using the student's primary instrument", async () => {
+    const teacher = await prisma.teacher.findFirstOrThrow({
+      where: { isActive: true }, include: { instruments: true, studios: true },
+    });
+    const student = await prisma.student.findFirstOrThrow({
+      where: { status: "AKTIF" }, include: { instruments: { orderBy: { isPrimary: "desc" } } },
+    });
+    const studioId = teacher.studios[0].studioId;
+    const response = await request(app)
+      .post("/api/schedules/with-enrollment")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        studentId: student.id,
+        teacherId: teacher.id,
+        startsAt: "2035-06-17T09:00:00+08:00",
+        endsAt: "2035-06-17T09:30:00+08:00",
+        locationType: "STUDIO",
+        studioId,
+        capacity: 1,
+      });
+    expect(response.status).toBe(201);
+    expect(response.body.data.derivedInstrumentId).toBe(student.instruments[0].instrumentId);
+    expect(response.body.data.enrollment.studentId).toBe(student.id);
+    const scheduleId = response.body.data.schedule.id as string;
+    await prisma.notification.deleteMany({ where: { scheduleId } });
+    await prisma.enrollment.deleteMany({ where: { scheduleId } });
+    await prisma.scheduleSlot.delete({ where: { id: scheduleId } });
+  });
+
   it("allows visit schedules without consuming studio capacity", async () => {
     const teacher = await prisma.teacher.findFirstOrThrow({ where: { isActive: true }, include: { instruments: true } });
     const response = await request(app)
