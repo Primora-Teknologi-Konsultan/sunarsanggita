@@ -8,22 +8,23 @@ async function main() {
     throw new Error("Seed demo ditolak di production. Set ALLOW_DEMO_SEED=true hanya jika benar-benar disengaja.");
   }
   const demoPasswordHash = await bcrypt.hash("DemoPassword123!", 12);
+  const demoTeacherPinHash = await bcrypt.hash("123456", 12);
   const admin = await prisma.user.upsert({
-    where: { email: "admin.demo@sunar.test" }, update: { passwordHash: demoPasswordHash },
+    where: { username: "admin" }, update: { passwordHash: demoPasswordHash },
     create: {
-      name: "Admin Demo", email: "admin.demo@sunar.test",
+      name: "Admin Demo", username: "admin", email: "admin.demo@sunar.test",
       passwordHash: demoPasswordHash, role: UserRole.ADMIN,
     },
   });
   const teacherUser = await prisma.user.upsert({
-    where: { email: "pengajar.demo@sunar.test" }, update: { passwordHash: demoPasswordHash },
+    where: { email: "pengajar.demo@sunar.test" }, update: { passwordHash: demoTeacherPinHash },
     create: {
       name: "Pengajar Demo", email: "pengajar.demo@sunar.test",
-      passwordHash: demoPasswordHash, role: UserRole.PENGAJAR,
+      passwordHash: demoTeacherPinHash, role: UserRole.PENGAJAR,
     },
   });
   const teacher = await prisma.teacher.upsert({
-    where: { userId: teacherUser.id }, update: {},
+    where: { userId: teacherUser.id }, update: { teacherCode: "PGJ-DEMO" },
     create: { userId: teacherUser.id, teacherCode: "PGJ-DEMO", whatsapp: "6281234567890" },
   });
   const instrument = await prisma.instrument.upsert({

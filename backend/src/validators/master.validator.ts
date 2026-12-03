@@ -78,16 +78,13 @@ export const updateStudentSchema = wrapper(Joi.object({
 
 export const createTeacherSchema = wrapper(Joi.object({
   name: Joi.string().trim().min(2).max(100).required(),
-  email: Joi.string().trim().lowercase().email().max(255).required(),
-  password: Joi.string().min(8).max(72).required(),
   whatsapp: whatsapp.required(),
   instrumentIds: Joi.array().items(uuid.required()).min(1).unique().required(),
   studioIds: Joi.array().items(uuid.required()).min(1).unique().required(),
 }));
 export const updateTeacherSchema = wrapper(Joi.object({
   name: Joi.string().trim().min(2).max(100),
-  email: Joi.string().trim().lowercase().email().max(255),
-  password: Joi.string().min(8).max(72),
+  pin: Joi.string().pattern(/^\d{6}$/),
   whatsapp,
   isActive: Joi.boolean(),
   instrumentIds: Joi.array().items(uuid.required()).min(1).unique(),

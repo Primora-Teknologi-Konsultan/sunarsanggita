@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
 import { Prisma, UserRole } from "@prisma/client";
 import { AppError } from "../errors/app-error.js";
@@ -8,7 +8,7 @@ import { created, ok, removed, updated } from "../utils/crud-response.js";
 
 const idOf = (req: Request) => req.params.id as string;
 const teacherInclude = {
-  user: { select: { id: true, name: true, email: true, isActive: true } },
+  user: { select: { id: true, name: true, isActive: true } },
   instruments: { include: { instrument: true } },
   studios: { include: { studio: { include: { branch: true } } } },
 } satisfies Prisma.TeacherInclude;
@@ -201,13 +201,16 @@ export const teacherController = {
     return ok(res, data);
   },
   async create(req: Request, res: Response) {
-    const { name, email, password, whatsapp, instrumentIds, studioIds } = req.body;
+    const { name, whatsapp, instrumentIds, studioIds } = req.body;
     const instruments = await prisma.instrument.count({ where: { id: { in: instrumentIds }, isActive: true } });
     if (instruments !== instrumentIds.length) throw new AppError(400, "Satu atau lebih instrumen tidak valid atau tidak aktif");
     const studios = await prisma.studio.count({ where: { id: { in: studioIds }, isActive: true } });
     if (studios !== studioIds.length) throw new AppError(400, "Satu atau lebih studio penempatan tidak valid atau tidak aktif");
+    const initialPin = randomInt(0, 1_000_000).toString().padStart(6, "0");
     const data = await prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({ data: { name, email, passwordHash: await bcrypt.hash(password, 12), role: UserRole.PENGAJAR } });
+      const user = await tx.user.create({
+        data: { name, passwordHash: await bcrypt.hash(initialPin, 12), role: UserRole.PENGAJAR },
+      });
       return tx.teacher.create({
         data: {
           userId: user.id,
@@ -219,13 +222,13 @@ export const teacherController = {
         include: teacherInclude,
       });
     });
-    return created(res, "Pengajar berhasil dibuat", data);
+    return created(res, "Pengajar berhasil dibuat. Simpan PIN awal karena hanya ditampilkan sekali.", { ...data, initialPin });
   },
   async update(req: Request, res: Response) {
     const id = idOf(req);
     const current = await prisma.teacher.findUnique({ where: { id } });
     if (!current) throw new AppError(404, "Pengajar tidak ditemukan");
-    const { name, email, password, whatsapp, isActive, instrumentIds, studioIds } = req.body;
+    const { name, pin, whatsapp, isActive, instrumentIds, studioIds } = req.body;
     if (instrumentIds) {
       const count = await prisma.instrument.count({ where: { id: { in: instrumentIds }, isActive: true } });
       if (count !== instrumentIds.length) throw new AppError(400, "Satu atau lebih instrumen tidak valid atau tidak aktif");
@@ -237,7 +240,7 @@ export const teacherController = {
     const data = await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: current.userId },
-        data: { name, email, isActive, passwordHash: password ? await bcrypt.hash(password, 12) : undefined },
+        data: { name, isActive, passwordHash: pin ? await bcrypt.hash(pin, 12) : undefined },
       });
       if (instrumentIds) {
         await tx.teacherInstrument.deleteMany({ where: { teacherId: id } });

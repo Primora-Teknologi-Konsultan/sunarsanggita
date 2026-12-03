@@ -8,12 +8,12 @@ let teacherToken = "";
 
 beforeAll(async () => {
   const admin = await request(app).post("/api/auth/login").send({
-    email: "admin.demo@sunar.test",
+    username: "admin",
     password: "DemoPassword123!",
   });
   const teacher = await request(app).post("/api/auth/login").send({
-    email: "pengajar.demo@sunar.test",
-    password: "DemoPassword123!",
+    teacherCode: "PGJ-DEMO",
+    pin: "123456",
   });
   expect(admin.status).toBe(200);
   expect(teacher.status).toBe(200);
@@ -38,7 +38,7 @@ describe("API authentication and authorization", () => {
 
   it("rejects an invalid password", async () => {
     const response = await request(app).post("/api/auth/login").send({
-      email: "admin.demo@sunar.test",
+      username: "admin",
       password: "password-salah",
     });
     expect(response.status).toBe(401);
@@ -61,7 +61,7 @@ describe("API authentication and authorization", () => {
     const malformed = await request(app)
       .post("/api/auth/login")
       .set("Content-Type", "application/json")
-      .send('{"email":');
+      .send('{"username":');
     expect(malformed.status).toBe(400);
 
     const invalidDate = await request(app)
@@ -81,7 +81,7 @@ describe("API authentication and authorization", () => {
   it("returns the authenticated profile without password hash", async () => {
     const response = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${adminToken}`);
     expect(response.status).toBe(200);
-    expect(response.body.data.email).toBe("admin.demo@sunar.test");
+    expect(response.body.data.username).toBe("admin");
     expect(response.body.data.passwordHash).toBeUndefined();
   });
 });
@@ -160,13 +160,17 @@ describe("Scheduling business rules", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         name: `Pengajar Kapasitas ${Date.now()}`,
-        email: `kapasitas.${Date.now()}@example.com`,
-        password: "PasswordAman123!",
         whatsapp: "6281399999999",
         instrumentIds: [instrumentId],
         studioIds: [studioId],
       });
     expect(secondTeacherResponse.status).toBe(201);
+    expect(secondTeacherResponse.body.data.initialPin).toMatch(/^\d{6}$/);
+    const newTeacherLogin = await request(app).post("/api/auth/login").send({
+      teacherCode: secondTeacherResponse.body.data.teacherCode,
+      pin: secondTeacherResponse.body.data.initialPin,
+    });
+    expect(newTeacherLogin.status).toBe(200);
     const secondTeacherId = secondTeacherResponse.body.data.id as string;
     const secondTeacherUserId = secondTeacherResponse.body.data.user.id as string;
 
