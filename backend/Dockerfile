@@ -7,6 +7,9 @@ COPY prisma ./prisma
 COPY src ./src
 RUN npx prisma generate && npm run build
 
+FROM build AS migrate
+CMD ["npx", "prisma", "migrate", "deploy"]
+
 FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
@@ -16,4 +19,4 @@ RUN npm prune --omit=dev
 COPY --from=build /app/dist ./dist
 COPY prisma ./prisma
 EXPOSE 3000
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/server.js"]
+CMD ["node", "dist/src/server.js"]

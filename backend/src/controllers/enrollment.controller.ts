@@ -25,6 +25,9 @@ export const enrollmentController = {
       throw new AppError(403, "Pengajar hanya dapat mengubah kehadiran pada jadwal miliknya");
     }
     const status = req.body.status as EnrollmentStatus;
+    if (current.status === EnrollmentStatus.DIBATALKAN && status !== EnrollmentStatus.DIBATALKAN) {
+      throw new AppError(409, "Pendaftaran yang sudah dibatalkan tidak dapat diaktifkan lewat perubahan status; daftarkan ulang melalui alur pendaftaran");
+    }
     const data = await prisma.$transaction(async (tx) => {
       const result = await tx.enrollment.update({ where: { id }, data: { status } });
       if (status === EnrollmentStatus.DIBATALKAN && current.status !== EnrollmentStatus.DIBATALKAN) {

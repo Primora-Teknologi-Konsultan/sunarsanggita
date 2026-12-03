@@ -4,6 +4,7 @@ import { authController } from "../controllers/auth.controller.js";
 import { requireAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { asyncHandler } from "../utils/async-handler.js";
+import { loginRateLimit } from "../middleware/login-rate-limit.js";
 
 const loginSchema = Joi.object({
   body: Joi.object({
@@ -14,5 +15,5 @@ const loginSchema = Joi.object({
 });
 
 export const authRouter = Router();
-authRouter.post("/login", validate(loginSchema), asyncHandler(authController.login));
+authRouter.post("/login", loginRateLimit, validate(loginSchema), asyncHandler(authController.login));
 authRouter.get("/me", requireAuth, asyncHandler(authController.me));

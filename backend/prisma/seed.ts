@@ -4,6 +4,9 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_DEMO_SEED !== "true") {
+    throw new Error("Seed demo ditolak di production. Set ALLOW_DEMO_SEED=true hanya jika benar-benar disengaja.");
+  }
   const demoPasswordHash = await bcrypt.hash("DemoPassword123!", 12);
   const admin = await prisma.user.upsert({
     where: { email: "admin.demo@sunar.test" }, update: { passwordHash: demoPasswordHash },

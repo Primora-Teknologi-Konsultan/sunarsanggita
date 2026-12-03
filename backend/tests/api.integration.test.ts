@@ -50,6 +50,26 @@ describe("API authentication and authorization", () => {
     expect(Array.isArray(response.body.data)).toBe(true);
   });
 
+  it("prevents teachers from reading private master data", async () => {
+    for (const endpoint of ["/api/guardians", "/api/students", "/api/teachers"]) {
+      const response = await request(app).get(endpoint).set("Authorization", `Bearer ${teacherToken}`);
+      expect(response.status).toBe(403);
+    }
+  });
+
+  it("maps malformed JSON and invalid calendar dates to client errors", async () => {
+    const malformed = await request(app)
+      .post("/api/auth/login")
+      .set("Content-Type", "application/json")
+      .send('{"email":');
+    expect(malformed.status).toBe(400);
+
+    const invalidDate = await request(app)
+      .get("/api/capacity/studios?date=2035-13-01&startTime=09:00")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(invalidDate.status).toBe(400);
+  });
+
   it("prevents teacher from creating master data", async () => {
     const response = await request(app)
       .post("/api/instruments")
@@ -73,8 +93,8 @@ describe("Scheduling business rules", () => {
       .post("/api/schedules")
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
-        startsAt: "2035-06-16T09:00:00+07:00",
-        endsAt: "2035-06-16T10:00:00+07:00",
+        startsAt: "2035-06-16T09:00:00+08:00",
+        endsAt: "2035-06-16T09:30:00+08:00",
         teacherId: teacher.id,
         instrumentId: teacher.instruments[0].instrumentId,
         locationType: "VISIT",
@@ -126,8 +146,8 @@ describe("Scheduling business rules", () => {
         .post("/api/schedules")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({
-          startsAt: "2035-06-15T09:00:00+07:00",
-          endsAt: "2035-06-15T10:00:00+07:00",
+          startsAt: "2035-06-15T09:00:00+08:00",
+          endsAt: "2035-06-15T10:00:00+08:00",
           teacherId: teacher.id,
           instrumentId,
           locationType: "STUDIO",
@@ -141,8 +161,8 @@ describe("Scheduling business rules", () => {
         .post("/api/schedules")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({
-          startsAt: "2035-06-15T09:30:00+07:00",
-          endsAt: "2035-06-15T10:30:00+07:00",
+          startsAt: "2035-06-15T09:30:00+08:00",
+          endsAt: "2035-06-15T10:30:00+08:00",
           teacherId: teacher.id,
           instrumentId,
           locationType: "STUDIO",
@@ -155,8 +175,8 @@ describe("Scheduling business rules", () => {
         .post("/api/schedules")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({
-          startsAt: "2035-06-15T09:30:00+07:00",
-          endsAt: "2035-06-15T10:30:00+07:00",
+          startsAt: "2035-06-15T09:30:00+08:00",
+          endsAt: "2035-06-15T10:30:00+08:00",
           teacherId: secondTeacherId,
           instrumentId,
           locationType: "STUDIO",
@@ -200,6 +220,12 @@ describe("Scheduling business rules", () => {
         .send({ status: "DIBATALKAN" });
       expect(cancellation.status).toBe(200);
 
+      const forbiddenReactivation = await request(app)
+        .patch(`/api/enrollments/${enrollmentIds[0]}/status`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ status: "TERDAFTAR" });
+      expect(forbiddenReactivation.status).toBe(409);
+
       const replacement = await request(app)
         .post(`/api/schedules/${overlappingScheduleId}/enrollments`)
         .set("Authorization", `Bearer ${adminToken}`)
@@ -227,10 +253,22 @@ describe("Scheduling business rules", () => {
       expect(waliNotifications).toBeGreaterThan(0);
       expect(teacherNotifications).toBeGreaterThan(0);
 
+      const changesBeforeNoop = await prisma.notification.count({
+        where: { scheduleId: overlappingScheduleId, type: "PERUBAHAN_JADWAL" },
+      });
+      const noopSchedule = await request(app)
+        .patch(`/api/schedules/${overlappingScheduleId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ startsAt: "2035-06-15T09:30:00+08:00", endsAt: "2035-06-15T10:30:00+08:00" });
+      expect(noopSchedule.status).toBe(200);
+      expect(await prisma.notification.count({
+        where: { scheduleId: overlappingScheduleId, type: "PERUBAHAN_JADWAL" },
+      })).toBe(changesBeforeNoop);
+
       const changedSchedule = await request(app)
         .patch(`/api/schedules/${overlappingScheduleId}`)
         .set("Authorization", `Bearer ${adminToken}`)
-        .send({ startsAt: "2035-06-15T10:00:00+07:00", endsAt: "2035-06-15T11:00:00+07:00" });
+        .send({ startsAt: "2035-06-15T10:00:00+08:00", endsAt: "2035-06-15T11:00:00+08:00" });
       expect(changedSchedule.status).toBe(200);
 
       const changeRecipients = await prisma.notification.findMany({
@@ -239,6 +277,14 @@ describe("Scheduling business rules", () => {
       });
       expect(changeRecipients.map((item) => item.recipient)).toContain("WALI");
       expect(changeRecipients.map((item) => item.recipient)).toContain("PENGAJAR");
+
+      const adjustedReminders = await prisma.notification.findMany({
+        where: { scheduleId: overlappingScheduleId, type: "PENGINGAT", status: "TERJADWAL" },
+        select: { scheduledAt: true, message: true },
+      });
+      expect(adjustedReminders.length).toBeGreaterThan(0);
+      expect(adjustedReminders.every((item) =>
+        item.scheduledAt.getTime() === new Date("2035-06-14T10:00:00+08:00").getTime())).toBe(true);
 
       const reminderList = await request(app)
         .get("/api/notifications?type=PENGINGAT&recipient=PENGAJAR")

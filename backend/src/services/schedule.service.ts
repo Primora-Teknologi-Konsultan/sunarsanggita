@@ -37,8 +37,8 @@ async function assertScheduleIsValid(input: ScheduleInput, excludeId?: string): 
   const endsAt = new Date(input.endsAt);
   if (startsAt >= endsAt) throw new AppError(400, "Waktu selesai harus setelah waktu mulai");
   const durationMinutes = (endsAt.getTime() - startsAt.getTime()) / 60_000;
-  if (![60, 90, 120].includes(durationMinutes)) {
-    throw new AppError(400, "Durasi les harus 60, 90, atau 120 menit");
+  if (![30, 60, 90, 120].includes(durationMinutes)) {
+    throw new AppError(400, "Durasi les harus 30, 60, 90, atau 120 menit");
   }
   if (startsAt.getUTCMinutes() % 30 !== 0 || endsAt.getUTCMinutes() % 30 !== 0 || startsAt.getUTCSeconds() !== 0 || endsAt.getUTCSeconds() !== 0) {
     throw new AppError(400, "Waktu mulai dan selesai harus berada pada interval 30 menit");
@@ -171,7 +171,13 @@ export const scheduleService = {
     const notificationFields: Array<keyof typeof changes> = [
       "startsAt", "endsAt", "teacherId", "instrumentId", "studioId", "locationType", "visitAddress", "status",
     ];
-    const shouldNotify = notificationFields.some((field) => changes[field] !== undefined);
+    const shouldNotify = notificationFields.some((field) => {
+      if (changes[field] === undefined) return false;
+      if (field === "startsAt" || field === "endsAt") {
+        return new Date(changes[field] as string | Date).getTime() !== (current[field] as Date).getTime();
+      }
+      return (changes[field] ?? null) !== (current[field] ?? null);
+    });
     if (shouldNotify && enrolled > 0) {
       const registrations = await prisma.enrollment.findMany({
         where: { scheduleId: id, status: { in: activeEnrollmentStatuses } },
@@ -181,7 +187,7 @@ export const scheduleService = {
       const type = changes.status === ScheduleStatus.DIBATALKAN
         ? NotificationType.PEMBATALAN
         : NotificationType.PERUBAHAN_JADWAL;
-      const when = updatedSchedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
+      const when = updatedSchedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" });
       const message = type === NotificationType.PEMBATALAN
         ? `Sesi les pada ${when} telah dibatalkan.`
         : `Jadwal sesi les berubah menjadi ${when}.`;
@@ -208,6 +214,40 @@ export const scheduleService = {
           }] : []),
         ],
       });
+
+      if (changes.status === ScheduleStatus.DIBATALKAN) {
+        await prisma.notification.deleteMany({
+          where: { scheduleId: id, type: NotificationType.PENGINGAT, status: "TERJADWAL" },
+        });
+      } else if (changes.startsAt !== undefined || changes.teacherId !== undefined) {
+        const now = new Date();
+        const reminderAt = new Date(updatedSchedule.startsAt.getTime() - 24 * 60 * 60 * 1000);
+        for (const registration of registrations) {
+          await prisma.notification.updateMany({
+            where: {
+              scheduleId: id, enrollmentId: registration.id,
+              type: NotificationType.PENGINGAT, recipient: RecipientType.WALI, status: "TERJADWAL",
+            },
+            data: {
+              scheduledAt: reminderAt > now ? reminderAt : now,
+              message: `Pengingat: sesi ${registration.student.name} dimulai besok pada ${when}.`,
+            },
+          });
+          if (teacher) {
+            await prisma.notification.updateMany({
+              where: {
+                scheduleId: id, enrollmentId: registration.id,
+                type: NotificationType.PENGINGAT, recipient: RecipientType.PENGAJAR, status: "TERJADWAL",
+              },
+              data: {
+                targetPhone: teacher.whatsapp,
+                scheduledAt: reminderAt > now ? reminderAt : now,
+                message: `Pengingat mengajar ${registration.student.name} besok pada ${when}.`,
+              },
+            });
+          }
+        }
+      }
     }
     return updatedSchedule;
   },
@@ -248,7 +288,7 @@ export const scheduleService = {
               },
             });
             if (occupied >= studio.maxCapacity) {
-              const slot = bucket.startsAt.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
+              const slot = bucket.startsAt.toLocaleTimeString("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit" });
               throw new AppError(409, `Kapasitas studio penuh pada interval ${slot}`);
             }
           }
@@ -265,27 +305,27 @@ export const scheduleService = {
               scheduleId, enrollmentId: enrollment.id,
               type: NotificationType.KONFIRMASI, recipient: RecipientType.WALI,
               targetPhone: student.guardian.whatsapp, channel: NotificationChannel.IN_APP,
-              message: `${student.name} berhasil didaftarkan untuk sesi ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}.`,
+              message: `${student.name} berhasil didaftarkan untuk sesi ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" })}.`,
               scheduledAt: now,
             },
             {
               scheduleId, enrollmentId: enrollment.id,
               type: NotificationType.KONFIRMASI, recipient: RecipientType.PENGAJAR,
               targetPhone: schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
-              message: `${student.name} telah terdaftar pada sesi ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}.`,
+              message: `${student.name} telah terdaftar pada sesi ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" })}.`,
               scheduledAt: now,
             },
             ...(reminderAt > now ? [{
               scheduleId, enrollmentId: enrollment.id,
               type: NotificationType.PENGINGAT, recipient: RecipientType.WALI,
               targetPhone: student.guardian.whatsapp, channel: NotificationChannel.IN_APP,
-              message: `Pengingat: sesi ${student.name} dimulai besok pada ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}.`,
+              message: `Pengingat: sesi ${student.name} dimulai besok pada ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" })}.`,
               scheduledAt: reminderAt,
             }, {
               scheduleId, enrollmentId: enrollment.id,
               type: NotificationType.PENGINGAT, recipient: RecipientType.PENGAJAR,
               targetPhone: schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
-              message: `Pengingat mengajar ${student.name} besok pada ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}.`,
+              message: `Pengingat mengajar ${student.name} besok pada ${schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" })}.`,
               scheduledAt: reminderAt,
             }] : []),
           ],

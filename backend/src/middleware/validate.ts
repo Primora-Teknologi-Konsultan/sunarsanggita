@@ -16,5 +16,6 @@ export const validate = (schema: Joi.ObjectSchema) =>
 
     req.body = value.body;
     req.params = value.params;
+    Object.defineProperty(req, "query", { value: value.query, configurable: true, enumerable: true });
     next();
   };
