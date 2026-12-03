@@ -1,8 +1,6 @@
 import type { Request, Response } from "express";
-import { EnrollmentStatus, LocationType, ScheduleStatus } from "@prisma/client";
+import { ConfirmationStatus, LocationType, ScheduleStatus } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
-
-const activeEnrollmentStatuses = [EnrollmentStatus.TERDAFTAR, EnrollmentStatus.HADIR, EnrollmentStatus.TIDAK_HADIR];
 
 export const capacityController = {
   async studios(req: Request, res: Response) {
@@ -14,7 +12,7 @@ export const capacityController = {
     const data = await Promise.all(studios.map(async (studio) => {
       const used = await prisma.enrollment.count({
         where: {
-          status: { in: activeEnrollmentStatuses },
+          confirmationStatus: { not: ConfirmationStatus.DIBATALKAN },
           schedule: {
             studioId: studio.id,
             locationType: LocationType.STUDIO,

@@ -250,16 +250,23 @@ describe("Scheduling business rules", () => {
       expect(aggregateFull.status).toBe(409);
       expect(aggregateFull.body.message).toContain("Kapasitas studio penuh");
 
+      const attendance = await request(app)
+        .patch(`/api/enrollments/${enrollmentIds[1]}/attendance`)
+        .set("Authorization", `Bearer ${teacherToken}`)
+        .send({ attendanceStatus: "HADIR" });
+      expect(attendance.status).toBe(200);
+      expect(attendance.body.data.attendanceStatus).toBe("HADIR");
+
       const cancellation = await request(app)
-        .patch(`/api/enrollments/${enrollmentIds[0]}/status`)
+        .patch(`/api/enrollments/${enrollmentIds[0]}/confirmation`)
         .set("Authorization", `Bearer ${adminToken}`)
-        .send({ status: "DIBATALKAN" });
+        .send({ confirmationStatus: "DIBATALKAN" });
       expect(cancellation.status).toBe(200);
 
       const forbiddenReactivation = await request(app)
-        .patch(`/api/enrollments/${enrollmentIds[0]}/status`)
+        .patch(`/api/enrollments/${enrollmentIds[0]}/confirmation`)
         .set("Authorization", `Bearer ${adminToken}`)
-        .send({ status: "TERDAFTAR" });
+        .send({ confirmationStatus: "DIKONFIRMASI" });
       expect(forbiddenReactivation.status).toBe(409);
 
       const replacement = await request(app)

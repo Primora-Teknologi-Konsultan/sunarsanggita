@@ -1,5 +1,5 @@
 import {
-  EnrollmentStatus,
+  ConfirmationStatus,
   EnrollmentType,
   LocationType,
   NotificationChannel,
@@ -11,13 +11,13 @@ import {
 import { AppError } from "../errors/app-error.js";
 import { prisma } from "../lib/prisma.js";
 
-const activeEnrollmentStatuses = [EnrollmentStatus.TERDAFTAR, EnrollmentStatus.HADIR, EnrollmentStatus.TIDAK_HADIR];
+const activeEnrollmentFilter = { not: ConfirmationStatus.DIBATALKAN } as const;
 const scheduleInclude = {
   teacher: { include: { user: { select: { id: true, name: true } } } },
   instrument: true,
   studio: true,
   createdBy: { select: { id: true, name: true } },
-  _count: { select: { enrollments: { where: { status: { in: activeEnrollmentStatuses } } } } },
+  _count: { select: { enrollments: { where: { confirmationStatus: activeEnrollmentFilter } } } },
 } satisfies Prisma.ScheduleSlotInclude;
 
 type ScheduleInput = {
@@ -136,7 +136,7 @@ async function assertCapacityAfterScheduleChange(input: ScheduleInput, scheduleI
   for (const bucket of halfHourBuckets(new Date(input.startsAt), new Date(input.endsAt))) {
     const otherStudents = await prisma.enrollment.count({
       where: {
-        status: { in: activeEnrollmentStatuses },
+        confirmationStatus: activeEnrollmentFilter,
         schedule: {
           id: { not: scheduleId },
           studioId: input.studioId,
@@ -198,7 +198,7 @@ export const scheduleService = {
     if (!current) throw new AppError(404, "Jadwal tidak ditemukan");
     const merged: ScheduleInput = { ...current, ...changes };
     await assertScheduleIsValid(merged, id);
-    const enrolled = await prisma.enrollment.count({ where: { scheduleId: id, status: { in: activeEnrollmentStatuses } } });
+    const enrolled = await prisma.enrollment.count({ where: { scheduleId: id, confirmationStatus: activeEnrollmentFilter } });
     if (merged.capacity < enrolled) {
       throw new AppError(409, `Kapasitas tidak boleh lebih kecil dari jumlah murid terdaftar (${enrolled})`);
     }
@@ -224,7 +224,7 @@ export const scheduleService = {
     });
     if (shouldNotify && enrolled > 0) {
       const registrations = await prisma.enrollment.findMany({
-        where: { scheduleId: id, status: { in: activeEnrollmentStatuses } },
+        where: { scheduleId: id, confirmationStatus: activeEnrollmentFilter },
         include: { student: { include: { guardian: true } } },
       });
       const teacher = await prisma.teacher.findUnique({ where: { id: updatedSchedule.teacherId } });
@@ -330,7 +330,7 @@ export const scheduleService = {
       const studentConflict = await tx.enrollment.findFirst({
         where: {
           studentId: input.studentId,
-          status: { in: activeEnrollmentStatuses },
+          confirmationStatus: activeEnrollmentFilter,
           schedule: {
             status: { in: [ScheduleStatus.DIBUKA, ScheduleStatus.DITUTUP] },
             startsAt: { lt: endsAt }, endsAt: { gt: startsAt },
@@ -345,7 +345,7 @@ export const scheduleService = {
         for (const bucket of halfHourBuckets(startsAt, endsAt)) {
           const occupied = await tx.enrollment.count({
             where: {
-              status: { in: activeEnrollmentStatuses },
+              confirmationStatus: activeEnrollmentFilter,
               schedule: {
                 studioId: input.studioId, locationType: LocationType.STUDIO,
                 status: { in: [ScheduleStatus.DIBUKA, ScheduleStatus.DITUTUP] },
@@ -395,7 +395,7 @@ export const scheduleService = {
         const studentConflict = await tx.enrollment.findFirst({
           where: {
             studentId,
-            status: { in: activeEnrollmentStatuses },
+            confirmationStatus: activeEnrollmentFilter,
             schedule: {
               id: { not: scheduleId },
               status: { in: [ScheduleStatus.DIBUKA, ScheduleStatus.DITUTUP] },
@@ -405,7 +405,7 @@ export const scheduleService = {
           },
         });
         if (studentConflict) throw new AppError(409, "Siswa sudah memiliki jadwal pada waktu tersebut");
-        const enrolled = await tx.enrollment.count({ where: { scheduleId, status: { in: activeEnrollmentStatuses } } });
+        const enrolled = await tx.enrollment.count({ where: { scheduleId, confirmationStatus: activeEnrollmentFilter } });
         if (enrolled >= schedule.capacity) throw new AppError(409, "Kuota kelas sudah penuh");
         if (schedule.locationType === LocationType.STUDIO && schedule.studioId) {
           const studio = await tx.studio.findUnique({ where: { id: schedule.studioId } });
@@ -413,7 +413,7 @@ export const scheduleService = {
           for (const bucket of halfHourBuckets(schedule.startsAt, schedule.endsAt)) {
             const occupied = await tx.enrollment.count({
               where: {
-                status: { in: activeEnrollmentStatuses },
+                confirmationStatus: activeEnrollmentFilter,
                 schedule: {
                   studioId: schedule.studioId,
                   locationType: LocationType.STUDIO,

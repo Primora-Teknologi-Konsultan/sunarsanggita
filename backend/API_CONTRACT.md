@@ -17,14 +17,23 @@ Content-Type: application/json
 
 ```json
 {
-  "email": "admin.demo@sunar.test",
+  "username": "admin",
   "password": "DemoPassword123!"
+}
+```
+
+Pengajar memakai payload terpisah:
+
+```json
+{
+  "teacherCode": "PGJ-DEMO",
+  "pin": "123456"
 }
 ```
 
 Respons berisi `accessToken`, `tokenType`, dan profil pengguna. Frontend tidak boleh menyimpan password. Untuk MVP, token dapat disimpan di memori aplikasi; hindari localStorage untuk deployment produksi jika autentikasi berbasis cookie tersedia.
 
-Admin dan pengajar memakai payload login yang sama, yaitu `email` dan `password`. Gunakan `data.user.role` (`ADMIN` atau `PENGAJAR`) dari respons untuk menentukan halaman tujuan. ID pengajar bukan pengganti password.
+Gunakan `data.user.role` (`ADMIN` atau `PENGAJAR`) dari respons untuk menentukan halaman tujuan. PIN awal pengajar hanya dikembalikan satu kali ketika admin membuat akun pengajar.
 
 ### Profil aktif
 
@@ -113,18 +122,27 @@ Pendaftaran:
 }
 ```
 
-## Kehadiran dan pembatalan
+## Konfirmasi, pembatalan, dan kehadiran
 
 - `GET /enrollments/:id`
-- `PATCH /enrollments/:id/status`
+- `PATCH /enrollments/:id/confirmation` (admin)
+- `PATCH /enrollments/:id/attendance` (admin atau pengajar pemilik jadwal)
 
 ```json
 {
-  "status": "HADIR"
+  "confirmationStatus": "DIKONFIRMASI"
 }
 ```
 
-Nilai status: `TERDAFTAR`, `DIBATALKAN`, `HADIR`, atau `TIDAK_HADIR`.
+Nilai konfirmasi: `MENUNGGU`, `DIKONFIRMASI`, atau `DIBATALKAN`.
+
+```json
+{
+  "attendanceStatus": "HADIR"
+}
+```
+
+Nilai kehadiran: `BELUM_DICATAT`, `HADIR`, atau `TIDAK_HADIR`.
 
 ## Notifikasi
 

@@ -171,7 +171,8 @@ model Enrollment {
   scheduleId    String           @map("id_slot") @db.Uuid
   studentId     String           @map("id_siswa") @db.Uuid
   type          EnrollmentType   @map("jenis")
-  status        EnrollmentStatus @default(TERDAFTAR)
+  confirmationStatus ConfirmationStatus @default(MENUNGGU) @map("status_konfirmasi")
+  attendanceStatus   AttendanceStatus   @default(BELUM_DICATAT) @map("status_kehadiran")
   createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   schedule      ScheduleSlot     @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
@@ -254,9 +255,14 @@ enum EnrollmentType {
   TRIAL
 }
 
-enum EnrollmentStatus {
-  TERDAFTAR
+enum ConfirmationStatus {
+  MENUNGGU
+  DIKONFIRMASI
   DIBATALKAN
+}
+
+enum AttendanceStatus {
+  BELUM_DICATAT
   HADIR
   TIDAK_HADIR
 }

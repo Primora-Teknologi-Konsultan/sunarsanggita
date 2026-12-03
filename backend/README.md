@@ -13,10 +13,10 @@ Backend MVP penjadwalan les Sunar Sanggita. Schema database mengikuti rancangan 
 
 Login data dummy:
 
-- Admin: `admin.demo@sunar.test` / `DemoPassword123!`
-- Pengajar: `pengajar.demo@sunar.test` / `DemoPassword123!`
+- Admin: username `admin` / password `DemoPassword123!`
+- Pengajar: ID `PGJ-DEMO` / PIN `123456`
 
-Kedua peran login dengan email dan password melalui endpoint yang sama. Frontend membaca nilai `role` dari respons untuk mengarahkan admin atau pengajar.
+Kedua peran memakai endpoint login yang sama dengan payload berbeda. Frontend membaca nilai `role` dari respons untuk mengarahkan admin atau pengajar.
 
 Ganti seluruh password dan `JWT_SECRET` sebelum deployment produksi.
 
@@ -82,6 +82,7 @@ Semua primary key menggunakan UUID. Nama tabel dan kolom database menggunakan ba
 | GET | `/api/schedules` | Daftar/filter jadwal |
 | GET | `/api/schedules/:id` | Detail jadwal dan murid |
 | POST | `/api/schedules` | Membuat jadwal |
+| POST | `/api/schedules/with-enrollment` | Membuat jadwal dan mendaftarkan satu siswa secara atomik |
 | PATCH | `/api/schedules/:id` | Memperbarui/status jadwal |
 | DELETE | `/api/schedules/:id` | Menghapus jadwal tanpa pendaftaran |
 | POST | `/api/schedules/:id/enrollments` | Mendaftarkan murid |
@@ -116,7 +117,7 @@ Contoh pendaftaran:
 
 - Kapasitas harus positif dan tidak boleh melebihi kapasitas studio.
 - Jadwal studio wajib menggunakan studio aktif; jadwal visit menggunakan alamat kunjungan dan tidak memengaruhi kapasitas studio.
-- Waktu berada pada interval 30 menit dengan durasi 60, 90, atau 120 menit.
+- Waktu berada pada interval 30 menit dengan durasi 30, 60, 90, atau 120 menit.
 - Beberapa jadwal boleh overlap di studio yang sama selama total siswa pada setiap interval tidak melebihi kapasitas studio.
 - Pengajar hanya dapat mengajar instrumen yang terdaftar padanya.
 - Jadwal pengajar dan pemakaian studio tidak boleh bertabrakan.

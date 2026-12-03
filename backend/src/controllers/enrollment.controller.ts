@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { EnrollmentStatus, NotificationChannel, NotificationType, RecipientType, UserRole } from "@prisma/client";
+import { AttendanceStatus, ConfirmationStatus, NotificationChannel, NotificationType, RecipientType, UserRole } from "@prisma/client";
 import { AppError } from "../errors/app-error.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -15,22 +15,22 @@ export const enrollmentController = {
     }
     res.json({ success: true, data });
   },
-  async updateStatus(req: Request, res: Response) {
+  async updateConfirmation(req: Request, res: Response) {
     const id = req.params.id as string;
     const current = await prisma.enrollment.findUnique({
       where: { id }, include: { student: { include: { guardian: true } }, schedule: { include: { teacher: true } } },
     });
     if (!current) throw new AppError(404, "Pendaftaran tidak ditemukan");
     if (req.auth?.role === UserRole.PENGAJAR && current.schedule.teacherId !== req.auth.teacherId) {
-      throw new AppError(403, "Pengajar hanya dapat mengubah kehadiran pada jadwal miliknya");
+      throw new AppError(403, "Pengajar hanya dapat melihat konfirmasi pada jadwal miliknya");
     }
-    const status = req.body.status as EnrollmentStatus;
-    if (current.status === EnrollmentStatus.DIBATALKAN && status !== EnrollmentStatus.DIBATALKAN) {
-      throw new AppError(409, "Pendaftaran yang sudah dibatalkan tidak dapat diaktifkan lewat perubahan status; daftarkan ulang melalui alur pendaftaran");
+    const confirmationStatus = req.body.confirmationStatus as ConfirmationStatus;
+    if (current.confirmationStatus === ConfirmationStatus.DIBATALKAN && confirmationStatus !== ConfirmationStatus.DIBATALKAN) {
+      throw new AppError(409, "Pendaftaran yang sudah dibatalkan tidak dapat diaktifkan lewat konfirmasi; daftarkan ulang melalui alur pendaftaran");
     }
     const data = await prisma.$transaction(async (tx) => {
-      const result = await tx.enrollment.update({ where: { id }, data: { status } });
-      if (status === EnrollmentStatus.DIBATALKAN && current.status !== EnrollmentStatus.DIBATALKAN) {
+      const result = await tx.enrollment.update({ where: { id }, data: { confirmationStatus } });
+      if (confirmationStatus === ConfirmationStatus.DIBATALKAN && current.confirmationStatus !== ConfirmationStatus.DIBATALKAN) {
         const studentContact = current.student.guardian?.whatsapp ?? current.student.whatsapp;
         if (studentContact) await tx.notification.create({
           data: {
@@ -51,6 +51,22 @@ export const enrollmentController = {
       }
       return result;
     });
-    res.json({ success: true, message: "Status pendaftaran berhasil diperbarui", data });
+    res.json({ success: true, message: "Status konfirmasi berhasil diperbarui", data });
+  },
+  async updateAttendance(req: Request, res: Response) {
+    const id = req.params.id as string;
+    const current = await prisma.enrollment.findUnique({
+      where: { id }, include: { schedule: true },
+    });
+    if (!current) throw new AppError(404, "Pendaftaran tidak ditemukan");
+    if (req.auth?.role === UserRole.PENGAJAR && current.schedule.teacherId !== req.auth.teacherId) {
+      throw new AppError(403, "Pengajar hanya dapat mengubah kehadiran pada jadwal miliknya");
+    }
+    if (current.confirmationStatus === ConfirmationStatus.DIBATALKAN) {
+      throw new AppError(409, "Kehadiran tidak dapat dicatat untuk pendaftaran yang dibatalkan");
+    }
+    const attendanceStatus = req.body.attendanceStatus as AttendanceStatus;
+    const data = await prisma.enrollment.update({ where: { id }, data: { attendanceStatus } });
+    res.json({ success: true, message: "Status kehadiran berhasil diperbarui", data });
   },
 };
