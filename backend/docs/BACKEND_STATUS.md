@@ -17,6 +17,7 @@ Pembaruan: 4 Desember 2026 (WITA)
 - Antrean konfirmasi, pengingat 24/12/6/4/2 jam, dan pembatalan.
 - Riwayat perubahan jadwal mencatat pelaku, waktu, alasan, serta data lama/baru; edit tanpa perubahan tidak membuat log.
 - Mock sender sebagai fallback WhatsApp.
+- Sender WAHA, worker antrean otomatis, retry pesan gagal, dan webhook ber-HMAC sudah tersedia; aktivasi menunggu secret serta nama Docker network/service dari server tim.
 - Automated test autentikasi, otorisasi, studio/visit, jadwal reguler/pengganti, audit, kuota agregat, pembatalan, dan notifikasi: 12/12 lulus.
 - TypeScript typecheck dan production build lulus.
 - Final Docker image berhasil dibangun.

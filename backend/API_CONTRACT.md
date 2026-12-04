@@ -187,10 +187,13 @@ Nilai kehadiran: `BELUM_DICATAT`, `HADIR`, atau `TIDAK_HADIR`.
 - `GET /notifications?type=PENGINGAT&recipient=PENGAJAR`
 - `GET /notifications?type=KONFIRMASI&from=2035-06-01T00:00:00.000Z&to=2035-06-30T23:59:59.999Z&search=Dimas`
 - `POST /notifications/process-mock`
+- `POST /notifications/process` — memproses antrean jatuh tempo melalui WAHA.
+- `POST /notifications/:id/retry` — menjadwalkan ulang notifikasi berstatus `GAGAL`.
+- `POST /webhooks/waha` — menerima event WAHA dengan HMAC SHA-512 (endpoint publik, signature wajib).
 
 Filter daftar: `status`, `type`, `recipient`, `from`, `to`, dan `search` (nama siswa). Respons daftar juga memiliki `meta.summary` berisi jumlah per status untuk kartu Terjadwal/Terkirim/Gagal.
 
-Pendaftaran otomatis membuat konfirmasi dan pengingat 24, 12, 6, 4, dan 2 jam sebelum sesi untuk wali/siswa serta pengajar. Pembatalan pendaftaran juga memberi tahu keduanya. Perubahan waktu jadwal menghapus pengingat lama yang belum dikirim dan membuat ulang seluruh offset berdasarkan waktu terbaru. Unique index per sesi, pendaftaran, penerima, dan offset mencegah pengingat ganda. Selama sender WhatsApp belum dikonfigurasi, `process-mock` bertindak sebagai fallback; proses claim atomik mencegah dua worker memproses pesan yang sama.
+Pendaftaran otomatis membuat konfirmasi dan pengingat 24, 12, 6, 4, dan 2 jam sebelum sesi untuk wali/siswa serta pengajar. Pembatalan pendaftaran juga memberi tahu keduanya. Perubahan waktu jadwal menghapus pengingat lama yang belum dikirim dan membuat ulang seluruh offset berdasarkan waktu terbaru. Unique index per sesi, pendaftaran, penerima, dan offset mencegah pengingat ganda. Worker WAHA memproses antrean setiap menit dengan claim atomik; kegagalan disimpan sebagai `GAGAL` beserta pesan error. `process-mock` hanya digunakan untuk pengujian lokal.
 
 Pemetaan frontend:
 

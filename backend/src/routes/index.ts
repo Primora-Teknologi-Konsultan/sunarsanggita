@@ -4,6 +4,7 @@ import { authRouter } from "./auth.routes.js";
 import { enrollmentRouter } from "./enrollment.routes.js";
 import { notificationRouter } from "./notification.routes.js";
 import { capacityRouter } from "./capacity.routes.js";
+import { wahaWebhookRouter } from "./waha-webhook.routes.js";
 import { branchRouter, guardianRouter, instrumentRouter, studentRouter, studioRouter, teacherRouter } from "./master.routes.js";
 
 export const apiRouter = Router();
@@ -27,6 +28,7 @@ apiRouter.get("/health", (_req, res) => {
   res.json({ success: true, message: "API berjalan", timestamp: new Date().toISOString() });
 });
 apiRouter.use("/auth", authRouter);
+apiRouter.use("/webhooks/waha", wahaWebhookRouter);
 apiRouter.use("/enrollments", enrollmentRouter);
 apiRouter.use("/notifications", notificationRouter);
 apiRouter.use("/capacity", capacityRouter);

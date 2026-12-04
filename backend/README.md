@@ -47,6 +47,21 @@ npm run build
 docker compose up -d --build
 ```
 
+## Integrasi WAHA
+
+Isi konfigurasi berikut melalui `.env`/secret deployment, jangan commit nilai aslinya:
+
+```env
+WAHA_BASE_URL=http://nama-service-waha:3000
+WAHA_API_KEY=session-api-key-send-only
+WAHA_SESSION=default
+WAHA_WEBHOOK_HMAC_KEY=random-secret-yang-sama-dengan-konfigurasi-waha
+```
+
+Backend dan WAHA harus bergabung pada Docker network yang sama. Gunakan hostname service/container WAHA untuk `WAHA_BASE_URL`, bukan `localhost` dan bukan URL Swagger publik. Arahkan webhook WAHA ke `http://nama-service-backend:3000/api/webhooks/waha` dengan event minimal `message.ack` dan HMAC key yang sama. Worker memproses antrean setiap menit; endpoint `POST /api/notifications/process` tersedia untuk proses manual.
+
+WAHA merupakan klien WhatsApp tidak resmi dan tetap memiliki risiko pemblokiran akun. Gunakan nomor khusus, session key dengan izin kirim minimum, dan hindari pengiriman massal.
+
 Service API menjalankan migration otomatis sebelum server dimulai. Gunakan `docker compose logs -f api` untuk melihat log dan `docker compose down` untuk menghentikan layanan tanpa menghapus volume database.
 
 ## Endpoint master data
