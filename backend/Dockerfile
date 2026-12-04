@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm config set fetch-retries 5 && npm config set fetch-retry-maxtimeout 120000 && npm ci
 COPY tsconfig.json ./
+COPY prisma.config.ts ./
 COPY prisma ./prisma
 COPY src ./src
 RUN npx prisma generate && npm run build
