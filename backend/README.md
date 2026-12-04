@@ -127,5 +127,6 @@ Contoh pendaftaran:
 - Satu siswa hanya dapat terdaftar sekali pada satu slot.
 - Pendaftaran ditolak ketika kuota penuh atau jadwal tidak berstatus `DIBUKA`.
 - Jadwal yang sudah memiliki pendaftaran tidak dapat dihapus; gunakan status `DIBATALKAN`.
+- Pengingat dibuat pada 24, 12, 6, 4, dan 2 jam sebelum sesi serta dilindungi dari duplikasi.
 - Proses pendaftaran menggunakan transaksi serializable untuk mencegah kelebihan kuota akibat request bersamaan.
 - Data pribadi asli tidak digunakan pada seed; seluruh data seed merupakan data dummy.

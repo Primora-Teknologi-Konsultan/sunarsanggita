@@ -236,6 +236,7 @@ model Notification {
   channel           NotificationChannel @map("kanal")
   message           String              @map("isi_pesan") @db.Text
   scheduledAt       DateTime            @map("waktu_dijadwalkan") @db.Timestamptz
+  reminderOffsetHours Int?              @map("jam_offset_pengingat")
   sentAt            DateTime?           @map("waktu_dikirim") @db.Timestamptz
   status            NotificationStatus  @default(TERJADWAL)
   externalMessageId String?             @map("id_pesan_eksternal") @db.VarChar(255)

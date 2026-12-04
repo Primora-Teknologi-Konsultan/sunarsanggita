@@ -111,7 +111,7 @@ async function assertScheduleIsValid(input: ScheduleInput, excludeId?: string, d
 }
 
 async function queueEnrollmentNotifications(
-  tx: Prisma.TransactionClient,
+  tx: DatabaseClient,
   schedule: { id: string; startsAt: Date; teacher: { whatsapp: string } },
   student: { name: string; whatsapp: string | null; guardian: { whatsapp: string } | null },
   enrollmentId: string,
@@ -120,7 +120,6 @@ async function queueEnrollmentNotifications(
   if (!targetPhone) throw new AppError(409, "Siswa tidak memiliki kontak WhatsApp");
   const recipient = student.guardian ? RecipientType.WALI : RecipientType.SISWA;
   const now = new Date();
-  const reminderAt = new Date(schedule.startsAt.getTime() - 24 * 60 * 60 * 1000);
   const when = schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" });
   await tx.notification.createMany({
     data: [
@@ -134,17 +133,40 @@ async function queueEnrollmentNotifications(
         targetPhone: schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
         message: `${student.name} telah terdaftar pada sesi ${when}.`, scheduledAt: now,
       },
-      ...(reminderAt > now ? [{
-        scheduleId: schedule.id, enrollmentId, type: NotificationType.PENGINGAT, recipient,
-        targetPhone, channel: NotificationChannel.IN_APP,
-        message: `Pengingat: sesi ${student.name} dimulai besok pada ${when}.`, scheduledAt: reminderAt,
-      }, {
-        scheduleId: schedule.id, enrollmentId, type: NotificationType.PENGINGAT, recipient: RecipientType.PENGAJAR,
-        targetPhone: schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
-        message: `Pengingat mengajar ${student.name} besok pada ${when}.`, scheduledAt: reminderAt,
-      }] : []),
     ],
   });
+  await queueReminderNotifications(tx, schedule, student, enrollmentId);
+}
+
+const reminderOffsets = [24, 12, 6, 4, 2] as const;
+
+async function queueReminderNotifications(
+  db: DatabaseClient,
+  schedule: { id: string; startsAt: Date; teacher: { whatsapp: string } },
+  student: { name: string; whatsapp: string | null; guardian: { whatsapp: string } | null },
+  enrollmentId: string,
+): Promise<void> {
+  const targetPhone = student.guardian?.whatsapp ?? student.whatsapp;
+  if (!targetPhone) throw new AppError(409, "Siswa tidak memiliki kontak WhatsApp");
+  const recipient = student.guardian ? RecipientType.WALI : RecipientType.SISWA;
+  const now = new Date();
+  const when = schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" });
+  const data = reminderOffsets.flatMap((offset) => {
+    const scheduledAt = new Date(schedule.startsAt.getTime() - offset * 60 * 60 * 1000);
+    if (scheduledAt <= now) return [];
+    return [{
+      scheduleId: schedule.id, enrollmentId, type: NotificationType.PENGINGAT, recipient,
+      targetPhone, channel: NotificationChannel.IN_APP,
+      message: `Pengingat: sesi ${student.name} dimulai ${offset} jam lagi pada ${when}.`,
+      scheduledAt, reminderOffsetHours: offset,
+    }, {
+      scheduleId: schedule.id, enrollmentId, type: NotificationType.PENGINGAT, recipient: RecipientType.PENGAJAR,
+      targetPhone: schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
+      message: `Pengingat mengajar ${student.name} ${offset} jam lagi pada ${when}.`,
+      scheduledAt, reminderOffsetHours: offset,
+    }];
+  });
+  if (data.length) await db.notification.createMany({ data, skipDuplicates: true });
 }
 
 const halfHourBuckets = (startsAt: Date, endsAt: Date) => {
@@ -461,32 +483,11 @@ export const scheduleService = {
           where: { scheduleId: id, type: NotificationType.PENGINGAT, status: "TERJADWAL" },
         });
       } else if (changes.startsAt !== undefined || changes.teacherId !== undefined) {
-        const now = new Date();
-        const reminderAt = new Date(updatedSchedule.startsAt.getTime() - 24 * 60 * 60 * 1000);
+        await prisma.notification.deleteMany({
+          where: { scheduleId: id, type: NotificationType.PENGINGAT, status: "TERJADWAL" },
+        });
         for (const registration of registrations) {
-          await prisma.notification.updateMany({
-            where: {
-              scheduleId: id, enrollmentId: registration.id,
-              type: NotificationType.PENGINGAT, recipient: RecipientType.WALI, status: "TERJADWAL",
-            },
-            data: {
-              scheduledAt: reminderAt > now ? reminderAt : now,
-              message: `Pengingat: sesi ${registration.student.name} dimulai besok pada ${when}.`,
-            },
-          });
-          if (teacher) {
-            await prisma.notification.updateMany({
-              where: {
-                scheduleId: id, enrollmentId: registration.id,
-                type: NotificationType.PENGINGAT, recipient: RecipientType.PENGAJAR, status: "TERJADWAL",
-              },
-              data: {
-                targetPhone: teacher.whatsapp,
-                scheduledAt: reminderAt > now ? reminderAt : now,
-                message: `Pengingat mengajar ${registration.student.name} besok pada ${when}.`,
-              },
-            });
-          }
+          if (teacher) await queueReminderNotifications(prisma, { ...updatedSchedule, teacher }, registration.student, registration.id);
         }
       }
     }

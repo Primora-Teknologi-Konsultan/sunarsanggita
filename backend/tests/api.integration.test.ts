@@ -364,11 +364,13 @@ describe("Scheduling business rules", () => {
 
       const adjustedReminders = await prisma.notification.findMany({
         where: { scheduleId: overlappingScheduleId, type: "PENGINGAT", status: "TERJADWAL" },
-        select: { scheduledAt: true, message: true },
+        select: { scheduledAt: true, message: true, reminderOffsetHours: true },
       });
       expect(adjustedReminders.length).toBeGreaterThan(0);
-      expect(adjustedReminders.every((item) =>
-        item.scheduledAt.getTime() === new Date("2035-06-14T10:00:00+08:00").getTime())).toBe(true);
+      expect(new Set(adjustedReminders.map((item) => item.reminderOffsetHours))).toEqual(new Set([24, 12, 6, 4, 2]));
+      expect(adjustedReminders.every((item) => item.reminderOffsetHours !== null &&
+        item.scheduledAt.getTime() === new Date("2035-06-15T10:00:00+08:00").getTime()
+          - item.reminderOffsetHours * 60 * 60 * 1000)).toBe(true);
 
       const reminderList = await request(app)
         .get("/api/notifications?type=PENGINGAT&recipient=PENGAJAR")
@@ -378,10 +380,24 @@ describe("Scheduling business rules", () => {
       expect(reminderList.body.data.every((item: { type: string; recipient: string }) =>
         item.type === "PENGINGAT" && item.recipient === "PENGAJAR")).toBe(true);
 
-      const mock = await request(app)
+      const claimTarget = await prisma.notification.create({
+        data: {
+          scheduleId: overlappingScheduleId,
+          type: "KONFIRMASI",
+          recipient: "PENGAJAR",
+          targetPhone: "6281200000000",
+          channel: "IN_APP",
+          message: "Uji claim atomik",
+          scheduledAt: new Date(Date.now() - 60_000),
+        },
+      });
+      const mockResults = await Promise.all([1, 2].map(() => request(app)
         .post("/api/notifications/process-mock")
-        .set("Authorization", `Bearer ${adminToken}`);
-      expect(mock.status).toBe(200);
+        .set("Authorization", `Bearer ${adminToken}`)));
+      expect(mockResults.every((item) => item.status === 200)).toBe(true);
+      const claimed = await prisma.notification.findUniqueOrThrow({ where: { id: claimTarget.id } });
+      expect(claimed.status).toBe("TERKIRIM");
+      expect(claimed.attemptCount).toBe(1);
     } finally {
       const scheduleIds = [scheduleId, overlappingScheduleId].filter(Boolean);
       if (scheduleIds.length) {

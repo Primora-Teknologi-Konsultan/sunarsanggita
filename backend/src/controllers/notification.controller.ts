@@ -39,12 +39,18 @@ export const notificationController = {
     const due = await prisma.notification.findMany({
       where: { status: NotificationStatus.TERJADWAL, scheduledAt: { lte: new Date() } }, take: 100,
     });
-    if (due.length) {
-      await prisma.notification.updateMany({
-        where: { id: { in: due.map((item) => item.id) } },
-        data: { status: NotificationStatus.TERKIRIM, sentAt: new Date(), attemptCount: { increment: 1 } },
+    let processed = 0;
+    for (const item of due) {
+      const claim = await prisma.notification.updateMany({
+        where: { id: item.id, status: NotificationStatus.TERJADWAL },
+        data: { status: NotificationStatus.DIPROSES, attemptCount: { increment: 1 } },
       });
+      if (!claim.count) continue;
+      await prisma.notification.update({
+        where: { id: item.id }, data: { status: NotificationStatus.TERKIRIM, sentAt: new Date() },
+      });
+      processed += 1;
     }
-    res.json({ success: true, message: "Notifikasi diproses menggunakan mock sender", data: { processed: due.length } });
+    res.json({ success: true, message: "Notifikasi diproses menggunakan mock sender", data: { processed } });
   },
 };

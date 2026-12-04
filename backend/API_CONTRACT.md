@@ -188,7 +188,7 @@ Nilai kehadiran: `BELUM_DICATAT`, `HADIR`, atau `TIDAK_HADIR`.
 
 Filter daftar: `status`, `type`, `recipient`, `from`, `to`, dan `search` (nama siswa). Respons daftar juga memiliki `meta.summary` berisi jumlah per status untuk kartu Terjadwal/Terkirim/Gagal.
 
-Pendaftaran otomatis membuat konfirmasi dan pengingat H-1 untuk wali serta pengajar. Pembatalan pendaftaran juga memberi tahu keduanya. Perubahan atau pembatalan jadwal membuat notifikasi `PERUBAHAN_JADWAL` atau `PEMBATALAN`. Selama WhatsApp Cloud API belum dikonfigurasi, `process-mock` bertindak sebagai fallback dan menandai pesan jatuh tempo sebagai terkirim.
+Pendaftaran otomatis membuat konfirmasi dan pengingat 24, 12, 6, 4, dan 2 jam sebelum sesi untuk wali/siswa serta pengajar. Pembatalan pendaftaran juga memberi tahu keduanya. Perubahan waktu jadwal menghapus pengingat lama yang belum dikirim dan membuat ulang seluruh offset berdasarkan waktu terbaru. Unique index per sesi, pendaftaran, penerima, dan offset mencegah pengingat ganda. Selama sender WhatsApp belum dikonfigurasi, `process-mock` bertindak sebagai fallback; proses claim atomik mencegah dua worker memproses pesan yang sama.
 
 Pemetaan frontend:
 
