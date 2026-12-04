@@ -19,6 +19,7 @@ model User {
   teacher      Teacher?
   schedules    ScheduleSlot[] @relation("ScheduleCreator")
   recurringSchedules RecurringSchedule[]
+  scheduleAuditLogs ScheduleAuditLog[] @relation("ScheduleAuditActor")
 
   @@map("pengguna")
 }
@@ -170,10 +171,27 @@ model ScheduleSlot {
   recurringSchedule RecurringSchedule? @relation(fields: [recurringScheduleId], references: [id], onDelete: SetNull)
   originalSchedule  ScheduleSlot?  @relation("ReplacementSchedule", fields: [originalScheduleId], references: [id], onDelete: SetNull)
   replacementSchedules ScheduleSlot[] @relation("ReplacementSchedule")
+  auditLogs       ScheduleAuditLog[]
 
   @@index([teacherId, startsAt, endsAt])
   @@index([studioId, startsAt, endsAt])
   @@map("slot_jadwal")
+}
+
+model ScheduleAuditLog {
+  id          String              @id @default(uuid()) @db.Uuid
+  scheduleId  String              @map("id_slot") @db.Uuid
+  actorUserId String              @map("id_pelaku") @db.Uuid
+  action      ScheduleAuditAction @map("aksi")
+  oldData     Json?               @map("data_lama")
+  newData     Json?               @map("data_baru")
+  reason      String?             @map("alasan") @db.Text
+  createdAt   DateTime            @default(now()) @map("dibuat_pada") @db.Timestamptz
+  schedule    ScheduleSlot        @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  actor       User                @relation("ScheduleAuditActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([scheduleId, createdAt])
+  @@map("log_perubahan_jadwal")
 }
 
 model RecurringSchedule {
@@ -301,6 +319,12 @@ enum ScheduleKind {
   REGULER
   PENGGANTI
   TRIAL
+}
+
+enum ScheduleAuditAction {
+  DIUBAH
+  DIBATALKAN
+  PENGGANTI_DIBUAT
 }
 
 enum ConfirmationStatus {

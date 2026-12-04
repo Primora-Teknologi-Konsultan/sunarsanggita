@@ -81,6 +81,7 @@ Semua primary key menggunakan UUID. Nama tabel dan kolom database menggunakan ba
 | --- | --- | --- |
 | GET | `/api/schedules` | Daftar/filter jadwal |
 | GET | `/api/schedules/:id` | Detail jadwal dan murid |
+| GET | `/api/schedules/:id/history` | Riwayat perubahan jadwal dan pelakunya |
 | POST | `/api/schedules` | Membuat jadwal |
 | POST | `/api/schedules/with-enrollment` | Membuat jadwal dan mendaftarkan satu siswa secara atomik |
 | GET | `/api/schedules/recurring` | Daftar pola jadwal reguler |

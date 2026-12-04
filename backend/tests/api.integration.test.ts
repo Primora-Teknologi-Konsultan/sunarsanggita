@@ -118,12 +118,22 @@ describe("Scheduling business rules", () => {
     const replacementResponse = await request(app)
       .post(`/api/schedules/${sessions[0].id}/replacement`)
       .set("Authorization", `Bearer ${adminToken}`)
-      .send({ startsAt: "2036-07-08T14:00:00+08:00", endsAt: "2036-07-08T15:00:00+08:00" });
+      .send({
+        startsAt: "2036-07-08T14:00:00+08:00",
+        endsAt: "2036-07-08T15:00:00+08:00",
+        reason: "Siswa berhalangan hadir pada jadwal semula",
+      });
     expect(replacementResponse.status).toBe(201);
     expect(replacementResponse.body.data.replacement.kind).toBe("PENGGANTI");
     expect(replacementResponse.body.data.replacement.originalScheduleId).toBe(sessions[0].id);
     const original = await prisma.scheduleSlot.findUniqueOrThrow({ where: { id: sessions[0].id } });
     expect(original.status).toBe("DIBATALKAN");
+    const history = await request(app)
+      .get(`/api/schedules/${sessions[0].id}/history`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(history.status).toBe(200);
+    expect(history.body.data[0].action).toBe("PENGGANTI_DIBUAT");
+    expect(history.body.data[0].reason).toBe("Siswa berhalangan hadir pada jadwal semula");
     await prisma.scheduleSlot.deleteMany({ where: { recurringScheduleId: templateId } });
     await prisma.recurringSchedule.delete({ where: { id: templateId } });
   });
@@ -340,6 +350,7 @@ describe("Scheduling business rules", () => {
       const changesBeforeNoop = await prisma.notification.count({
         where: { scheduleId: overlappingScheduleId, type: "PERUBAHAN_JADWAL" },
       });
+      const auditsBeforeNoop = await prisma.scheduleAuditLog.count({ where: { scheduleId: overlappingScheduleId } });
       const noopSchedule = await request(app)
         .patch(`/api/schedules/${overlappingScheduleId}`)
         .set("Authorization", `Bearer ${adminToken}`)
@@ -348,12 +359,25 @@ describe("Scheduling business rules", () => {
       expect(await prisma.notification.count({
         where: { scheduleId: overlappingScheduleId, type: "PERUBAHAN_JADWAL" },
       })).toBe(changesBeforeNoop);
+      expect(await prisma.scheduleAuditLog.count({ where: { scheduleId: overlappingScheduleId } })).toBe(auditsBeforeNoop);
 
       const changedSchedule = await request(app)
         .patch(`/api/schedules/${overlappingScheduleId}`)
         .set("Authorization", `Bearer ${adminToken}`)
-        .send({ startsAt: "2035-06-15T10:00:00+08:00", endsAt: "2035-06-15T11:00:00+08:00" });
+        .send({
+          startsAt: "2035-06-15T10:00:00+08:00",
+          endsAt: "2035-06-15T11:00:00+08:00",
+          reason: "Menyesuaikan ketersediaan siswa",
+        });
       expect(changedSchedule.status).toBe(200);
+
+      const auditHistory = await request(app)
+        .get(`/api/schedules/${overlappingScheduleId}/history`)
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(auditHistory.status).toBe(200);
+      expect(auditHistory.body.data[0].action).toBe("DIUBAH");
+      expect(auditHistory.body.data[0].reason).toBe("Menyesuaikan ketersediaan siswa");
+      expect(auditHistory.body.data[0].actor.name).toBeDefined();
 
       const changeRecipients = await prisma.notification.findMany({
         where: { scheduleId: overlappingScheduleId, type: "PERUBAHAN_JADWAL" },

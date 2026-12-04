@@ -22,6 +22,7 @@ scheduleRouter.get("/", validate(listSchedulesSchema), asyncHandler(scheduleCont
 scheduleRouter.get("/recurring", allowRoles(UserRole.ADMIN), asyncHandler(scheduleController.listRecurring));
 scheduleRouter.post("/recurring-with-enrollment", allowRoles(UserRole.ADMIN), validate(createRecurringScheduleSchema), asyncHandler(scheduleController.createRecurring));
 scheduleRouter.get("/:id", validate(scheduleIdSchema), asyncHandler(scheduleController.getById));
+scheduleRouter.get("/:id/history", validate(scheduleIdSchema), asyncHandler(scheduleController.history));
 scheduleRouter.post("/with-enrollment", allowRoles(UserRole.ADMIN), validate(createScheduleWithEnrollmentSchema), asyncHandler(scheduleController.createWithEnrollment));
 scheduleRouter.post("/", allowRoles(UserRole.ADMIN), validate(createScheduleSchema), asyncHandler(scheduleController.create));
 scheduleRouter.patch("/:id", allowRoles(UserRole.ADMIN), validate(updateScheduleSchema), asyncHandler(scheduleController.update));

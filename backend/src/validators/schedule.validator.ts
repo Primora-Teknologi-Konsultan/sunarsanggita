@@ -72,6 +72,7 @@ export const updateScheduleSchema = Joi.object({
     visitNotes: Joi.string().trim().max(1000).allow(null, ""),
     capacity: Joi.number().integer().positive(),
     status: Joi.string().valid("DIBUKA", "DITUTUP", "DIBATALKAN", "SELESAI"),
+    reason: Joi.string().trim().min(3).max(500),
   }).min(1).required(),
   params: Joi.object({ id }), query: Joi.object().empty({}),
 });
@@ -85,6 +86,7 @@ export const createReplacementScheduleSchema = Joi.object({
     studioId: Joi.string().guid({ version: "uuidv4" }).allow(null),
     visitAddress: Joi.string().trim().min(10).max(500).allow(null, ""),
     visitNotes: Joi.string().trim().max(1000).allow(null, ""),
+    reason: Joi.string().trim().min(3).max(500).required(),
   }).required(),
   params: Joi.object({ id }), query: Joi.object().empty({}),
 });

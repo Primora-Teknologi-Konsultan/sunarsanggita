@@ -110,7 +110,8 @@ Instrumen otomatis mengikuti instrumen utama siswa jika `instrumentId` tidak dik
 ```json
 {
   "startsAt": "2026-12-09T14:00:00+08:00",
-  "endsAt": "2026-12-09T15:00:00+08:00"
+  "endsAt": "2026-12-09T15:00:00+08:00",
+  "reason": "Siswa berhalangan hadir pada jadwal semula"
 }
 ```
 
@@ -120,6 +121,7 @@ Pendaftaran aktif dipindahkan ke sesi berjenis `PENGGANTI`, sesi asal dibatalkan
 - `GET /schedules/:id`
 - `POST /schedules`
 - `PATCH /schedules/:id`
+- `GET /schedules/:id/history` — riwayat pelaku, waktu, alasan, serta data lama/baru.
 - `DELETE /schedules/:id`
 - `POST /schedules/:id/enrollments`
 
@@ -140,7 +142,7 @@ Respons jadwal memuat `remainingCapacity`.
 
 Untuk jadwal kunjungan gunakan `locationType: "VISIT"`, `studioId: null`, dan isi `visitAddress`.
 
-Waktu mulai/selesai wajib berada pada kelipatan 30 menit. Durasi yang diterima adalah 60, 90, atau 120 menit.
+Waktu mulai/selesai wajib berada pada kelipatan 30 menit. Durasi yang diterima adalah 30, 60, 90, atau 120 menit. `PATCH` dapat menyertakan `reason`; permintaan tanpa perubahan nyata tidak membuat log atau notifikasi baru.
 
 ### Kapasitas studio per interval
 
