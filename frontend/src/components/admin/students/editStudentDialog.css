@@ -1,0 +1,6 @@
+.edit-student-dialog .student-edit-footer { margin-top: 38px; }
+.student-edit-warning { margin: 16px 0 0; color: #895000; font-size: 13px; line-height: 1.5; }
+.student-edit-warning:empty { display: none; }
+@media (max-height: 740px) {
+  .edit-student-dialog .student-edit-footer { margin-top: 28px; }
+}

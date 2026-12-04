@@ -1,0 +1,8 @@
+.detail-teacher-dialog .schedule-dialog-header-icon { color: #5145ef; }
+.identity-card-text { min-width: 0; }
+.identity-card-identifier { margin: 5px 0 0; font-size: 15px; line-height: 1.4; color: #5666f1; overflow-wrap: anywhere; }
+.detail-teacher-dialog .teacher-detail-list { padding: 0; margin-top: 32px; gap: 20px; }
+.detail-teacher-dialog .teacher-detail-footer { margin-top: 58px; }
+@media (max-height: 740px) {
+  .detail-teacher-dialog .teacher-detail-footer { margin-top: 36px; }
+}

@@ -1,0 +1,140 @@
+/* Responsive presentation only. Desktop rules remain in each existing component. */
+.mobile-record-label { display: none; }
+.admin-desktop-navigation { position: sticky; top: 20px; }
+.admin-mobile-navigation { display: none; }
+.admin-navigation-drawer {
+  left: 0; top: 0; transform: none; translate: none; width: min(310px, calc(100vw - 32px));
+  height: 100dvh; max-height: 100dvh; padding: 0; border-radius: 0 22px 22px 0;
+  background: #5666f1; color: white; border: 0; overflow-y: auto;
+}
+.admin-navigation-drawer .admin-sidebar {
+  position: static; top: auto; height: auto; min-height: 100dvh; overflow: visible;
+  padding: 56px 22px 24px; border-radius: 0; box-shadow: none;
+}
+.admin-navigation-drawer .admin-brand { display: block; text-align: center; }
+.admin-navigation-drawer .admin-brand img { width: 86px; height: 86px; margin: 0 auto 10px; }
+.admin-navigation-drawer .admin-sidebar nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.admin-navigation-drawer .admin-nav-link { min-height: 44px; font-size: 14px; }
+.admin-navigation-drawer .admin-logout { margin-top: auto; padding-top: 20px; }
+.admin-navigation-drawer .schedule-dialog-close { width: 44px; height: 44px; right: 10px; top: 8px; color: white; }
+.admin-navigation-drawer :focus-visible { outline: 3px solid white; outline-offset: 2px; }
+
+@media (max-width: 1023px) {
+  .add-schedule-dialog { max-height: calc(100dvh - 32px); overscroll-behavior: contain; }
+  .admin-shell { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 16px; }
+  .admin-mobile-navigation { display: flex; color: #323b8b; }
+  .mobile-menu-button { width: 44px; height: 44px; border: 1px solid #d8dcff; border-radius: 12px; background: white; }
+  .admin-main { padding-top: 0; }
+  .admin-dashboard-header { flex-wrap: wrap; }
+  .admin-dashboard-header > div { min-width: 0; }
+  .admin-subtitle, .schedule-breadcrumb { overflow-wrap: anywhere; }
+  .lesson-management .lesson-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teacher-toolbar { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+  .admin-header-meta { flex-wrap: wrap; max-width: 100%; }
+  .admin-card-link, .instrument-filters button, .schedule-days button, .calendar-month-nav button { min-height: 44px; }
+  .stat-arrow { width: 44px; height: 44px; right: 10px; }
+  .calendar-month-nav button { min-width: 44px; }
+  .calendar-grid { row-gap: 8px; }
+  .calendar-day { width: min(44px, 100%); height: 44px; }
+  .admin-pagination { flex-wrap: wrap; gap: 6px; max-width: 100%; }
+  .admin-shell .admin-pagination button { width: 44px; height: 44px; flex-shrink: 0; }
+  .admin-shell :is(input, select) { font-size: 16px; }
+  .admin-shell :is(.student-add, .teacher-add, .lesson-add-button) { min-height: 44px; }
+  .admin-shell :is(.student-icon-button, .teacher-icon-button, .lesson-icon-button) { width: 44px; height: 44px; }
+}
+
+@media (max-width: 767px) {
+  .admin-shell { padding: 12px; }
+  .admin-dashboard-header { gap: 12px; margin-bottom: 20px; }
+  .admin-dashboard-header h1 { font-size: 24px; overflow-wrap: anywhere; }
+  .admin-header-meta { font-size: 12px; gap: 8px; }
+  .admin-subtitle { font-size: 14px; }
+  .schedule-breadcrumb { font-size: 14px; flex-wrap: wrap; }
+  .admin-stat-grid, .lesson-management .lesson-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .admin-stat { min-width: 0; min-height: 125px; padding: 16px; }
+  .admin-stat p { font-size: 14px; overflow-wrap: anywhere; }
+  .admin-middle-grid, .admin-bottom-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .calendar-card { max-width: none; }
+  .dashboard-card, .admin-bottom-grid .dashboard-card { padding: 16px; }
+  .dashboard-card-header { gap: 8px; flex-wrap: wrap; }
+  .admin-bottom-grid h2 { font-size: 14px; }
+  .urgent-expand { right: 16px; top: 13px; }
+  .urgent-card .dashboard-card-header { padding-right: 90px; }
+  .reminder-list li { grid-template-columns: 32px minmax(0, 1fr); }
+  .reminder-list .confirmation-badge { grid-column: 2; justify-self: start; }
+  .reminder-list h3, .urgent-item h3, .urgent-item p { overflow-wrap: anywhere; }
+  .capacity-list li { grid-template-columns: minmax(0, 1fr) minmax(45px, 1fr) auto 8px; gap: 7px; }
+  .capacity-list li > span:first-child { overflow-wrap: anywhere; }
+  .capacity-slot select { min-height: 44px; margin-top: 4px; font-size: 14px; }
+  .schedule-days { display: flex; width: fit-content; max-width: 100%; }
+  .schedule-days button { padding-inline: 9px; }
+  .instrument-filters button { min-height: 44px; }
+  .students-page .student-stat, .teacher-stat { max-width: none; }
+  .student-toolbar, .teacher-toolbar, .confirmation-toolbar { flex-direction: column; align-items: stretch; width: 100%; gap: 10px; }
+  .teacher-list-header { align-items: stretch; flex-direction: column; }
+  .admin-shell :is(.student-search, .teacher-search, .confirmation-search) { width: 100%; margin-left: 0; }
+  .admin-shell :is(.student-add, .teacher-add, .lesson-add-button) { width: 100%; }
+  .admin-shell :is(.student-search input, .teacher-search input, .confirmation-search input, .confirmation-filter select) { width: 100%; min-height: 44px; }
+  .confirmation-stats { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .confirmation-stat { min-height: 100px; padding: 18px; }
+  .confirmation-table-card, .student-table-card, .teacher-card, .lesson-table-card { padding: 16px; }
+  .lesson-toolbar { min-width: 0; }
+  .lesson-weekdays { position: relative; display: flex; width: 100%; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; border-radius: 22px; scroll-padding: 8px; }
+  .lesson-weekdays button { flex-shrink: 0; min-height: 44px; }
+  .lesson-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .lesson-search { grid-column: 1 / -1; }
+  .lesson-select select { font-size: 16px; padding-left: 12px; }
+  .admin-shell :is(.lesson-table-footer, .student-table-footer, .teacher-table-footer, .confirmation-footer) { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .admin-shell :is(.lesson-table-scroll, .student-table-scroll, .teacher-table-scroll, .confirmation-table-scroll, .schedule-table-scroll) { min-width: 0; }
+
+  /* Same semantic table and handlers, arranged as labelled cards; no hidden duplicate UI. */
+  .admin-shell .responsive-record-table { display: block; width: 100%; min-width: 0; table-layout: auto; }
+  .admin-shell .responsive-record-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .admin-shell .responsive-record-table tbody { display: grid; gap: 12px; width: 100%; }
+  .admin-shell .responsive-record-table tbody tr { display: grid; min-width: 0; padding: 12px; border: 1px solid #e2e5f3; border-radius: 14px; background: white; }
+  .admin-shell .responsive-record-table tbody :is(td, th) { display: block; width: auto; min-width: 0; max-width: 100%; padding: 6px 0; border: 0; text-align: left; font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+  .admin-shell .responsive-record-table .mobile-record-label { display: block; color: #62738d; font-size: 12px; font-weight: 400; margin-bottom: 2px; }
+  .admin-shell .responsive-record-table :is(.student-row-actions, .teacher-actions, .lesson-row-actions) { justify-content: flex-start; flex-wrap: wrap; gap: 12px; }
+  .admin-shell .responsive-record-table :is(.student-icon-button, .teacher-icon-button, .lesson-icon-button) { width: auto; min-width: 44px; height: auto; min-height: 44px; gap: 7px; padding: 8px; border: 1px solid #e2e5f3; }
+  .admin-shell .responsive-record-table :is(.student-tooltip, .teacher-tooltip, .lesson-tooltip) { position: static; width: auto; max-width: 100%; opacity: 1; background: transparent; color: inherit; padding: 0; font-size: 12px; }
+  .admin-shell .responsive-record-table .lesson-capacity-meta { white-space: normal; flex-wrap: wrap; font-size: 12px; }
+  .admin-shell .responsive-record-table .lesson-capacity-status { font-size: 12px; text-align: left; }
+  .admin-shell .responsive-record-table .mobile-visit-capacity { display: none; }
+}
+
+@media (max-width: 374px) {
+  .admin-stat-grid, .lesson-management .lesson-stat-grid, .lesson-filters { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell .admin-pagination { gap: 4px; }
+  .admin-shell .admin-pagination button { width: 44px; }
+}
+
+@media (max-width: 640px) {
+  .add-schedule-dialog { width: calc(100vw - 32px); max-height: calc(100dvh - 32px); padding: 22px 16px; overscroll-behavior: contain; scroll-padding-block: 20px; }
+  .add-schedule-dialog .schedule-dialog-header { gap: 10px; padding-right: 34px; align-items: flex-start; }
+  .add-schedule-dialog .schedule-dialog-header-icon { width: 42px; height: 48px; border-radius: 12px; }
+  .add-schedule-dialog .schedule-dialog-header-icon svg { width: 28px; height: 28px; }
+  .add-schedule-dialog .schedule-dialog-title { font-size: 20px; overflow-wrap: anywhere; }
+  .add-schedule-dialog .schedule-dialog-description { font-size: 14px; overflow-wrap: anywhere; }
+  .add-schedule-dialog .schedule-dialog-close { width: 44px; height: 44px; top: 8px; right: 6px; }
+  .add-schedule-dialog :is(input, select, .multi-select-trigger) { font-size: 16px; min-height: 44px; max-width: 100%; }
+  .add-schedule-dialog .schedule-form-columns, .add-schedule-dialog .schedule-edit-rows .schedule-form-field { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .add-schedule-dialog .schedule-edit-rows .schedule-form-error { grid-column: 1; }
+  .add-schedule-dialog .schedule-dialog-footer { gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+  .add-schedule-dialog .schedule-dialog-footer button { min-height: 44px; min-width: 0; padding: 10px 14px; flex: 1 1 110px; font-size: 14px; }
+  .add-schedule-dialog .schedule-detail-row { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .add-schedule-dialog .schedule-detail-row dd { grid-column: 1; grid-template-columns: 12px minmax(0, 1fr); }
+  .add-schedule-dialog .schedule-detail-list { font-size: 15px; padding: 0; }
+  .add-schedule-dialog .student-identity-card { gap: 12px; padding: 12px; }
+  .add-schedule-dialog .student-detail-avatar { width: 48px; height: 48px; }
+  .add-schedule-dialog .student-detail-avatar svg { width: 32px; height: 32px; }
+  .add-schedule-dialog .student-identity-card h3 { font-size: 18px; }
+  .add-schedule-dialog .multi-select-chips { padding-left: 12px; }
+  .add-schedule-dialog .multi-select-chips li { max-width: 100%; flex-wrap: wrap; }
+  .add-schedule-dialog .multi-select-chips button { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+  .add-schedule-dialog .multi-select-options label { min-height: 44px; font-size: 16px; }
+  .add-schedule-dialog .multi-select-options input { min-height: 0; flex-shrink: 0; }
+  .add-schedule-dialog .multi-select-options { max-height: min(220px, 40dvh); }
+  [data-sonner-toaster].admin-toaster { width: calc(100vw - 32px); right: 16px; left: 16px; top: 16px; }
+  [data-sonner-toaster].admin-toaster [data-sonner-toast] { width: 100%; overflow-wrap: anywhere; padding-right: 48px !important; }
+  [data-sonner-toaster].admin-toaster [data-close-button] { width: 44px; height: 44px; top: 4px; right: 4px; }
+}

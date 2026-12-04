@@ -1,0 +1,7 @@
+.studio-list-title { margin: 4px 14px 22px; font-size: 18px; font-weight: 700; color: #090909; }
+.studio-table tbody th, .studio-table td { padding-block: 13px; overflow-wrap: anywhere; }
+.studio-table td:nth-child(4) { white-space: normal; }
+.studio-max-capacity { display: flex; align-items: center; gap: 12px; }
+.studio-max-capacity > svg { color: #5666f1; flex-shrink: 0; }
+.studio-max-capacity strong { display: block; font-size: 14px; font-weight: 600; }
+.studio-max-capacity span { display: block; font-size: 12px; font-weight: 400; color: #718096; }
