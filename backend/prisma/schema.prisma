@@ -19,6 +19,7 @@ model User {
   updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz
   teacher      Teacher?
   schedules    ScheduleSlot[] @relation("ScheduleCreator")
+  recurringSchedules RecurringSchedule[]
 
   @@map("pengguna")
 }
@@ -33,6 +34,7 @@ model Teacher {
   instruments TeacherInstrument[]
   studios     TeacherStudio[]
   schedules   ScheduleSlot[]
+  recurringSchedules RecurringSchedule[]
   summaries   ScheduleSummary[]
 
   @@map("pengajar")
@@ -45,6 +47,7 @@ model Instrument {
   teachers  TeacherInstrument[]
   students  StudentInstrument[]
   schedules ScheduleSlot[]
+  recurringSchedules RecurringSchedule[]
 
   @@map("instrumen")
 }
@@ -82,6 +85,7 @@ model Studio {
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz
   schedules   ScheduleSlot[]
+  recurringSchedules RecurringSchedule[]
   branch      Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
   teachers    TeacherStudio[]
 
@@ -124,6 +128,7 @@ model Student {
   guardian    Guardian?     @relation(fields: [guardianId], references: [id], onDelete: Restrict)
   enrollments Enrollment[]
   instruments StudentInstrument[]
+  recurringSchedules RecurringSchedule[]
 
   @@map("siswa")
 }
@@ -151,6 +156,9 @@ model ScheduleSlot {
   visitNotes    String?        @map("catatan_lokasi") @db.Text
   capacity      Int            @map("kapasitas")
   status        ScheduleStatus @default(DIBUKA)
+  kind          ScheduleKind   @default(REGULER) @map("jenis_sesi")
+  recurringScheduleId String?  @map("id_jadwal_reguler") @db.Uuid
+  originalScheduleId  String?  @map("id_slot_asal") @db.Uuid
   createdById   String         @map("dibuat_oleh") @db.Uuid
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz
@@ -160,10 +168,44 @@ model ScheduleSlot {
   createdBy     User           @relation("ScheduleCreator", fields: [createdById], references: [id], onDelete: Restrict)
   enrollments   Enrollment[]
   notifications Notification[]
+  recurringSchedule RecurringSchedule? @relation(fields: [recurringScheduleId], references: [id], onDelete: SetNull)
+  originalSchedule  ScheduleSlot?  @relation("ReplacementSchedule", fields: [originalScheduleId], references: [id], onDelete: SetNull)
+  replacementSchedules ScheduleSlot[] @relation("ReplacementSchedule")
 
   @@index([teacherId, startsAt, endsAt])
   @@index([studioId, startsAt, endsAt])
   @@map("slot_jadwal")
+}
+
+model RecurringSchedule {
+  id              String         @id @default(uuid()) @db.Uuid
+  studentId       String         @map("id_siswa") @db.Uuid
+  teacherId       String         @map("id_pengajar") @db.Uuid
+  instrumentId    String         @map("id_instrumen") @db.Uuid
+  dayOfWeek       Int            @map("hari_dalam_minggu")
+  startTime       String         @map("jam_mulai") @db.VarChar(5)
+  durationMinutes Int            @map("durasi_menit")
+  startDate       DateTime       @map("tanggal_mulai") @db.Date
+  endDate         DateTime       @map("tanggal_selesai") @db.Date
+  locationType    LocationType   @default(STUDIO) @map("jenis_lokasi")
+  studioId        String?        @map("id_studio") @db.Uuid
+  visitAddress    String?        @map("alamat_kunjungan") @db.Text
+  visitNotes      String?        @map("catatan_lokasi") @db.Text
+  capacity        Int            @map("kapasitas")
+  enrollmentType  EnrollmentType @default(REGULER) @map("jenis_pendaftaran")
+  isActive        Boolean        @default(true) @map("is_active")
+  createdById     String         @map("dibuat_oleh") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  student         Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  teacher         Teacher        @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  instrument      Instrument     @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  studio          Studio?        @relation(fields: [studioId], references: [id], onDelete: Restrict)
+  createdBy       User           @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  sessions        ScheduleSlot[]
+
+  @@index([dayOfWeek, startTime])
+  @@map("jadwal_reguler")
 }
 
 model Enrollment {
@@ -252,6 +294,12 @@ enum ScheduleStatus {
 
 enum EnrollmentType {
   REGULER
+  TRIAL
+}
+
+enum ScheduleKind {
+  REGULER
+  PENGGANTI
   TRIAL
 }
 

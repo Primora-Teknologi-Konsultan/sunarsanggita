@@ -81,6 +81,41 @@ Contoh membuat pengajar:
 
 ## Jadwal dan pendaftaran
 
+### Pola jadwal reguler
+
+- `GET /schedules/recurring`
+- `POST /schedules/recurring-with-enrollment`
+
+```json
+{
+  "studentId": "uuid-siswa",
+  "teacherId": "uuid-pengajar",
+  "firstDate": "2026-12-07",
+  "untilDate": "2027-03-29",
+  "startTime": "14:00",
+  "durationMinutes": 60,
+  "locationType": "STUDIO",
+  "studioId": "uuid-studio",
+  "capacity": 1,
+  "enrollmentType": "REGULER"
+}
+```
+
+Instrumen otomatis mengikuti instrumen utama siswa jika `instrumentId` tidak dikirim. Backend membuat sesi konkret setiap tujuh hari dan membatalkan seluruh proses jika salah satu sesi bentrok.
+
+### Sesi pengganti
+
+`POST /schedules/:id/replacement`
+
+```json
+{
+  "startsAt": "2026-12-09T14:00:00+08:00",
+  "endsAt": "2026-12-09T15:00:00+08:00"
+}
+```
+
+Pendaftaran aktif dipindahkan ke sesi berjenis `PENGGANTI`, sesi asal dibatalkan, dan pengingat lama dihapus.
+
 - `GET /schedules` — mendukung filter `teacherId`, `studioId`, `from`, dan `to`.
 - `GET /schedules/:id`
 - `POST /schedules`

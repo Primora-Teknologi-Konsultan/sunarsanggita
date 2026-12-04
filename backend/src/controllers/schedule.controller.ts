@@ -25,6 +25,18 @@ export const scheduleController = {
     const data = await scheduleService.createWithEnrollment({ ...req.body, createdById: req.auth!.userId });
     res.status(201).json({ success: true, message: "Jadwal dan pendaftaran siswa berhasil dibuat", data });
   },
+  async listRecurring(_req: Request, res: Response) {
+    const data = await scheduleService.listRecurring();
+    res.json({ success: true, data });
+  },
+  async createRecurring(req: Request, res: Response) {
+    const data = await scheduleService.createRecurringWithEnrollment({ ...req.body, createdById: req.auth!.userId });
+    res.status(201).json({ success: true, message: "Jadwal reguler dan seluruh sesi berhasil dibuat", data });
+  },
+  async createReplacement(req: Request, res: Response) {
+    const data = await scheduleService.createReplacement(req.params.id as string, req.body, req.auth!.userId);
+    res.status(201).json({ success: true, message: "Sesi pengganti berhasil dibuat", data });
+  },
   async update(req: Request, res: Response) {
     const data = await scheduleService.update(req.params.id as string, req.body);
     res.json({ success: true, message: "Jadwal berhasil diperbarui", data });

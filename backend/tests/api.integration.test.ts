@@ -87,6 +87,47 @@ describe("API authentication and authorization", () => {
 });
 
 describe("Scheduling business rules", () => {
+  it("generates concrete weekly sessions from one recurring schedule form", async () => {
+    const teacher = await prisma.teacher.findFirstOrThrow({
+      where: { isActive: true }, include: { instruments: true, studios: true },
+    });
+    const student = await prisma.student.findFirstOrThrow({
+      where: { status: "AKTIF" }, include: { instruments: { orderBy: { isPrimary: "desc" } } },
+    });
+    const response = await request(app)
+      .post("/api/schedules/recurring-with-enrollment")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        studentId: student.id,
+        teacherId: teacher.id,
+        firstDate: "2036-07-07",
+        untilDate: "2036-07-21",
+        startTime: "14:00",
+        durationMinutes: 60,
+        locationType: "STUDIO",
+        studioId: teacher.studios[0].studioId,
+        capacity: 1,
+        enrollmentType: "REGULER",
+      });
+    expect(response.status).toBe(201);
+    expect(response.body.data.generatedSessions).toBe(3);
+    const templateId = response.body.data.template.id as string;
+    const sessions = await prisma.scheduleSlot.findMany({ where: { recurringScheduleId: templateId } });
+    expect(sessions).toHaveLength(3);
+    expect(sessions.every((item) => item.kind === "REGULER")).toBe(true);
+    const replacementResponse = await request(app)
+      .post(`/api/schedules/${sessions[0].id}/replacement`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ startsAt: "2036-07-08T14:00:00+08:00", endsAt: "2036-07-08T15:00:00+08:00" });
+    expect(replacementResponse.status).toBe(201);
+    expect(replacementResponse.body.data.replacement.kind).toBe("PENGGANTI");
+    expect(replacementResponse.body.data.replacement.originalScheduleId).toBe(sessions[0].id);
+    const original = await prisma.scheduleSlot.findUniqueOrThrow({ where: { id: sessions[0].id } });
+    expect(original.status).toBe("DIBATALKAN");
+    await prisma.scheduleSlot.deleteMany({ where: { recurringScheduleId: templateId } });
+    await prisma.recurringSchedule.delete({ where: { id: templateId } });
+  });
+
   it("creates a schedule and enrollment from one form using the student's primary instrument", async () => {
     const teacher = await prisma.teacher.findFirstOrThrow({
       where: { isActive: true }, include: { instruments: true, studios: true },
