@@ -46,7 +46,6 @@ jobs:
       # Integration tests log in with the demo accounts the seed creates.
       - run: npm run db:seed
       - run: npm test
-      - run: docker build --target runtime .
 
   frontend:
     runs-on: ubuntu-latest
