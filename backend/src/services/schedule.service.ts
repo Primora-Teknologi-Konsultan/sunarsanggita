@@ -37,6 +37,22 @@ type ScheduleInput = {
 
 type DatabaseClient = typeof prisma | Prisma.TransactionClient;
 
+const SERIALIZABLE_RETRIES = 3;
+
+async function withSerializableRetry<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  for (let attempt = 1; attempt <= SERIALIZABLE_RETRIES; attempt += 1) {
+    try {
+      return await prisma.$transaction(operation, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+    } catch (error) {
+      const retryable = error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034";
+      if (!retryable || attempt === SERIALIZABLE_RETRIES) throw error;
+    }
+  }
+  throw new Error("Transaksi serializable gagal dijalankan");
+}
+
 const auditSnapshot = (value: unknown): Prisma.InputJsonValue =>
   JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 
@@ -181,12 +197,17 @@ const halfHourBuckets = (startsAt: Date, endsAt: Date) => {
   return buckets;
 };
 
-async function assertCapacityAfterScheduleChange(input: ScheduleInput, scheduleId: string, enrolled: number): Promise<void> {
+async function assertCapacityAfterScheduleChange(
+  input: ScheduleInput,
+  scheduleId: string,
+  enrolled: number,
+  db: DatabaseClient = prisma,
+): Promise<void> {
   if (enrolled === 0 || input.locationType !== LocationType.STUDIO || !input.studioId) return;
-  const studio = await prisma.studio.findUnique({ where: { id: input.studioId } });
+  const studio = await db.studio.findUnique({ where: { id: input.studioId } });
   if (!studio) throw new AppError(404, "Studio tidak ditemukan");
   for (const bucket of halfHourBuckets(new Date(input.startsAt), new Date(input.endsAt))) {
-    const otherStudents = await prisma.enrollment.count({
+    const otherStudents = await db.enrollment.count({
       where: {
         confirmationStatus: activeEnrollmentFilter,
         schedule: {
@@ -338,16 +359,18 @@ export const scheduleService = {
   },
 
   async create(input: ScheduleInput) {
-    await assertScheduleIsValid(input);
-    return prisma.scheduleSlot.create({
-      data: {
-        ...input,
-        studioId: input.locationType === LocationType.STUDIO ? input.studioId : null,
-        visitAddress: input.locationType === LocationType.VISIT ? input.visitAddress : null,
-        visitNotes: input.locationType === LocationType.VISIT ? input.visitNotes : null,
-        startsAt: new Date(input.startsAt), endsAt: new Date(input.endsAt),
-      },
-      include: scheduleInclude,
+    return withSerializableRetry(async (tx) => {
+      await assertScheduleIsValid(input, undefined, tx);
+      return tx.scheduleSlot.create({
+        data: {
+          ...input,
+          studioId: input.locationType === LocationType.STUDIO ? input.studioId : null,
+          visitAddress: input.locationType === LocationType.VISIT ? input.visitAddress : null,
+          visitNotes: input.locationType === LocationType.VISIT ? input.visitNotes : null,
+          startsAt: new Date(input.startsAt), endsAt: new Date(input.endsAt),
+        },
+        include: scheduleInclude,
+      });
     });
   },
 
@@ -381,7 +404,17 @@ export const scheduleService = {
     });
     await assertCapacityAfterScheduleChange(replacementInput, originalId, registrations.length);
 
-    return prisma.$transaction(async (tx) => {
+    return withSerializableRetry(async (tx) => {
+      const lockedCurrent = await tx.scheduleSlot.findUnique({ where: { id: originalId } });
+      if (!lockedCurrent) throw new AppError(404, "Sesi asal tidak ditemukan");
+      if (lockedCurrent.status === ScheduleStatus.DIBATALKAN) {
+        throw new AppError(409, "Sesi yang sudah dibatalkan tidak dapat dibuatkan pengganti lagi");
+      }
+      await assertScheduleIsValid(replacementInput, originalId, tx);
+      const lockedRegistrations = await tx.enrollment.findMany({
+        where: { scheduleId: originalId, confirmationStatus: activeEnrollmentFilter },
+      });
+      await assertCapacityAfterScheduleChange(replacementInput, originalId, lockedRegistrations.length, tx);
       const replacement = await tx.scheduleSlot.create({
         data: {
           ...replacementInput,
@@ -391,12 +424,12 @@ export const scheduleService = {
           visitAddress: replacementInput.locationType === LocationType.VISIT ? replacementInput.visitAddress : null,
           visitNotes: replacementInput.locationType === LocationType.VISIT ? replacementInput.visitNotes : null,
           kind: ScheduleKind.PENGGANTI,
-          recurringScheduleId: current.recurringScheduleId,
+          recurringScheduleId: lockedCurrent.recurringScheduleId,
           originalScheduleId: originalId,
         },
         include: scheduleInclude,
       });
-      for (const registration of registrations) {
+      for (const registration of lockedRegistrations) {
         const student = await tx.student.findUnique({
           where: { id: registration.studentId }, include: { guardian: true },
         });
@@ -433,36 +466,39 @@ export const scheduleService = {
           scheduleId: originalId,
           actorUserId: createdById,
           action: ScheduleAuditAction.PENGGANTI_DIBUAT,
-          oldData: auditSnapshot(current),
+          oldData: auditSnapshot(lockedCurrent),
           newData: auditSnapshot(replacement),
           reason: changes.reason,
         },
       });
-      return { replacement, transferredEnrollments: registrations.length };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      return { replacement, transferredEnrollments: lockedRegistrations.length };
+    });
   },
 
   async update(id: string, changes: Partial<ScheduleInput> & { status?: ScheduleStatus; reason?: string }, actorUserId: string) {
-    const current = await prisma.scheduleSlot.findUnique({ where: { id } });
-    if (!current) throw new AppError(404, "Jadwal tidak ditemukan");
     const { reason, ...scheduleChanges } = changes;
-    const changedFields = Object.entries(scheduleChanges).filter(([field, value]) => {
-      const previous = current[field as keyof typeof current];
-      if (value instanceof Date || previous instanceof Date || field === "startsAt" || field === "endsAt") {
-        return new Date(value as string | Date).getTime() !== new Date(previous as Date).getTime();
+    const transactionResult = await withSerializableRetry(async (tx) => {
+      const current = await tx.scheduleSlot.findUnique({ where: { id } });
+      if (!current) throw new AppError(404, "Jadwal tidak ditemukan");
+      const changedFields = Object.entries(scheduleChanges).filter(([field, value]) => {
+        const previous = current[field as keyof typeof current];
+        if (value instanceof Date || previous instanceof Date || field === "startsAt" || field === "endsAt") {
+          return new Date(value as string | Date).getTime() !== new Date(previous as Date).getTime();
+        }
+        return (value ?? null) !== (previous ?? null);
+      });
+      if (changedFields.length === 0) {
+        const unchanged = await tx.scheduleSlot.findUniqueOrThrow({ where: { id }, include: scheduleInclude });
+        return { updatedSchedule: unchanged, current, actualChanges: {}, enrolled: 0 };
       }
-      return (value ?? null) !== (previous ?? null);
-    });
-    if (changedFields.length === 0) return this.getById(id);
-    const actualChanges = Object.fromEntries(changedFields) as Partial<ScheduleInput> & { status?: ScheduleStatus };
-    const merged: ScheduleInput = { ...current, ...actualChanges };
-    await assertScheduleIsValid(merged, id);
-    const enrolled = await prisma.enrollment.count({ where: { scheduleId: id, confirmationStatus: activeEnrollmentFilter } });
-    if (merged.capacity < enrolled) {
-      throw new AppError(409, `Kapasitas tidak boleh lebih kecil dari jumlah murid terdaftar (${enrolled})`);
-    }
-    await assertCapacityAfterScheduleChange(merged, id, enrolled);
-    const updatedSchedule = await prisma.$transaction(async (tx) => {
+      const actualChanges = Object.fromEntries(changedFields) as Partial<ScheduleInput> & { status?: ScheduleStatus };
+      const merged: ScheduleInput = { ...current, ...actualChanges };
+      await assertScheduleIsValid(merged, id, tx);
+      const enrolled = await tx.enrollment.count({ where: { scheduleId: id, confirmationStatus: activeEnrollmentFilter } });
+      if (merged.capacity < enrolled) {
+        throw new AppError(409, `Kapasitas tidak boleh lebih kecil dari jumlah murid terdaftar (${enrolled})`);
+      }
+      await assertCapacityAfterScheduleChange(merged, id, enrolled, tx);
       const updated = await tx.scheduleSlot.update({
         where: { id },
         data: {
@@ -484,8 +520,9 @@ export const scheduleService = {
           reason,
         },
       });
-      return updated;
+      return { updatedSchedule: updated, current, actualChanges, enrolled };
     });
+    const { updatedSchedule, current, actualChanges, enrolled } = transactionResult;
     const notificationFields: Array<keyof typeof actualChanges> = [
       "startsAt", "endsAt", "teacherId", "instrumentId", "studioId", "locationType", "visitAddress", "visitNotes", "status",
     ];
@@ -550,12 +587,14 @@ export const scheduleService = {
   },
 
   async remove(id: string) {
-    const schedule = await prisma.scheduleSlot.findUnique({ where: { id } });
-    if (!schedule) throw new AppError(404, "Jadwal tidak ditemukan");
-    if (await prisma.enrollment.count({ where: { scheduleId: id } })) {
-      throw new AppError(409, "Jadwal yang memiliki pendaftaran tidak boleh dihapus; ubah status menjadi DIBATALKAN");
-    }
-    await prisma.scheduleSlot.delete({ where: { id } });
+    await withSerializableRetry(async (tx) => {
+      const schedule = await tx.scheduleSlot.findUnique({ where: { id } });
+      if (!schedule) throw new AppError(404, "Jadwal tidak ditemukan");
+      if (await tx.enrollment.count({ where: { scheduleId: id } })) {
+        throw new AppError(409, "Jadwal yang memiliki pendaftaran tidak boleh dihapus; ubah status menjadi DIBATALKAN");
+      }
+      await tx.scheduleSlot.delete({ where: { id } });
+    });
   },
 
   async createWithEnrollment(input: Omit<ScheduleInput, "instrumentId"> & {
@@ -563,7 +602,7 @@ export const scheduleService = {
     instrumentId?: string;
     enrollmentType: EnrollmentType;
   }) {
-    return prisma.$transaction(async (tx) => {
+    return withSerializableRetry(async (tx) => {
       const student = await tx.student.findUnique({
         where: { id: input.studentId },
         include: { guardian: true, instruments: { orderBy: { isPrimary: "desc" } } },
@@ -629,12 +668,11 @@ export const scheduleService = {
       });
       await queueEnrollmentNotifications(tx, schedule, student, enrollment.id);
       return { schedule, enrollment, derivedInstrumentId: selectedInstrument.instrumentId };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
   },
 
   async enroll(scheduleId: string, studentId: string, type: EnrollmentType) {
-    try {
-      return await prisma.$transaction(async (tx) => {
+    return withSerializableRetry(async (tx) => {
         const schedule = await tx.scheduleSlot.findUnique({ where: { id: scheduleId }, include: { teacher: true } });
         if (!schedule) throw new AppError(404, "Jadwal tidak ditemukan");
         if (schedule.status !== ScheduleStatus.DIBUKA) throw new AppError(409, "Pendaftaran hanya dapat dilakukan pada jadwal yang dibuka");
@@ -687,13 +725,7 @@ export const scheduleService = {
           include: { student: { include: { guardian: true } }, schedule: true },
         });
         await queueEnrollmentNotifications(tx, schedule, student, enrollment.id);
-        return enrollment;
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
-        throw new AppError(409, "Pendaftaran bersamaan terdeteksi, silakan coba kembali");
-      }
-      throw error;
-    }
+      return enrollment;
+    });
   },
 };
