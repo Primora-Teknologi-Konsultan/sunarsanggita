@@ -1,0 +1,10 @@
+.student-form-input { position: relative; }
+.student-form-input input { min-height: 48px; padding: 10px 16px 10px 59px; border: 1px solid #a7a7ac; border-radius: 14px; background: white; font-family: inherit; font-size: 14px; color: #121212; }
+.student-form-input input::placeholder { color: #353535; opacity: 1; }
+.add-student-dialog [aria-invalid='true'] { border-color: #b42336; }
+.add-student-dialog .student-add-info { margin-top: 42px; }
+.add-student-dialog .student-add-footer { margin-top: 42px; }
+.add-student-dialog .schedule-save { min-width: 156px; }
+@media (max-height: 740px) {
+  .add-student-dialog .student-add-info, .add-student-dialog .student-add-footer { margin-top: 28px; }
+}

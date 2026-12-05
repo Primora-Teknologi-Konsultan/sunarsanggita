@@ -1,0 +1,9 @@
+.edit-teacher-dialog .student-form-input input[readonly] { background: #f3f4f7; color: #58667d; }
+.teacher-id-help { margin: 5px 0 0 7px; font-size: 12px; color: #58667d; }
+.edit-teacher-dialog [aria-invalid='true'] { border-color: #b42336; }
+.edit-teacher-dialog .teacher-edit-footer { margin-top: 38px; }
+.teacher-edit-conflict { margin: 16px 0 0; color: #895000; font-size: 13px; line-height: 1.5; }
+.teacher-edit-conflict:empty { display: none; }
+@media (max-height: 740px) {
+  .edit-teacher-dialog .teacher-edit-footer { margin-top: 28px; }
+}

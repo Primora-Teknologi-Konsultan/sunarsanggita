@@ -1,0 +1,20 @@
+﻿.edit-schedule-dialog .schedule-edit-header { border-bottom: 1px solid #e2e6ee; padding-bottom: 22px; margin-bottom: 16px; }
+.edit-schedule-dialog .schedule-dialog-header-icon { color: #5145ef; }
+.schedule-edit-rows { display: grid; gap: 13px; }
+.schedule-edit-rows .schedule-form-field { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr); align-items: center; column-gap: 20px; }
+.schedule-edit-rows .schedule-form-field label { margin: 0; }
+.schedule-edit-rows .schedule-form-select select, .schedule-edit-rows .schedule-form-select input[readonly] { min-height: 38px; padding: 8px 36px 8px 16px; }
+.schedule-edit-rows .schedule-form-chevron { top: 10px; }
+.schedule-edit-rows .schedule-form-error { grid-column: 2; }
+.schedule-edit-times { margin-top: 24px; }
+.schedule-edit-times .schedule-form-select select, .schedule-edit-times .schedule-form-select input[readonly] { min-height: 40px; }
+.schedule-edit-times .schedule-form-chevron { top: 11px; }
+.schedule-edit-times .schedule-form-icon { border: 0; }
+.schedule-edit-visit { margin-top: 14px; }
+.edit-schedule-dialog .schedule-edit-info { margin-top: 28px; }
+.edit-schedule-dialog .schedule-edit-footer { margin-top: 36px; }
+@media (max-width: 550px) {
+  .schedule-edit-rows .schedule-form-field { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .schedule-edit-rows .schedule-form-error { grid-column: 1; }
+}
+
