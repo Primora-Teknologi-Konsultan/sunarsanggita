@@ -3,7 +3,7 @@
 # Routing goes through Coolify's Traefik (network "coolify"): /api -> api, everything else -> web.
 name: sunarsanggita
 
-x-database-url: &database-url postgresql://${POSTGRES_USER:-sunar}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-sunar_sanggita}?schema=public
+x-database-url: &database-url postgresql://${POSTGRES_USER:-sunar}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@sunarsanggita-db:5432/${POSTGRES_DB:-sunar_sanggita}?schema=public
 
 services:
   postgres:
@@ -14,6 +14,10 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    # Unique hostname: on the shared coolify network "postgres" resolves to coolify-db.
+    networks:
+      default:
+        aliases: [sunarsanggita-db]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sunar} -d ${POSTGRES_DB:-sunar_sanggita}"]
       interval: 10s
@@ -44,7 +48,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
       # WAHA already runs on primo, reachable as "waha" on the coolify network.
-      WAHA_BASE_URL: ${WAHA_BASE_URL:-http://waha:3000}
+      WAHA_BASE_URL: ${WAHA_BASE_URL:-http://waha:43786}
       WAHA_API_KEY: ${WAHA_API_KEY:-}
       WAHA_SESSION: ${WAHA_SESSION:-default}
       WAHA_WEBHOOK_HMAC_KEY: ${WAHA_WEBHOOK_HMAC_KEY:-}
