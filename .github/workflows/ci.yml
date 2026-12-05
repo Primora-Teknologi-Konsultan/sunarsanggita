@@ -1,0 +1,71 @@
+# Checks for backend and frontend. Runs on GitHub-hosted runners, so PR code never touches the VPS.
+# deploy.yml calls this same workflow before deploying.
+name: CI
+
+on:
+  pull_request:
+    branches: [main, development]
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sunar_sanggita_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sunar_sanggita_test?schema=public
+      JWT_SECRET: ci-only-secret-0123456789abcdef0123456789
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npx prisma migrate deploy
+      # Integration tests log in with the demo accounts the seed creates.
+      - run: npm run db:seed
+      - run: npm test
+      - run: docker build --target runtime .
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    # Frontend lives on its own branch until merged; steps skip while it is absent.
+    # (hashFiles is not allowed in a job-level if.)
+    steps:
+      - uses: actions/checkout@v5
+      - if: hashFiles('frontend/package.json') != ''
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - if: hashFiles('frontend/package.json') != ''
+        run: npm ci
+      - if: hashFiles('frontend/package.json') != ''
+        run: npm run lint
+      - if: hashFiles('frontend/package.json') != ''
+        run: npm run build
