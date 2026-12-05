@@ -1,4 +1,5 @@
 import {
+  AttendanceStatus,
   ConfirmationStatus,
   EnrollmentType,
   LocationType,
@@ -683,6 +684,12 @@ export const scheduleService = {
         if (!await tx.studentInstrument.findUnique({
           where: { studentId_instrumentId: { studentId, instrumentId: schedule.instrumentId } },
         })) throw new AppError(409, "Instrumen jadwal tidak terdaftar pada siswa");
+        const existingEnrollment = await tx.enrollment.findUnique({
+          where: { scheduleId_studentId: { scheduleId, studentId } },
+        });
+        if (existingEnrollment && existingEnrollment.confirmationStatus !== ConfirmationStatus.DIBATALKAN) {
+          throw new AppError(409, "Siswa sudah terdaftar pada jadwal ini");
+        }
         const studentConflict = await tx.enrollment.findFirst({
           where: {
             studentId,
@@ -720,10 +727,29 @@ export const scheduleService = {
             }
           }
         }
-        const enrollment = await tx.enrollment.create({
-          data: { scheduleId, studentId, type },
-          include: { student: { include: { guardian: true } }, schedule: true },
-        });
+        const enrollment = existingEnrollment
+          ? await tx.enrollment.update({
+            where: { id: existingEnrollment.id },
+            data: {
+              type,
+              confirmationStatus: ConfirmationStatus.MENUNGGU,
+              attendanceStatus: AttendanceStatus.BELUM_DICATAT,
+            },
+            include: { student: { include: { guardian: true } }, schedule: true },
+          })
+          : await tx.enrollment.create({
+            data: { scheduleId, studentId, type },
+            include: { student: { include: { guardian: true } }, schedule: true },
+          });
+        if (existingEnrollment) {
+          await tx.notification.deleteMany({
+            where: {
+              enrollmentId: existingEnrollment.id,
+              type: NotificationType.PENGINGAT,
+              status: "TERJADWAL",
+            },
+          });
+        }
         await queueEnrollmentNotifications(tx, schedule, student, enrollment.id);
       return enrollment;
     });

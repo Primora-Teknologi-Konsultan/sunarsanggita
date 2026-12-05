@@ -320,6 +320,20 @@ describe("Scheduling business rules", () => {
         .send({ confirmationStatus: "DIKONFIRMASI" });
       expect(forbiddenReactivation.status).toBe(409);
 
+      const reenrollment = await request(app)
+        .post(`/api/schedules/${scheduleId}/enrollments`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ studentId: students[0].id, type: "REGULER" });
+      expect(reenrollment.status).toBe(201);
+      expect(reenrollment.body.data.id).toBe(enrollmentIds[0]);
+      expect(reenrollment.body.data.confirmationStatus).toBe("MENUNGGU");
+
+      const cancelReenrollment = await request(app)
+        .patch(`/api/enrollments/${enrollmentIds[0]}/confirmation`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ confirmationStatus: "DIBATALKAN" });
+      expect(cancelReenrollment.status).toBe(200);
+
       const replacement = await request(app)
         .post(`/api/schedules/${overlappingScheduleId}/enrollments`)
         .set("Authorization", `Bearer ${adminToken}`)
