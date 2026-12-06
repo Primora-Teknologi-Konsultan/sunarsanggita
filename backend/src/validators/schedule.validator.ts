@@ -1,4 +1,5 @@
 import Joi from "joi";
+import { env } from "../config/env.js";
 
 const id = Joi.string().guid({ version: "uuidv4" }).required();
 
@@ -50,7 +51,7 @@ export const createRecurringScheduleSchema = Joi.object({
     firstDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required(),
     untilDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required(),
     startTime: Joi.string().pattern(/^([01]\d|2[0-3]):(00|30)$/).required(),
-    durationMinutes: Joi.number().integer().valid(30, 60, 90, 120).required(),
+    durationMinutes: Joi.number().integer().valid(...env.lessonDurationsMinutes).required(),
     locationType: Joi.string().valid("STUDIO", "VISIT").required(),
     studioId: Joi.string().guid({ version: "uuidv4" }).allow(null),
     visitAddress: Joi.string().trim().min(10).max(500).allow(null, ""),

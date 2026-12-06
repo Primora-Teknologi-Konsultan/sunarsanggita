@@ -152,7 +152,7 @@ Respons jadwal memuat `remainingCapacity`.
 
 Untuk jadwal kunjungan gunakan `locationType: "VISIT"`, `studioId: null`, dan isi `visitAddress`.
 
-Waktu mulai/selesai wajib berada pada kelipatan 30 menit. Durasi yang diterima adalah 30, 60, 90, atau 120 menit. `PATCH` dapat menyertakan `reason`; permintaan tanpa perubahan nyata tidak membuat log atau notifikasi baru.
+Waktu mulai/selesai wajib berada pada kelipatan 30 menit. Durasi baru mengikuti `LESSON_DURATIONS_MINUTES` (default 30, 60, 90, atau 120 menit). Saat mengedit jadwal, durasi yang sudah tersimpan tetap dapat digunakan. `PATCH` dapat menyertakan `reason`. Permintaan tanpa perubahan nyata tidak membuat log atau notifikasi baru.
 
 ### Kapasitas studio per interval
 
@@ -203,7 +203,7 @@ Nilai kehadiran: `BELUM_DICATAT`, `HADIR`, atau `TIDAK_HADIR`.
 
 Filter daftar: `status`, `type`, `recipient`, `from`, `to`, dan `search` (nama siswa). Respons daftar juga memiliki `meta.summary` berisi jumlah per status untuk kartu Terjadwal/Terkirim/Gagal.
 
-Pendaftaran otomatis membuat konfirmasi dan pengingat 24, 12, 6, 4, dan 2 jam sebelum sesi untuk wali/siswa serta pengajar. Pembatalan pendaftaran juga memberi tahu keduanya. Perubahan waktu jadwal menghapus pengingat lama yang belum dikirim dan membuat ulang seluruh offset berdasarkan waktu terbaru. Unique index per sesi, pendaftaran, penerima, dan offset mencegah pengingat ganda. Worker WAHA memproses antrean setiap menit dengan claim atomik; kegagalan disimpan sebagai `GAGAL` beserta pesan error. `process-mock` hanya digunakan untuk pengujian lokal.
+Pendaftaran otomatis membuat konfirmasi dan pengingat untuk wali atau siswa serta pengajar. Offset mengikuti `REMINDER_OFFSETS_HOURS` (default 24, 12, 6, 4, dan 2 jam sebelum sesi). Pembatalan pendaftaran juga memberi tahu keduanya. Perubahan waktu jadwal menghapus pengingat lama yang belum dikirim dan membuat ulang pengingat berdasarkan waktu terbaru dan konfigurasi aktif. Unique index per sesi, pendaftaran, penerima, dan offset mencegah pengingat ganda. `NOTIFICATION_CHANNEL` menetapkan nilai `channel` pada notifikasi baru. Worker WAHA tetap memproses antrean setiap menit jika WAHA dikonfigurasi, termasuk baris lama berlabel `IN_APP`. Kegagalan disimpan sebagai `GAGAL` beserta pesan error. `process-mock` hanya digunakan untuk pengujian lokal.
 
 Pemetaan frontend:
 

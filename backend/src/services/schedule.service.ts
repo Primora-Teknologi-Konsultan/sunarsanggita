@@ -3,7 +3,6 @@ import {
   ConfirmationStatus,
   EnrollmentType,
   LocationType,
-  NotificationChannel,
   NotificationType,
   Prisma,
   RecipientType,
@@ -11,6 +10,7 @@ import {
   ScheduleKind,
   ScheduleStatus,
 } from "@prisma/client";
+import { env } from "../config/env.js";
 import { AppError } from "../errors/app-error.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -89,7 +89,7 @@ type RecurringScheduleInput = {
   firstDate: string;
   untilDate: string;
   startTime: string;
-  durationMinutes: 30 | 60 | 90 | 120;
+  durationMinutes: number;
   locationType: LocationType;
   studioId?: string | null;
   visitAddress?: string | null;
@@ -107,13 +107,18 @@ const assertCalendarDate = (value: string): void => {
   }
 };
 
-async function assertScheduleIsValid(input: ScheduleInput, excludeId?: string, db: DatabaseClient = prisma): Promise<void> {
+async function assertScheduleIsValid(
+  input: ScheduleInput,
+  excludeId?: string,
+  db: DatabaseClient = prisma,
+  previousDurationMinutes?: number,
+): Promise<void> {
   const startsAt = new Date(input.startsAt);
   const endsAt = new Date(input.endsAt);
   if (startsAt >= endsAt) throw new AppError(400, "Waktu selesai harus setelah waktu mulai");
   const durationMinutes = (endsAt.getTime() - startsAt.getTime()) / 60_000;
-  if (![30, 60, 90, 120].includes(durationMinutes)) {
-    throw new AppError(400, "Durasi les harus 30, 60, 90, atau 120 menit");
+  if (durationMinutes !== previousDurationMinutes && !env.lessonDurationsMinutes.includes(durationMinutes)) {
+    throw new AppError(400, `Durasi les yang diizinkan (menit): ${env.lessonDurationsMinutes.join(", ")}`);
   }
   if (startsAt.getUTCMinutes() % 30 !== 0 || endsAt.getUTCMinutes() % 30 !== 0 || startsAt.getUTCSeconds() !== 0 || endsAt.getUTCSeconds() !== 0) {
     throw new AppError(400, "Waktu mulai dan selesai harus berada pada interval 30 menit");
@@ -171,20 +176,18 @@ async function queueEnrollmentNotifications(
     data: [
       {
         scheduleId: schedule.id, enrollmentId, type: NotificationType.KONFIRMASI, recipient,
-        targetPhone, channel: NotificationChannel.IN_APP,
+        targetPhone, channel: env.notificationChannel,
         message: `${student.name} berhasil didaftarkan untuk sesi ${when}.`, scheduledAt: now,
       },
       {
         scheduleId: schedule.id, enrollmentId, type: NotificationType.KONFIRMASI, recipient: RecipientType.PENGAJAR,
-        targetPhone: schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
+        targetPhone: schedule.teacher.whatsapp, channel: env.notificationChannel,
         message: `${student.name} telah terdaftar pada sesi ${when}.`, scheduledAt: now,
       },
     ],
   });
   await queueReminderNotifications(tx, schedule, student, enrollmentId);
 }
-
-const reminderOffsets = [24, 12, 6, 4, 2] as const;
 
 async function queueReminderNotifications(
   db: DatabaseClient,
@@ -197,17 +200,17 @@ async function queueReminderNotifications(
   const recipient = student.guardian ? RecipientType.WALI : RecipientType.SISWA;
   const now = new Date();
   const when = schedule.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" });
-  const data = reminderOffsets.flatMap((offset) => {
+  const data = env.reminderOffsetsHours.flatMap((offset) => {
     const scheduledAt = new Date(schedule.startsAt.getTime() - offset * 60 * 60 * 1000);
     if (scheduledAt <= now) return [];
     return [{
       scheduleId: schedule.id, enrollmentId, type: NotificationType.PENGINGAT, recipient,
-      targetPhone, channel: NotificationChannel.IN_APP,
+      targetPhone, channel: env.notificationChannel,
       message: `Pengingat: sesi ${student.name} dimulai ${offset} jam lagi pada ${when}.`,
       scheduledAt, reminderOffsetHours: offset,
     }, {
       scheduleId: schedule.id, enrollmentId, type: NotificationType.PENGINGAT, recipient: RecipientType.PENGAJAR,
-      targetPhone: schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
+      targetPhone: schedule.teacher.whatsapp, channel: env.notificationChannel,
       message: `Pengingat mengajar ${student.name} ${offset} jam lagi pada ${when}.`,
       scheduledAt, reminderOffsetHours: offset,
     }];
@@ -478,7 +481,7 @@ export const scheduleService = {
             type: NotificationType.PERUBAHAN_JADWAL,
             recipient: student.guardian ? RecipientType.WALI : RecipientType.SISWA,
             targetPhone,
-            channel: NotificationChannel.IN_APP,
+            channel: env.notificationChannel,
             message: `Sesi ${student.name} dipindahkan ke ${replacement.startsAt.toLocaleString("id-ID", { timeZone: "Asia/Makassar" })}.`,
             scheduledAt: new Date(),
           },
@@ -520,7 +523,8 @@ export const scheduleService = {
       }
       const actualChanges = Object.fromEntries(changedFields) as Partial<ScheduleInput> & { status?: ScheduleStatus };
       const merged: ScheduleInput = { ...current, ...actualChanges };
-      await assertScheduleIsValid(merged, id, tx);
+      const previousDurationMinutes = (current.endsAt.getTime() - current.startsAt.getTime()) / 60_000;
+      await assertScheduleIsValid(merged, id, tx, previousDurationMinutes);
       const isScheduled = scheduledStatuses.includes(actualChanges.status ?? current.status);
       const isRescheduled = actualChanges.startsAt !== undefined || actualChanges.endsAt !== undefined;
       if (isScheduled && (isRescheduled || !scheduledStatuses.includes(current.status))) {
@@ -593,7 +597,7 @@ export const scheduleService = {
               type,
               recipient: student.guardian ? RecipientType.WALI : RecipientType.SISWA,
               targetPhone,
-              channel: NotificationChannel.IN_APP,
+              channel: env.notificationChannel,
               message: `${message} Siswa: ${student.name}.`,
               scheduledAt: new Date(),
             }];
@@ -603,7 +607,7 @@ export const scheduleService = {
             type,
             recipient: RecipientType.PENGAJAR,
             targetPhone: teacher.whatsapp,
-            channel: NotificationChannel.IN_APP,
+            channel: env.notificationChannel,
             message,
             scheduledAt: new Date(),
           }] : []),

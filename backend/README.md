@@ -136,13 +136,23 @@ Contoh pendaftaran:
 
 - Kapasitas harus positif dan tidak boleh melebihi kapasitas studio.
 - Jadwal studio wajib menggunakan studio aktif; jadwal visit menggunakan alamat kunjungan dan tidak memengaruhi kapasitas studio.
-- Waktu berada pada interval 30 menit dengan durasi 30, 60, 90, atau 120 menit.
+- Waktu berada pada interval 30 menit. Durasi yang diizinkan mengikuti konfigurasi backend.
 - Beberapa jadwal boleh overlap di studio yang sama selama total siswa pada setiap interval tidak melebihi kapasitas studio.
 - Pengajar hanya dapat mengajar instrumen yang terdaftar padanya.
 - Jadwal pengajar dan pemakaian studio tidak boleh bertabrakan.
 - Satu siswa hanya dapat terdaftar sekali pada satu slot.
 - Pendaftaran ditolak ketika kuota penuh atau jadwal tidak berstatus `DIBUKA`.
 - Jadwal yang sudah memiliki pendaftaran tidak dapat dihapus; gunakan status `DIBATALKAN`.
-- Pengingat dibuat pada 24, 12, 6, 4, dan 2 jam sebelum sesi serta dilindungi dari duplikasi.
+- Pengingat mengikuti offset yang dikonfigurasi dan dilindungi dari duplikasi.
 - Proses pendaftaran menggunakan transaksi serializable untuk mencegah kelebihan kuota akibat request bersamaan.
 - Data pribadi asli tidak digunakan pada seed; seluruh data seed merupakan data dummy.
+
+### Konfigurasi jadwal dan notifikasi
+
+| Variabel | Default | Nilai yang diterima |
+| --- | --- | --- |
+| `LESSON_DURATIONS_MINUTES` | `30,60,90,120` | Daftar durasi unik dalam kelipatan positif 30 menit |
+| `REMINDER_OFFSETS_HOURS` | `24,12,6,4,2` | Daftar jumlah jam unik dan positif sebelum sesi |
+| `NOTIFICATION_CHANNEL` | `IN_APP` | `IN_APP` atau `WHATSAPP` untuk kolom kanal notifikasi baru |
+
+Isi daftar dengan pemisah koma di `.env` lokal atau `.env.production` untuk Compose production. Perubahan berlaku saat API dijalankan ulang. Worker pengiriman WhatsApp tetap diaktifkan melalui konfigurasi WAHA.

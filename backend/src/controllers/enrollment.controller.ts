@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import { AttendanceStatus, ConfirmationStatus, NotificationChannel, NotificationType, RecipientType, UserRole } from "@prisma/client";
+import { AttendanceStatus, ConfirmationStatus, NotificationType, RecipientType, UserRole } from "@prisma/client";
+import { env } from "../config/env.js";
 import { AppError } from "../errors/app-error.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -36,7 +37,7 @@ export const enrollmentController = {
           data: {
             scheduleId: current.scheduleId, enrollmentId: id,
             type: NotificationType.PEMBATALAN, recipient: current.student.guardian ? RecipientType.WALI : RecipientType.SISWA,
-            targetPhone: studentContact, channel: NotificationChannel.IN_APP,
+            targetPhone: studentContact, channel: env.notificationChannel,
             message: `Pendaftaran ${current.student.name} telah dibatalkan.`, scheduledAt: new Date(),
           },
         });
@@ -44,7 +45,7 @@ export const enrollmentController = {
           data: {
             scheduleId: current.scheduleId, enrollmentId: id,
             type: NotificationType.PEMBATALAN, recipient: RecipientType.PENGAJAR,
-            targetPhone: current.schedule.teacher.whatsapp, channel: NotificationChannel.IN_APP,
+            targetPhone: current.schedule.teacher.whatsapp, channel: env.notificationChannel,
             message: `Pendaftaran ${current.student.name} pada sesi Anda telah dibatalkan.`, scheduledAt: new Date(),
           },
         });
