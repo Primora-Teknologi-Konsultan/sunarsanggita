@@ -1,0 +1,4668 @@
+{
+  "dataset": {
+    "path": "data/intent_dataset.csv",
+    "total_rows": 361,
+    "train_rows": 284,
+    "test_rows": 77,
+    "ood_rows": 18,
+    "classes": [
+      "daftar",
+      "izin_batal",
+      "jadwal_ulang",
+      "lainnya",
+      "tanya_jadwal"
+    ]
+  },
+  "stage2_baseline": {
+    "selected_model": "calibrated_linear_svc",
+    "confidence_threshold": 0.54,
+    "accuracy": 0.6364,
+    "macro_f1": 0.5629,
+    "weighted_f1": 0.574,
+    "lainnya_f1": 0.0,
+    "in_domain_coverage": 0.8701,
+    "in_domain_gated_accuracy": 0.6104,
+    "in_domain_accepted_accuracy": 0.7015,
+    "ood_rejection_rate": 0.4444
+  },
+  "selected_model": "calibrated_svc_word_c1.0",
+  "thresholds": {
+    "confidence_threshold": 0.35,
+    "similarity_threshold": 0.2,
+    "min_in_vocab_ratio": 0.45
+  },
+  "confidence_threshold": 0.35,
+  "model_comparison": {
+    "logreg_word_c1.0": {
+      "model_name": "logreg_word_c1.0",
+      "before_threshold": {
+        "accuracy": 0.6364,
+        "macro_f1": 0.5686,
+        "weighted_f1": 0.5799
+      },
+      "after_threshold": {
+        "confidence_threshold": 0.25,
+        "similarity_threshold": 0.02,
+        "min_in_vocab_ratio": 0.65,
+        "in_domain_coverage": 0.8961,
+        "in_domain_gated_accuracy": 0.6364,
+        "in_domain_accepted_accuracy": 0.7101,
+        "ood_rejection_rate": 1.0,
+        "combined_score": 0.8286
+      },
+      "signal_distributions": {
+        "confidence": {
+          "in_domain_test": {
+            "min": 0.2856,
+            "p10": 0.323,
+            "median": 0.4403,
+            "mean": 0.458,
+            "p90": 0.5832,
+            "max": 0.6685
+          },
+          "ood_samples": {
+            "min": 0.2516,
+            "p10": 0.2761,
+            "median": 0.4149,
+            "mean": 0.3969,
+            "p90": 0.5063,
+            "max": 0.5502
+          }
+        },
+        "domain_similarity": {
+          "in_domain_test": {
+            "min": 0.2095,
+            "p10": 0.2433,
+            "median": 0.3141,
+            "mean": 0.3294,
+            "p90": 0.4476,
+            "max": 0.5888
+          },
+          "ood_samples": {
+            "min": 0.1949,
+            "p10": 0.2176,
+            "median": 0.3003,
+            "mean": 0.3092,
+            "p90": 0.3951,
+            "max": 0.5339
+          }
+        },
+        "in_vocab_ratio": {
+          "in_domain_test": {
+            "min": 0.5,
+            "p10": 0.6,
+            "median": 0.8,
+            "mean": 0.7785,
+            "p90": 0.9333,
+            "max": 1.0
+          },
+          "ood_samples": {
+            "min": 0.1538,
+            "p10": 0.235,
+            "median": 0.3875,
+            "mean": 0.3737,
+            "p90": 0.5136,
+            "max": 0.6
+          }
+        }
+      },
+      "selection_score": 0.7425,
+      "per_class_metrics": {
+        "daftar": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 16
+        },
+        "izin_batal": {
+          "precision": 0.7143,
+          "recall": 1.0,
+          "f1_score": 0.8333,
+          "support": 15
+        },
+        "jadwal_ulang": {
+          "precision": 0.3846,
+          "recall": 0.625,
+          "f1_score": 0.4762,
+          "support": 16
+        },
+        "lainnya": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 14
+        },
+        "tanya_jadwal": {
+          "precision": 0.5714,
+          "recall": 0.5,
+          "f1_score": 0.5333,
+          "support": 16
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "daftar",
+          "izin_batal",
+          "jadwal_ulang",
+          "lainnya",
+          "tanya_jadwal"
+        ],
+        "matrix": [
+          [
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            6,
+            10,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            8,
+            0,
+            6
+          ],
+          [
+            0,
+            0,
+            8,
+            0,
+            8
+          ]
+        ]
+      },
+      "ood_examples": [
+        {
+          "text": "Halo mas, saya mau pesan nasi goreng spesial 2 porsi diantar ke rumah ya",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.4343,
+          "domain_similarity": 0.2849,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4343,
+            "izin_batal": 0.1027,
+            "jadwal_ulang": 0.2564,
+            "lainnya": 0.1092,
+            "tanya_jadwal": 0.0974
+          }
+        },
+        {
+          "text": "Hari ini di Denpasar hujan deras atau cerah ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.4608,
+          "domain_similarity": 0.3535,
+          "in_vocab_ratio": 0.375,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0775,
+            "izin_batal": 0.2097,
+            "jadwal_ulang": 0.1071,
+            "lainnya": 0.1449,
+            "tanya_jadwal": 0.4608
+          }
+        },
+        {
+          "text": "Mas tolong cek transfer rekening BCA saya tadi malam kok belum masuk ke saldo",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.3477,
+          "domain_similarity": 0.2595,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2128,
+            "izin_batal": 0.1304,
+            "jadwal_ulang": 0.3477,
+            "lainnya": 0.076,
+            "tanya_jadwal": 0.233
+          }
+        },
+        {
+          "text": "Ada promo paket pulsa dan kuota internet Telkomsel yang murah bulan ini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.2516,
+          "domain_similarity": 0.3074,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1644,
+            "izin_batal": 0.248,
+            "jadwal_ulang": 0.1484,
+            "lainnya": 0.1876,
+            "tanya_jadwal": 0.2516
+          }
+        },
+        {
+          "text": "Paket belanja online Shopee saya kok masih tertahan di gudang kurir ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.3786,
+          "domain_similarity": 0.2723,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.3786,
+            "izin_batal": 0.1102,
+            "jadwal_ulang": 0.1868,
+            "lainnya": 0.1257,
+            "tanya_jadwal": 0.1988
+          }
+        },
+        {
+          "text": "Permisi, alamat rumah sakit umum terdekat dari jalan Sudirman di mana ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.281,
+          "domain_similarity": 0.1949,
+          "in_vocab_ratio": 0.6,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1205,
+            "izin_batal": 0.1792,
+            "jadwal_ulang": 0.281,
+            "lainnya": 0.173,
+            "tanya_jadwal": 0.2463
+          }
+        },
+        {
+          "text": "Kode OTP verifikasi akun saya belum masuk ke SMS dari tadi",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4107,
+          "domain_similarity": 0.2109,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1868,
+            "izin_batal": 0.1271,
+            "jadwal_ulang": 0.4107,
+            "lainnya": 0.0756,
+            "tanya_jadwal": 0.1998
+          }
+        },
+        {
+          "text": "Driver ojek online-nya sudah sampai depan gang atau masih di jalan?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4191,
+          "domain_similarity": 0.4216,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1605,
+            "izin_batal": 0.1337,
+            "jadwal_ulang": 0.4191,
+            "lainnya": 0.1027,
+            "tanya_jadwal": 0.184
+          }
+        },
+        {
+          "text": "Token listrik PLN 100 ribu saya gagal diinput ke meteran, muncul tulisan periksa",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4737,
+          "domain_similarity": 0.2396,
+          "in_vocab_ratio": 0.1538,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2475,
+            "izin_batal": 0.1315,
+            "jadwal_ulang": 0.4737,
+            "lainnya": 0.0652,
+            "tanya_jadwal": 0.0822
+          }
+        },
+        {
+          "text": "Wifi IndiHome di rumah lagi mati total, lampu LOS kedip merah terus",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.3444,
+          "domain_similarity": 0.3747,
+          "in_vocab_ratio": 0.25,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1204,
+            "izin_batal": 0.2074,
+            "jadwal_ulang": 0.1583,
+            "lainnya": 0.3444,
+            "tanya_jadwal": 0.1696
+          }
+        },
+        {
+          "text": "Apakah masih ada lowongan kerja bagian kasir atau admin toko di sini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.3395,
+          "domain_similarity": 0.3195,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1111,
+            "izin_batal": 0.1465,
+            "jadwal_ulang": 0.1574,
+            "lainnya": 0.3395,
+            "tanya_jadwal": 0.2456
+          }
+        },
+        {
+          "text": "Tiket bioskop film malam ini jam 19.30 masih ada kursi kosong?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.5502,
+          "domain_similarity": 0.3495,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0851,
+            "izin_batal": 0.1345,
+            "jadwal_ulang": 0.1433,
+            "lainnya": 0.0869,
+            "tanya_jadwal": 0.5502
+          }
+        },
+        {
+          "text": "Kamar hotel untuk akhir minggu depan di Ubud tarif per malamnya berapa?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.4213,
+          "domain_similarity": 0.2932,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1596,
+            "izin_batal": 0.1201,
+            "jadwal_ulang": 0.2081,
+            "lainnya": 0.0909,
+            "tanya_jadwal": 0.4213
+          }
+        },
+        {
+          "text": "Bisa servis AC rumah yang tidak dingin dan bocor hari Minggu?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.2648,
+          "domain_similarity": 0.2204,
+          "in_vocab_ratio": 0.5455,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1342,
+            "izin_batal": 0.2648,
+            "jadwal_ulang": 0.2446,
+            "lainnya": 0.132,
+            "tanya_jadwal": 0.2243
+          }
+        },
+        {
+          "text": "Obat batuk untuk anak umur 5 tahun yang aman diminum sebelum tidur apa ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.4991,
+          "domain_similarity": 0.5339,
+          "in_vocab_ratio": 0.5,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4991,
+            "izin_batal": 0.1228,
+            "jadwal_ulang": 0.1526,
+            "lainnya": 0.1043,
+            "tanya_jadwal": 0.1211
+          }
+        },
+        {
+          "text": "Baju batik ukuran L yang kemarin saya lihat di etalase masih ready stok?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4417,
+          "domain_similarity": 0.3837,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1768,
+            "izin_batal": 0.1125,
+            "jadwal_ulang": 0.4417,
+            "lainnya": 0.1074,
+            "tanya_jadwal": 0.1616
+          }
+        },
+        {
+          "text": "Pajak motor tahunan bisa dibayar lewat aplikasi Samsat online nggak?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.3034,
+          "domain_similarity": 0.2369,
+          "in_vocab_ratio": 0.2,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1894,
+            "izin_batal": 0.3034,
+            "jadwal_ulang": 0.2127,
+            "lainnya": 0.104,
+            "tanya_jadwal": 0.1905
+          }
+        },
+        {
+          "text": "Saya mau ajukan pengembalian dana pesanan kopi yang tumpah saat pengiriman",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.5231,
+          "domain_similarity": 0.3089,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.5231,
+            "izin_batal": 0.0893,
+            "jadwal_ulang": 0.2111,
+            "lainnya": 0.0668,
+            "tanya_jadwal": 0.1097
+          }
+        }
+      ]
+    },
+    "calibrated_svc_word_c1.0": {
+      "model_name": "calibrated_svc_word_c1.0",
+      "before_threshold": {
+        "accuracy": 0.6494,
+        "macro_f1": 0.5755,
+        "weighted_f1": 0.5868
+      },
+      "after_threshold": {
+        "confidence_threshold": 0.35,
+        "similarity_threshold": 0.2,
+        "min_in_vocab_ratio": 0.45,
+        "in_domain_coverage": 1.0,
+        "in_domain_gated_accuracy": 0.6494,
+        "in_domain_accepted_accuracy": 0.6494,
+        "ood_rejection_rate": 0.9444,
+        "combined_score": 0.8403
+      },
+      "signal_distributions": {
+        "confidence": {
+          "in_domain_test": {
+            "min": 0.3934,
+            "p10": 0.517,
+            "median": 0.7205,
+            "mean": 0.6898,
+            "p90": 0.8218,
+            "max": 0.8936
+          },
+          "ood_samples": {
+            "min": 0.3442,
+            "p10": 0.3632,
+            "median": 0.5885,
+            "mean": 0.5819,
+            "p90": 0.7798,
+            "max": 0.8257
+          }
+        },
+        "domain_similarity": {
+          "in_domain_test": {
+            "min": 0.2095,
+            "p10": 0.2433,
+            "median": 0.3141,
+            "mean": 0.3294,
+            "p90": 0.4476,
+            "max": 0.5888
+          },
+          "ood_samples": {
+            "min": 0.1949,
+            "p10": 0.2176,
+            "median": 0.3003,
+            "mean": 0.3092,
+            "p90": 0.3951,
+            "max": 0.5339
+          }
+        },
+        "in_vocab_ratio": {
+          "in_domain_test": {
+            "min": 0.5,
+            "p10": 0.6,
+            "median": 0.8,
+            "mean": 0.7785,
+            "p90": 0.9333,
+            "max": 1.0
+          },
+          "ood_samples": {
+            "min": 0.1538,
+            "p10": 0.235,
+            "median": 0.3875,
+            "mean": 0.3737,
+            "p90": 0.5136,
+            "max": 0.6
+          }
+        }
+      },
+      "selection_score": 0.7499,
+      "per_class_metrics": {
+        "daftar": {
+          "precision": 0.7273,
+          "recall": 1.0,
+          "f1_score": 0.8421,
+          "support": 16
+        },
+        "izin_batal": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1_score": 0.8571,
+          "support": 15
+        },
+        "jadwal_ulang": {
+          "precision": 0.4074,
+          "recall": 0.6875,
+          "f1_score": 0.5116,
+          "support": 16
+        },
+        "lainnya": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 14
+        },
+        "tanya_jadwal": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1_score": 0.6667,
+          "support": 16
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "daftar",
+          "izin_batal",
+          "jadwal_ulang",
+          "lainnya",
+          "tanya_jadwal"
+        ],
+        "matrix": [
+          [
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            5,
+            11,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            8,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            8,
+            0,
+            8
+          ]
+        ]
+      },
+      "ood_examples": [
+        {
+          "text": "Halo mas, saya mau pesan nasi goreng spesial 2 porsi diantar ke rumah ya",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.6674,
+          "domain_similarity": 0.2849,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.6674,
+            "izin_batal": 0.0137,
+            "jadwal_ulang": 0.2656,
+            "lainnya": 0.0306,
+            "tanya_jadwal": 0.0227
+          }
+        },
+        {
+          "text": "Hari ini di Denpasar hujan deras atau cerah ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.7971,
+          "domain_similarity": 0.3535,
+          "in_vocab_ratio": 0.375,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0052,
+            "izin_batal": 0.1151,
+            "jadwal_ulang": 0.0253,
+            "lainnya": 0.0573,
+            "tanya_jadwal": 0.7971
+          }
+        },
+        {
+          "text": "Mas tolong cek transfer rekening BCA saya tadi malam kok belum masuk ke saldo",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4872,
+          "domain_similarity": 0.2595,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.3057,
+            "izin_batal": 0.0147,
+            "jadwal_ulang": 0.4872,
+            "lainnya": 0.0103,
+            "tanya_jadwal": 0.182
+          }
+        },
+        {
+          "text": "Ada promo paket pulsa dan kuota internet Telkomsel yang murah bulan ini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.3542,
+          "domain_similarity": 0.3074,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2993,
+            "izin_batal": 0.1293,
+            "jadwal_ulang": 0.0965,
+            "lainnya": 0.1207,
+            "tanya_jadwal": 0.3542
+          }
+        },
+        {
+          "text": "Paket belanja online Shopee saya kok masih tertahan di gudang kurir ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.7105,
+          "domain_similarity": 0.2723,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.7105,
+            "izin_batal": 0.0248,
+            "jadwal_ulang": 0.0783,
+            "lainnya": 0.0331,
+            "tanya_jadwal": 0.1533
+          }
+        },
+        {
+          "text": "Permisi, alamat rumah sakit umum terdekat dari jalan Sudirman di mana ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.5032,
+          "domain_similarity": 0.1949,
+          "in_vocab_ratio": 0.6,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_domain_similarity"
+          ],
+          "probabilities": {
+            "daftar": 0.0263,
+            "izin_batal": 0.0764,
+            "jadwal_ulang": 0.5032,
+            "lainnya": 0.061,
+            "tanya_jadwal": 0.333
+          }
+        },
+        {
+          "text": "Kode OTP verifikasi akun saya belum masuk ke SMS dari tadi",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.597,
+          "domain_similarity": 0.2109,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2517,
+            "izin_batal": 0.0155,
+            "jadwal_ulang": 0.597,
+            "lainnya": 0.0111,
+            "tanya_jadwal": 0.1247
+          }
+        },
+        {
+          "text": "Driver ojek online-nya sudah sampai depan gang atau masih di jalan?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.7125,
+          "domain_similarity": 0.4216,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1331,
+            "izin_batal": 0.0252,
+            "jadwal_ulang": 0.7125,
+            "lainnya": 0.024,
+            "tanya_jadwal": 0.1053
+          }
+        },
+        {
+          "text": "Token listrik PLN 100 ribu saya gagal diinput ke meteran, muncul tulisan periksa",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.5407,
+          "domain_similarity": 0.2396,
+          "in_vocab_ratio": 0.1538,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4093,
+            "izin_batal": 0.0254,
+            "jadwal_ulang": 0.5407,
+            "lainnya": 0.0097,
+            "tanya_jadwal": 0.0149
+          }
+        },
+        {
+          "text": "Wifi IndiHome di rumah lagi mati total, lampu LOS kedip merah terus",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.4378,
+          "domain_similarity": 0.3747,
+          "in_vocab_ratio": 0.25,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0634,
+            "izin_batal": 0.1888,
+            "jadwal_ulang": 0.1424,
+            "lainnya": 0.4378,
+            "tanya_jadwal": 0.1675
+          }
+        },
+        {
+          "text": "Apakah masih ada lowongan kerja bagian kasir atau admin toko di sini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.3945,
+          "domain_similarity": 0.3195,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0472,
+            "izin_batal": 0.0531,
+            "jadwal_ulang": 0.1696,
+            "lainnya": 0.3356,
+            "tanya_jadwal": 0.3945
+          }
+        },
+        {
+          "text": "Tiket bioskop film malam ini jam 19.30 masih ada kursi kosong?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.8257,
+          "domain_similarity": 0.3495,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0143,
+            "izin_batal": 0.0367,
+            "jadwal_ulang": 0.0938,
+            "lainnya": 0.0295,
+            "tanya_jadwal": 0.8257
+          }
+        },
+        {
+          "text": "Kamar hotel untuk akhir minggu depan di Ubud tarif per malamnya berapa?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.5801,
+          "domain_similarity": 0.2932,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1157,
+            "izin_batal": 0.0287,
+            "jadwal_ulang": 0.2489,
+            "lainnya": 0.0266,
+            "tanya_jadwal": 0.5801
+          }
+        },
+        {
+          "text": "Bisa servis AC rumah yang tidak dingin dan bocor hari Minggu?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.3442,
+          "domain_similarity": 0.2204,
+          "in_vocab_ratio": 0.5455,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence"
+          ],
+          "probabilities": {
+            "daftar": 0.0769,
+            "izin_batal": 0.3155,
+            "jadwal_ulang": 0.3442,
+            "lainnya": 0.0828,
+            "tanya_jadwal": 0.1807
+          }
+        },
+        {
+          "text": "Obat batuk untuk anak umur 5 tahun yang aman diminum sebelum tidur apa ya?",
+          "intent": "daftar",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.7724,
+          "domain_similarity": 0.5339,
+          "in_vocab_ratio": 0.5,
+          "is_out_of_domain": false,
+          "needs_manual_review": false,
+          "ood_reasons": [],
+          "probabilities": {
+            "daftar": 0.7724,
+            "izin_batal": 0.0354,
+            "jadwal_ulang": 0.091,
+            "lainnya": 0.041,
+            "tanya_jadwal": 0.0602
+          }
+        },
+        {
+          "text": "Baju batik ukuran L yang kemarin saya lihat di etalase masih ready stok?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.6673,
+          "domain_similarity": 0.3837,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2156,
+            "izin_batal": 0.0234,
+            "jadwal_ulang": 0.6673,
+            "lainnya": 0.0253,
+            "tanya_jadwal": 0.0683
+          }
+        },
+        {
+          "text": "Pajak motor tahunan bisa dibayar lewat aplikasi Samsat online nggak?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.3671,
+          "domain_similarity": 0.2369,
+          "in_vocab_ratio": 0.2,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.3671,
+            "izin_batal": 0.2645,
+            "jadwal_ulang": 0.2083,
+            "lainnya": 0.0334,
+            "tanya_jadwal": 0.1268
+          }
+        },
+        {
+          "text": "Saya mau ajukan pengembalian dana pesanan kopi yang tumpah saat pengiriman",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.716,
+          "domain_similarity": 0.3089,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.716,
+            "izin_batal": 0.0158,
+            "jadwal_ulang": 0.214,
+            "lainnya": 0.014,
+            "tanya_jadwal": 0.0401
+          }
+        }
+      ]
+    },
+    "logreg_fu_c0.5": {
+      "model_name": "logreg_fu_c0.5",
+      "before_threshold": {
+        "accuracy": 0.6104,
+        "macro_f1": 0.5396,
+        "weighted_f1": 0.5504
+      },
+      "after_threshold": {
+        "confidence_threshold": 0.3,
+        "similarity_threshold": 0.02,
+        "min_in_vocab_ratio": 0.45,
+        "in_domain_coverage": 0.974,
+        "in_domain_gated_accuracy": 0.6104,
+        "in_domain_accepted_accuracy": 0.6267,
+        "ood_rejection_rate": 0.9444,
+        "combined_score": 0.8182
+      },
+      "signal_distributions": {
+        "confidence": {
+          "in_domain_test": {
+            "min": 0.2875,
+            "p10": 0.3424,
+            "median": 0.497,
+            "mean": 0.4804,
+            "p90": 0.6219,
+            "max": 0.7015
+          },
+          "ood_samples": {
+            "min": 0.2492,
+            "p10": 0.2668,
+            "median": 0.3633,
+            "mean": 0.3667,
+            "p90": 0.4571,
+            "max": 0.5652
+          }
+        },
+        "domain_similarity": {
+          "in_domain_test": {
+            "min": 0.2095,
+            "p10": 0.2433,
+            "median": 0.3141,
+            "mean": 0.3294,
+            "p90": 0.4476,
+            "max": 0.5888
+          },
+          "ood_samples": {
+            "min": 0.1949,
+            "p10": 0.2176,
+            "median": 0.3003,
+            "mean": 0.3092,
+            "p90": 0.3951,
+            "max": 0.5339
+          }
+        },
+        "in_vocab_ratio": {
+          "in_domain_test": {
+            "min": 0.5,
+            "p10": 0.6,
+            "median": 0.8,
+            "mean": 0.7785,
+            "p90": 0.9333,
+            "max": 1.0
+          },
+          "ood_samples": {
+            "min": 0.1538,
+            "p10": 0.235,
+            "median": 0.3875,
+            "mean": 0.3737,
+            "p90": 0.5136,
+            "max": 0.6
+          }
+        }
+      },
+      "selection_score": 0.7237,
+      "per_class_metrics": {
+        "daftar": {
+          "precision": 0.7273,
+          "recall": 1.0,
+          "f1_score": 0.8421,
+          "support": 16
+        },
+        "izin_batal": {
+          "precision": 0.6522,
+          "recall": 1.0,
+          "f1_score": 0.7895,
+          "support": 15
+        },
+        "jadwal_ulang": {
+          "precision": 0.3333,
+          "recall": 0.5,
+          "f1_score": 0.4,
+          "support": 16
+        },
+        "lainnya": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 14
+        },
+        "tanya_jadwal": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1_score": 0.6667,
+          "support": 16
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "daftar",
+          "izin_batal",
+          "jadwal_ulang",
+          "lainnya",
+          "tanya_jadwal"
+        ],
+        "matrix": [
+          [
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            8,
+            8,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            8,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            8,
+            0,
+            8
+          ]
+        ]
+      },
+      "ood_examples": [
+        {
+          "text": "Halo mas, saya mau pesan nasi goreng spesial 2 porsi diantar ke rumah ya",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.3719,
+          "domain_similarity": 0.2849,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.3719,
+            "izin_batal": 0.1127,
+            "jadwal_ulang": 0.2561,
+            "lainnya": 0.1511,
+            "tanya_jadwal": 0.1082
+          }
+        },
+        {
+          "text": "Hari ini di Denpasar hujan deras atau cerah ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.4333,
+          "domain_similarity": 0.3535,
+          "in_vocab_ratio": 0.375,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0942,
+            "izin_batal": 0.205,
+            "jadwal_ulang": 0.1274,
+            "lainnya": 0.1401,
+            "tanya_jadwal": 0.4333
+          }
+        },
+        {
+          "text": "Mas tolong cek transfer rekening BCA saya tadi malam kok belum masuk ke saldo",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.2993,
+          "domain_similarity": 0.2595,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2281,
+            "izin_batal": 0.1234,
+            "jadwal_ulang": 0.2496,
+            "lainnya": 0.0996,
+            "tanya_jadwal": 0.2993
+          }
+        },
+        {
+          "text": "Ada promo paket pulsa dan kuota internet Telkomsel yang murah bulan ini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.2492,
+          "domain_similarity": 0.3074,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2055,
+            "izin_batal": 0.2492,
+            "jadwal_ulang": 0.1468,
+            "lainnya": 0.1878,
+            "tanya_jadwal": 0.2107
+          }
+        },
+        {
+          "text": "Paket belanja online Shopee saya kok masih tertahan di gudang kurir ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.4009,
+          "domain_similarity": 0.2723,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4009,
+            "izin_batal": 0.115,
+            "jadwal_ulang": 0.1504,
+            "lainnya": 0.1239,
+            "tanya_jadwal": 0.2098
+          }
+        },
+        {
+          "text": "Permisi, alamat rumah sakit umum terdekat dari jalan Sudirman di mana ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.2615,
+          "domain_similarity": 0.1949,
+          "in_vocab_ratio": 0.6,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence"
+          ],
+          "probabilities": {
+            "daftar": 0.147,
+            "izin_batal": 0.1826,
+            "jadwal_ulang": 0.2615,
+            "lainnya": 0.1716,
+            "tanya_jadwal": 0.2374
+          }
+        },
+        {
+          "text": "Kode OTP verifikasi akun saya belum masuk ke SMS dari tadi",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.297,
+          "domain_similarity": 0.2109,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1908,
+            "izin_batal": 0.1241,
+            "jadwal_ulang": 0.297,
+            "lainnya": 0.0989,
+            "tanya_jadwal": 0.2891
+          }
+        },
+        {
+          "text": "Driver ojek online-nya sudah sampai depan gang atau masih di jalan?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.3508,
+          "domain_similarity": 0.4216,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1837,
+            "izin_batal": 0.1687,
+            "jadwal_ulang": 0.3508,
+            "lainnya": 0.0945,
+            "tanya_jadwal": 0.2022
+          }
+        },
+        {
+          "text": "Token listrik PLN 100 ribu saya gagal diinput ke meteran, muncul tulisan periksa",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.39,
+          "domain_similarity": 0.2396,
+          "in_vocab_ratio": 0.1538,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2768,
+            "izin_batal": 0.1483,
+            "jadwal_ulang": 0.39,
+            "lainnya": 0.0867,
+            "tanya_jadwal": 0.0982
+          }
+        },
+        {
+          "text": "Wifi IndiHome di rumah lagi mati total, lampu LOS kedip merah terus",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.3195,
+          "domain_similarity": 0.3747,
+          "in_vocab_ratio": 0.25,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1322,
+            "izin_batal": 0.2259,
+            "jadwal_ulang": 0.1621,
+            "lainnya": 0.3195,
+            "tanya_jadwal": 0.1604
+          }
+        },
+        {
+          "text": "Apakah masih ada lowongan kerja bagian kasir atau admin toko di sini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.3546,
+          "domain_similarity": 0.3195,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1101,
+            "izin_batal": 0.1289,
+            "jadwal_ulang": 0.1293,
+            "lainnya": 0.3546,
+            "tanya_jadwal": 0.277
+          }
+        },
+        {
+          "text": "Tiket bioskop film malam ini jam 19.30 masih ada kursi kosong?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.5652,
+          "domain_similarity": 0.3495,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0954,
+            "izin_batal": 0.1267,
+            "jadwal_ulang": 0.1257,
+            "lainnya": 0.0869,
+            "tanya_jadwal": 0.5652
+          }
+        },
+        {
+          "text": "Kamar hotel untuk akhir minggu depan di Ubud tarif per malamnya berapa?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.4318,
+          "domain_similarity": 0.2932,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.192,
+            "izin_batal": 0.1112,
+            "jadwal_ulang": 0.1864,
+            "lainnya": 0.0787,
+            "tanya_jadwal": 0.4318
+          }
+        },
+        {
+          "text": "Bisa servis AC rumah yang tidak dingin dan bocor hari Minggu?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.2691,
+          "domain_similarity": 0.2204,
+          "in_vocab_ratio": 0.5455,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence"
+          ],
+          "probabilities": {
+            "daftar": 0.118,
+            "izin_batal": 0.2691,
+            "jadwal_ulang": 0.2463,
+            "lainnya": 0.1368,
+            "tanya_jadwal": 0.2299
+          }
+        },
+        {
+          "text": "Obat batuk untuk anak umur 5 tahun yang aman diminum sebelum tidur apa ya?",
+          "intent": "daftar",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.4823,
+          "domain_similarity": 0.5339,
+          "in_vocab_ratio": 0.5,
+          "is_out_of_domain": false,
+          "needs_manual_review": false,
+          "ood_reasons": [],
+          "probabilities": {
+            "daftar": 0.4823,
+            "izin_batal": 0.1272,
+            "jadwal_ulang": 0.1518,
+            "lainnya": 0.1119,
+            "tanya_jadwal": 0.1268
+          }
+        },
+        {
+          "text": "Baju batik ukuran L yang kemarin saya lihat di etalase masih ready stok?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.3938,
+          "domain_similarity": 0.3837,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1859,
+            "izin_batal": 0.1186,
+            "jadwal_ulang": 0.3938,
+            "lainnya": 0.124,
+            "tanya_jadwal": 0.1777
+          }
+        },
+        {
+          "text": "Pajak motor tahunan bisa dibayar lewat aplikasi Samsat online nggak?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.2833,
+          "domain_similarity": 0.2369,
+          "in_vocab_ratio": 0.2,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2037,
+            "izin_batal": 0.2833,
+            "jadwal_ulang": 0.1656,
+            "lainnya": 0.1208,
+            "tanya_jadwal": 0.2266
+          }
+        },
+        {
+          "text": "Saya mau ajukan pengembalian dana pesanan kopi yang tumpah saat pengiriman",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.4463,
+          "domain_similarity": 0.3089,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4463,
+            "izin_batal": 0.1095,
+            "jadwal_ulang": 0.2592,
+            "lainnya": 0.076,
+            "tanya_jadwal": 0.109
+          }
+        }
+      ]
+    },
+    "logreg_fu_c1.0": {
+      "model_name": "logreg_fu_c1.0",
+      "before_threshold": {
+        "accuracy": 0.6104,
+        "macro_f1": 0.5396,
+        "weighted_f1": 0.5504
+      },
+      "after_threshold": {
+        "confidence_threshold": 0.3,
+        "similarity_threshold": 0.02,
+        "min_in_vocab_ratio": 0.45,
+        "in_domain_coverage": 1.0,
+        "in_domain_gated_accuracy": 0.6104,
+        "in_domain_accepted_accuracy": 0.6104,
+        "ood_rejection_rate": 0.9444,
+        "combined_score": 0.8247
+      },
+      "signal_distributions": {
+        "confidence": {
+          "in_domain_test": {
+            "min": 0.3103,
+            "p10": 0.3908,
+            "median": 0.5764,
+            "mean": 0.5595,
+            "p90": 0.7414,
+            "max": 0.8148
+          },
+          "ood_samples": {
+            "min": 0.2558,
+            "p10": 0.2817,
+            "median": 0.408,
+            "mean": 0.4134,
+            "p90": 0.5254,
+            "max": 0.6836
+          }
+        },
+        "domain_similarity": {
+          "in_domain_test": {
+            "min": 0.2095,
+            "p10": 0.2433,
+            "median": 0.3141,
+            "mean": 0.3294,
+            "p90": 0.4476,
+            "max": 0.5888
+          },
+          "ood_samples": {
+            "min": 0.1949,
+            "p10": 0.2176,
+            "median": 0.3003,
+            "mean": 0.3092,
+            "p90": 0.3951,
+            "max": 0.5339
+          }
+        },
+        "in_vocab_ratio": {
+          "in_domain_test": {
+            "min": 0.5,
+            "p10": 0.6,
+            "median": 0.8,
+            "mean": 0.7785,
+            "p90": 0.9333,
+            "max": 1.0
+          },
+          "ood_samples": {
+            "min": 0.1538,
+            "p10": 0.235,
+            "median": 0.3875,
+            "mean": 0.3737,
+            "p90": 0.5136,
+            "max": 0.6
+          }
+        }
+      },
+      "selection_score": 0.7276,
+      "per_class_metrics": {
+        "daftar": {
+          "precision": 0.7273,
+          "recall": 1.0,
+          "f1_score": 0.8421,
+          "support": 16
+        },
+        "izin_batal": {
+          "precision": 0.6522,
+          "recall": 1.0,
+          "f1_score": 0.7895,
+          "support": 15
+        },
+        "jadwal_ulang": {
+          "precision": 0.3333,
+          "recall": 0.5,
+          "f1_score": 0.4,
+          "support": 16
+        },
+        "lainnya": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 14
+        },
+        "tanya_jadwal": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1_score": 0.6667,
+          "support": 16
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "daftar",
+          "izin_batal",
+          "jadwal_ulang",
+          "lainnya",
+          "tanya_jadwal"
+        ],
+        "matrix": [
+          [
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            8,
+            8,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            8,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            8,
+            0,
+            8
+          ]
+        ]
+      },
+      "ood_examples": [
+        {
+          "text": "Halo mas, saya mau pesan nasi goreng spesial 2 porsi diantar ke rumah ya",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.4204,
+          "domain_similarity": 0.2849,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4204,
+            "izin_batal": 0.0912,
+            "jadwal_ulang": 0.2664,
+            "lainnya": 0.1362,
+            "tanya_jadwal": 0.0858
+          }
+        },
+        {
+          "text": "Hari ini di Denpasar hujan deras atau cerah ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.5114,
+          "domain_similarity": 0.3535,
+          "in_vocab_ratio": 0.375,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0736,
+            "izin_batal": 0.1874,
+            "jadwal_ulang": 0.1063,
+            "lainnya": 0.1213,
+            "tanya_jadwal": 0.5114
+          }
+        },
+        {
+          "text": "Mas tolong cek transfer rekening BCA saya tadi malam kok belum masuk ke saldo",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.3276,
+          "domain_similarity": 0.2595,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2257,
+            "izin_batal": 0.1016,
+            "jadwal_ulang": 0.2612,
+            "lainnya": 0.0838,
+            "tanya_jadwal": 0.3276
+          }
+        },
+        {
+          "text": "Ada promo paket pulsa dan kuota internet Telkomsel yang murah bulan ini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.2558,
+          "domain_similarity": 0.3074,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2118,
+            "izin_batal": 0.2558,
+            "jadwal_ulang": 0.1343,
+            "lainnya": 0.186,
+            "tanya_jadwal": 0.2121
+          }
+        },
+        {
+          "text": "Paket belanja online Shopee saya kok masih tertahan di gudang kurir ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.4606,
+          "domain_similarity": 0.2723,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4606,
+            "izin_batal": 0.0934,
+            "jadwal_ulang": 0.1303,
+            "lainnya": 0.1072,
+            "tanya_jadwal": 0.2086
+          }
+        },
+        {
+          "text": "Permisi, alamat rumah sakit umum terdekat dari jalan Sudirman di mana ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.279,
+          "domain_similarity": 0.1949,
+          "in_vocab_ratio": 0.6,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence"
+          ],
+          "probabilities": {
+            "daftar": 0.134,
+            "izin_batal": 0.1775,
+            "jadwal_ulang": 0.279,
+            "lainnya": 0.1621,
+            "tanya_jadwal": 0.2474
+          }
+        },
+        {
+          "text": "Kode OTP verifikasi akun saya belum masuk ke SMS dari tadi",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.3222,
+          "domain_similarity": 0.2109,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1797,
+            "izin_batal": 0.1024,
+            "jadwal_ulang": 0.3222,
+            "lainnya": 0.0829,
+            "tanya_jadwal": 0.3128
+          }
+        },
+        {
+          "text": "Driver ojek online-nya sudah sampai depan gang atau masih di jalan?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.3956,
+          "domain_similarity": 0.4216,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1744,
+            "izin_batal": 0.1563,
+            "jadwal_ulang": 0.3956,
+            "lainnya": 0.0783,
+            "tanya_jadwal": 0.1953
+          }
+        },
+        {
+          "text": "Token listrik PLN 100 ribu saya gagal diinput ke meteran, muncul tulisan periksa",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4515,
+          "domain_similarity": 0.2396,
+          "in_vocab_ratio": 0.1538,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2786,
+            "izin_batal": 0.1288,
+            "jadwal_ulang": 0.4515,
+            "lainnya": 0.0684,
+            "tanya_jadwal": 0.0728
+          }
+        },
+        {
+          "text": "Wifi IndiHome di rumah lagi mati total, lampu LOS kedip merah terus",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.3468,
+          "domain_similarity": 0.3747,
+          "in_vocab_ratio": 0.25,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1184,
+            "izin_batal": 0.2303,
+            "jadwal_ulang": 0.1544,
+            "lainnya": 0.3468,
+            "tanya_jadwal": 0.1502
+          }
+        },
+        {
+          "text": "Apakah masih ada lowongan kerja bagian kasir atau admin toko di sini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.384,
+          "domain_similarity": 0.3195,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0923,
+            "izin_batal": 0.1074,
+            "jadwal_ulang": 0.1105,
+            "lainnya": 0.384,
+            "tanya_jadwal": 0.3057
+          }
+        },
+        {
+          "text": "Tiket bioskop film malam ini jam 19.30 masih ada kursi kosong?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.6836,
+          "domain_similarity": 0.3495,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.069,
+            "izin_batal": 0.0914,
+            "jadwal_ulang": 0.0933,
+            "lainnya": 0.0627,
+            "tanya_jadwal": 0.6836
+          }
+        },
+        {
+          "text": "Kamar hotel untuk akhir minggu depan di Ubud tarif per malamnya berapa?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.5054,
+          "domain_similarity": 0.2932,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1758,
+            "izin_batal": 0.0858,
+            "jadwal_ulang": 0.172,
+            "lainnya": 0.0609,
+            "tanya_jadwal": 0.5054
+          }
+        },
+        {
+          "text": "Bisa servis AC rumah yang tidak dingin dan bocor hari Minggu?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.2829,
+          "domain_similarity": 0.2204,
+          "in_vocab_ratio": 0.5455,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence"
+          ],
+          "probabilities": {
+            "daftar": 0.1024,
+            "izin_batal": 0.2829,
+            "jadwal_ulang": 0.2565,
+            "lainnya": 0.1258,
+            "tanya_jadwal": 0.2324
+          }
+        },
+        {
+          "text": "Obat batuk untuk anak umur 5 tahun yang aman diminum sebelum tidur apa ya?",
+          "intent": "daftar",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.5546,
+          "domain_similarity": 0.5339,
+          "in_vocab_ratio": 0.5,
+          "is_out_of_domain": false,
+          "needs_manual_review": false,
+          "ood_reasons": [],
+          "probabilities": {
+            "daftar": 0.5546,
+            "izin_batal": 0.1094,
+            "jadwal_ulang": 0.133,
+            "lainnya": 0.0949,
+            "tanya_jadwal": 0.1081
+          }
+        },
+        {
+          "text": "Baju batik ukuran L yang kemarin saya lihat di etalase masih ready stok?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4479,
+          "domain_similarity": 0.3837,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1751,
+            "izin_batal": 0.0998,
+            "jadwal_ulang": 0.4479,
+            "lainnya": 0.1087,
+            "tanya_jadwal": 0.1685
+          }
+        },
+        {
+          "text": "Pajak motor tahunan bisa dibayar lewat aplikasi Samsat online nggak?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.2992,
+          "domain_similarity": 0.2369,
+          "in_vocab_ratio": 0.2,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2015,
+            "izin_batal": 0.2992,
+            "jadwal_ulang": 0.1547,
+            "lainnya": 0.1088,
+            "tanya_jadwal": 0.2358
+          }
+        },
+        {
+          "text": "Saya mau ajukan pengembalian dana pesanan kopi yang tumpah saat pengiriman",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.5129,
+          "domain_similarity": 0.3089,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.5129,
+            "izin_batal": 0.0861,
+            "jadwal_ulang": 0.259,
+            "lainnya": 0.0577,
+            "tanya_jadwal": 0.0844
+          }
+        }
+      ]
+    },
+    "logreg_fu_c2.0": {
+      "model_name": "logreg_fu_c2.0",
+      "before_threshold": {
+        "accuracy": 0.6104,
+        "macro_f1": 0.5396,
+        "weighted_f1": 0.5504
+      },
+      "after_threshold": {
+        "confidence_threshold": 0.3,
+        "similarity_threshold": 0.02,
+        "min_in_vocab_ratio": 0.45,
+        "in_domain_coverage": 1.0,
+        "in_domain_gated_accuracy": 0.6104,
+        "in_domain_accepted_accuracy": 0.6104,
+        "ood_rejection_rate": 0.9444,
+        "combined_score": 0.8247
+      },
+      "signal_distributions": {
+        "confidence": {
+          "in_domain_test": {
+            "min": 0.3335,
+            "p10": 0.4415,
+            "median": 0.6483,
+            "mean": 0.6297,
+            "p90": 0.8323,
+            "max": 0.8906
+          },
+          "ood_samples": {
+            "min": 0.2597,
+            "p10": 0.2961,
+            "median": 0.4538,
+            "mean": 0.4575,
+            "p90": 0.5974,
+            "max": 0.7823
+          }
+        },
+        "domain_similarity": {
+          "in_domain_test": {
+            "min": 0.2095,
+            "p10": 0.2433,
+            "median": 0.3141,
+            "mean": 0.3294,
+            "p90": 0.4476,
+            "max": 0.5888
+          },
+          "ood_samples": {
+            "min": 0.1949,
+            "p10": 0.2176,
+            "median": 0.3003,
+            "mean": 0.3092,
+            "p90": 0.3951,
+            "max": 0.5339
+          }
+        },
+        "in_vocab_ratio": {
+          "in_domain_test": {
+            "min": 0.5,
+            "p10": 0.6,
+            "median": 0.8,
+            "mean": 0.7785,
+            "p90": 0.9333,
+            "max": 1.0
+          },
+          "ood_samples": {
+            "min": 0.1538,
+            "p10": 0.235,
+            "median": 0.3875,
+            "mean": 0.3737,
+            "p90": 0.5136,
+            "max": 0.6
+          }
+        }
+      },
+      "selection_score": 0.7276,
+      "per_class_metrics": {
+        "daftar": {
+          "precision": 0.7273,
+          "recall": 1.0,
+          "f1_score": 0.8421,
+          "support": 16
+        },
+        "izin_batal": {
+          "precision": 0.6522,
+          "recall": 1.0,
+          "f1_score": 0.7895,
+          "support": 15
+        },
+        "jadwal_ulang": {
+          "precision": 0.3333,
+          "recall": 0.5,
+          "f1_score": 0.4,
+          "support": 16
+        },
+        "lainnya": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 14
+        },
+        "tanya_jadwal": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1_score": 0.6667,
+          "support": 16
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "daftar",
+          "izin_batal",
+          "jadwal_ulang",
+          "lainnya",
+          "tanya_jadwal"
+        ],
+        "matrix": [
+          [
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            8,
+            8,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            8,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            8,
+            0,
+            8
+          ]
+        ]
+      },
+      "ood_examples": [
+        {
+          "text": "Halo mas, saya mau pesan nasi goreng spesial 2 porsi diantar ke rumah ya",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.4669,
+          "domain_similarity": 0.2849,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4669,
+            "izin_batal": 0.0723,
+            "jadwal_ulang": 0.272,
+            "lainnya": 0.1225,
+            "tanya_jadwal": 0.0663
+          }
+        },
+        {
+          "text": "Hari ini di Denpasar hujan deras atau cerah ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.5859,
+          "domain_similarity": 0.3535,
+          "in_vocab_ratio": 0.375,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0563,
+            "izin_batal": 0.1666,
+            "jadwal_ulang": 0.087,
+            "lainnya": 0.1042,
+            "tanya_jadwal": 0.5859
+          }
+        },
+        {
+          "text": "Mas tolong cek transfer rekening BCA saya tadi malam kok belum masuk ke saldo",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.3534,
+          "domain_similarity": 0.2595,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2211,
+            "izin_batal": 0.0824,
+            "jadwal_ulang": 0.2718,
+            "lainnya": 0.0713,
+            "tanya_jadwal": 0.3534
+          }
+        },
+        {
+          "text": "Ada promo paket pulsa dan kuota internet Telkomsel yang murah bulan ini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.2597,
+          "domain_similarity": 0.3074,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2186,
+            "izin_batal": 0.2597,
+            "jadwal_ulang": 0.1226,
+            "lainnya": 0.1866,
+            "tanya_jadwal": 0.2125
+          }
+        },
+        {
+          "text": "Paket belanja online Shopee saya kok masih tertahan di gudang kurir ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.5199,
+          "domain_similarity": 0.2723,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.5199,
+            "izin_batal": 0.0741,
+            "jadwal_ulang": 0.1099,
+            "lainnya": 0.0924,
+            "tanya_jadwal": 0.2037
+          }
+        },
+        {
+          "text": "Permisi, alamat rumah sakit umum terdekat dari jalan Sudirman di mana ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.2965,
+          "domain_similarity": 0.1949,
+          "in_vocab_ratio": 0.6,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence"
+          ],
+          "probabilities": {
+            "daftar": 0.1222,
+            "izin_batal": 0.1721,
+            "jadwal_ulang": 0.2965,
+            "lainnya": 0.1539,
+            "tanya_jadwal": 0.2553
+          }
+        },
+        {
+          "text": "Kode OTP verifikasi akun saya belum masuk ke SMS dari tadi",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.3466,
+          "domain_similarity": 0.2109,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1674,
+            "izin_batal": 0.0831,
+            "jadwal_ulang": 0.3466,
+            "lainnya": 0.0701,
+            "tanya_jadwal": 0.3328
+          }
+        },
+        {
+          "text": "Driver ojek online-nya sudah sampai depan gang atau masih di jalan?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4408,
+          "domain_similarity": 0.4216,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1644,
+            "izin_batal": 0.1434,
+            "jadwal_ulang": 0.4408,
+            "lainnya": 0.0656,
+            "tanya_jadwal": 0.1858
+          }
+        },
+        {
+          "text": "Token listrik PLN 100 ribu saya gagal diinput ke meteran, muncul tulisan periksa",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.5112,
+          "domain_similarity": 0.2396,
+          "in_vocab_ratio": 0.1538,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2738,
+            "izin_batal": 0.1091,
+            "jadwal_ulang": 0.5112,
+            "lainnya": 0.0538,
+            "tanya_jadwal": 0.0521
+          }
+        },
+        {
+          "text": "Wifi IndiHome di rumah lagi mati total, lampu LOS kedip merah terus",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.3761,
+          "domain_similarity": 0.3747,
+          "in_vocab_ratio": 0.25,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1055,
+            "izin_batal": 0.2326,
+            "jadwal_ulang": 0.1463,
+            "lainnya": 0.3761,
+            "tanya_jadwal": 0.1395
+          }
+        },
+        {
+          "text": "Apakah masih ada lowongan kerja bagian kasir atau admin toko di sini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.4116,
+          "domain_similarity": 0.3195,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0763,
+            "izin_batal": 0.0876,
+            "jadwal_ulang": 0.0926,
+            "lainnya": 0.4116,
+            "tanya_jadwal": 0.3319
+          }
+        },
+        {
+          "text": "Tiket bioskop film malam ini jam 19.30 masih ada kursi kosong?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.7823,
+          "domain_similarity": 0.3495,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0474,
+            "izin_batal": 0.0618,
+            "jadwal_ulang": 0.065,
+            "lainnya": 0.0435,
+            "tanya_jadwal": 0.7823
+          }
+        },
+        {
+          "text": "Kamar hotel untuk akhir minggu depan di Ubud tarif per malamnya berapa?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.5762,
+          "domain_similarity": 0.2932,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1573,
+            "izin_batal": 0.0644,
+            "jadwal_ulang": 0.1549,
+            "lainnya": 0.0472,
+            "tanya_jadwal": 0.5762
+          }
+        },
+        {
+          "text": "Bisa servis AC rumah yang tidak dingin dan bocor hari Minggu?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.2952,
+          "domain_similarity": 0.2204,
+          "in_vocab_ratio": 0.5455,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence"
+          ],
+          "probabilities": {
+            "daftar": 0.0889,
+            "izin_batal": 0.2952,
+            "jadwal_ulang": 0.2663,
+            "lainnya": 0.1178,
+            "tanya_jadwal": 0.2317
+          }
+        },
+        {
+          "text": "Obat batuk untuk anak umur 5 tahun yang aman diminum sebelum tidur apa ya?",
+          "intent": "daftar",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.6243,
+          "domain_similarity": 0.5339,
+          "in_vocab_ratio": 0.5,
+          "is_out_of_domain": false,
+          "needs_manual_review": false,
+          "ood_reasons": [],
+          "probabilities": {
+            "daftar": 0.6243,
+            "izin_batal": 0.0923,
+            "jadwal_ulang": 0.1131,
+            "lainnya": 0.0801,
+            "tanya_jadwal": 0.0902
+          }
+        },
+        {
+          "text": "Baju batik ukuran L yang kemarin saya lihat di etalase masih ready stok?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.5009,
+          "domain_similarity": 0.3837,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1629,
+            "izin_batal": 0.0831,
+            "jadwal_ulang": 0.5009,
+            "lainnya": 0.0957,
+            "tanya_jadwal": 0.1575
+          }
+        },
+        {
+          "text": "Pajak motor tahunan bisa dibayar lewat aplikasi Samsat online nggak?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.3128,
+          "domain_similarity": 0.2369,
+          "in_vocab_ratio": 0.2,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1999,
+            "izin_batal": 0.3128,
+            "jadwal_ulang": 0.1436,
+            "lainnya": 0.0998,
+            "tanya_jadwal": 0.244
+          }
+        },
+        {
+          "text": "Saya mau ajukan pengembalian dana pesanan kopi yang tumpah saat pengiriman",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.5752,
+          "domain_similarity": 0.3089,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.5752,
+            "izin_batal": 0.0658,
+            "jadwal_ulang": 0.2522,
+            "lainnya": 0.0436,
+            "tanya_jadwal": 0.0632
+          }
+        }
+      ]
+    },
+    "calibrated_svc_fu_c0.5": {
+      "model_name": "calibrated_svc_fu_c0.5",
+      "before_threshold": {
+        "accuracy": 0.6234,
+        "macro_f1": 0.5517,
+        "weighted_f1": 0.5627
+      },
+      "after_threshold": {
+        "confidence_threshold": 0.4,
+        "similarity_threshold": 0.2,
+        "min_in_vocab_ratio": 0.45,
+        "in_domain_coverage": 0.987,
+        "in_domain_gated_accuracy": 0.6234,
+        "in_domain_accepted_accuracy": 0.6316,
+        "ood_rejection_rate": 0.9444,
+        "combined_score": 0.8267
+      },
+      "signal_distributions": {
+        "confidence": {
+          "in_domain_test": {
+            "min": 0.3961,
+            "p10": 0.5459,
+            "median": 0.7115,
+            "mean": 0.6947,
+            "p90": 0.8349,
+            "max": 0.8972
+          },
+          "ood_samples": {
+            "min": 0.3419,
+            "p10": 0.3915,
+            "median": 0.5098,
+            "mean": 0.5597,
+            "p90": 0.7766,
+            "max": 0.8241
+          }
+        },
+        "domain_similarity": {
+          "in_domain_test": {
+            "min": 0.2095,
+            "p10": 0.2433,
+            "median": 0.3141,
+            "mean": 0.3294,
+            "p90": 0.4476,
+            "max": 0.5888
+          },
+          "ood_samples": {
+            "min": 0.1949,
+            "p10": 0.2176,
+            "median": 0.3003,
+            "mean": 0.3092,
+            "p90": 0.3951,
+            "max": 0.5339
+          }
+        },
+        "in_vocab_ratio": {
+          "in_domain_test": {
+            "min": 0.5,
+            "p10": 0.6,
+            "median": 0.8,
+            "mean": 0.7785,
+            "p90": 0.9333,
+            "max": 1.0
+          },
+          "ood_samples": {
+            "min": 0.1538,
+            "p10": 0.235,
+            "median": 0.3875,
+            "mean": 0.3737,
+            "p90": 0.5136,
+            "max": 0.6
+          }
+        }
+      },
+      "selection_score": 0.7331,
+      "per_class_metrics": {
+        "daftar": {
+          "precision": 0.7273,
+          "recall": 1.0,
+          "f1_score": 0.8421,
+          "support": 16
+        },
+        "izin_batal": {
+          "precision": 0.6818,
+          "recall": 1.0,
+          "f1_score": 0.8108,
+          "support": 15
+        },
+        "jadwal_ulang": {
+          "precision": 0.36,
+          "recall": 0.5625,
+          "f1_score": 0.439,
+          "support": 16
+        },
+        "lainnya": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 14
+        },
+        "tanya_jadwal": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1_score": 0.6667,
+          "support": 16
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "daftar",
+          "izin_batal",
+          "jadwal_ulang",
+          "lainnya",
+          "tanya_jadwal"
+        ],
+        "matrix": [
+          [
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            7,
+            9,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            8,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            8,
+            0,
+            8
+          ]
+        ]
+      },
+      "ood_examples": [
+        {
+          "text": "Halo mas, saya mau pesan nasi goreng spesial 2 porsi diantar ke rumah ya",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.66,
+          "domain_similarity": 0.2849,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.66,
+            "izin_batal": 0.0231,
+            "jadwal_ulang": 0.2317,
+            "lainnya": 0.0492,
+            "tanya_jadwal": 0.036
+          }
+        },
+        {
+          "text": "Hari ini di Denpasar hujan deras atau cerah ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.7724,
+          "domain_similarity": 0.3535,
+          "in_vocab_ratio": 0.375,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0175,
+            "izin_batal": 0.108,
+            "jadwal_ulang": 0.0425,
+            "lainnya": 0.0596,
+            "tanya_jadwal": 0.7724
+          }
+        },
+        {
+          "text": "Mas tolong cek transfer rekening BCA saya tadi malam kok belum masuk ke saldo",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.3419,
+          "domain_similarity": 0.2595,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.3419,
+            "izin_batal": 0.0206,
+            "jadwal_ulang": 0.2778,
+            "lainnya": 0.0213,
+            "tanya_jadwal": 0.3384
+          }
+        },
+        {
+          "text": "Ada promo paket pulsa dan kuota internet Telkomsel yang murah bulan ini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.5088,
+          "domain_similarity": 0.3074,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.5088,
+            "izin_batal": 0.1219,
+            "jadwal_ulang": 0.0676,
+            "lainnya": 0.1006,
+            "tanya_jadwal": 0.201
+          }
+        },
+        {
+          "text": "Paket belanja online Shopee saya kok masih tertahan di gudang kurir ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.7405,
+          "domain_similarity": 0.2723,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.7405,
+            "izin_batal": 0.0281,
+            "jadwal_ulang": 0.0313,
+            "lainnya": 0.0333,
+            "tanya_jadwal": 0.1668
+          }
+        },
+        {
+          "text": "Permisi, alamat rumah sakit umum terdekat dari jalan Sudirman di mana ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4644,
+          "domain_similarity": 0.1949,
+          "in_vocab_ratio": 0.6,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_domain_similarity"
+          ],
+          "probabilities": {
+            "daftar": 0.0991,
+            "izin_batal": 0.0843,
+            "jadwal_ulang": 0.4644,
+            "lainnya": 0.0694,
+            "tanya_jadwal": 0.2828
+          }
+        },
+        {
+          "text": "Kode OTP verifikasi akun saya belum masuk ke SMS dari tadi",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4158,
+          "domain_similarity": 0.2109,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2429,
+            "izin_batal": 0.0186,
+            "jadwal_ulang": 0.4158,
+            "lainnya": 0.0202,
+            "tanya_jadwal": 0.3024
+          }
+        },
+        {
+          "text": "Driver ojek online-nya sudah sampai depan gang atau masih di jalan?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.605,
+          "domain_similarity": 0.4216,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2084,
+            "izin_batal": 0.0521,
+            "jadwal_ulang": 0.605,
+            "lainnya": 0.0231,
+            "tanya_jadwal": 0.1113
+          }
+        },
+        {
+          "text": "Token listrik PLN 100 ribu saya gagal diinput ke meteran, muncul tulisan periksa",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4896,
+          "domain_similarity": 0.2396,
+          "in_vocab_ratio": 0.1538,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4328,
+            "izin_batal": 0.0378,
+            "jadwal_ulang": 0.4896,
+            "lainnya": 0.015,
+            "tanya_jadwal": 0.0248
+          }
+        },
+        {
+          "text": "Wifi IndiHome di rumah lagi mati total, lampu LOS kedip merah terus",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.3724,
+          "domain_similarity": 0.3747,
+          "in_vocab_ratio": 0.25,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1083,
+            "izin_batal": 0.2248,
+            "jadwal_ulang": 0.1518,
+            "lainnya": 0.3724,
+            "tanya_jadwal": 0.1427
+          }
+        },
+        {
+          "text": "Apakah masih ada lowongan kerja bagian kasir atau admin toko di sini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.4796,
+          "domain_similarity": 0.3195,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0569,
+            "izin_batal": 0.0443,
+            "jadwal_ulang": 0.0679,
+            "lainnya": 0.3513,
+            "tanya_jadwal": 0.4796
+          }
+        },
+        {
+          "text": "Tiket bioskop film malam ini jam 19.30 masih ada kursi kosong?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.8241,
+          "domain_similarity": 0.3495,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0628,
+            "izin_batal": 0.0399,
+            "jadwal_ulang": 0.0457,
+            "lainnya": 0.0274,
+            "tanya_jadwal": 0.8241
+          }
+        },
+        {
+          "text": "Kamar hotel untuk akhir minggu depan di Ubud tarif per malamnya berapa?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.5108,
+          "domain_similarity": 0.2932,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2627,
+            "izin_batal": 0.0281,
+            "jadwal_ulang": 0.1759,
+            "lainnya": 0.0225,
+            "tanya_jadwal": 0.5108
+          }
+        },
+        {
+          "text": "Bisa servis AC rumah yang tidak dingin dan bocor hari Minggu?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.3996,
+          "domain_similarity": 0.2204,
+          "in_vocab_ratio": 0.5455,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence"
+          ],
+          "probabilities": {
+            "daftar": 0.0471,
+            "izin_batal": 0.2551,
+            "jadwal_ulang": 0.3996,
+            "lainnya": 0.1034,
+            "tanya_jadwal": 0.1947
+          }
+        },
+        {
+          "text": "Obat batuk untuk anak umur 5 tahun yang aman diminum sebelum tidur apa ya?",
+          "intent": "daftar",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.7861,
+          "domain_similarity": 0.5339,
+          "in_vocab_ratio": 0.5,
+          "is_out_of_domain": false,
+          "needs_manual_review": false,
+          "ood_reasons": [],
+          "probabilities": {
+            "daftar": 0.7861,
+            "izin_batal": 0.0418,
+            "jadwal_ulang": 0.0634,
+            "lainnya": 0.0435,
+            "tanya_jadwal": 0.0652
+          }
+        },
+        {
+          "text": "Baju batik ukuran L yang kemarin saya lihat di etalase masih ready stok?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.6227,
+          "domain_similarity": 0.3837,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2138,
+            "izin_batal": 0.0302,
+            "jadwal_ulang": 0.6227,
+            "lainnya": 0.0374,
+            "tanya_jadwal": 0.0959
+          }
+        },
+        {
+          "text": "Pajak motor tahunan bisa dibayar lewat aplikasi Samsat online nggak?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.4233,
+          "domain_similarity": 0.2369,
+          "in_vocab_ratio": 0.2,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4233,
+            "izin_batal": 0.2184,
+            "jadwal_ulang": 0.0561,
+            "lainnya": 0.0451,
+            "tanya_jadwal": 0.257
+          }
+        },
+        {
+          "text": "Saya mau ajukan pengembalian dana pesanan kopi yang tumpah saat pengiriman",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.6581,
+          "domain_similarity": 0.3089,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.6581,
+            "izin_batal": 0.0217,
+            "jadwal_ulang": 0.2722,
+            "lainnya": 0.0138,
+            "tanya_jadwal": 0.0342
+          }
+        }
+      ]
+    },
+    "calibrated_svc_fu_c1.0": {
+      "model_name": "calibrated_svc_fu_c1.0",
+      "before_threshold": {
+        "accuracy": 0.6234,
+        "macro_f1": 0.5517,
+        "weighted_f1": 0.5627
+      },
+      "after_threshold": {
+        "confidence_threshold": 0.4,
+        "similarity_threshold": 0.2,
+        "min_in_vocab_ratio": 0.45,
+        "in_domain_coverage": 0.987,
+        "in_domain_gated_accuracy": 0.6234,
+        "in_domain_accepted_accuracy": 0.6316,
+        "ood_rejection_rate": 0.9444,
+        "combined_score": 0.8267
+      },
+      "signal_distributions": {
+        "confidence": {
+          "in_domain_test": {
+            "min": 0.3824,
+            "p10": 0.547,
+            "median": 0.7076,
+            "mean": 0.692,
+            "p90": 0.8324,
+            "max": 0.893
+          },
+          "ood_samples": {
+            "min": 0.3435,
+            "p10": 0.3863,
+            "median": 0.5127,
+            "mean": 0.5585,
+            "p90": 0.7728,
+            "max": 0.8184
+          }
+        },
+        "domain_similarity": {
+          "in_domain_test": {
+            "min": 0.2095,
+            "p10": 0.2433,
+            "median": 0.3141,
+            "mean": 0.3294,
+            "p90": 0.4476,
+            "max": 0.5888
+          },
+          "ood_samples": {
+            "min": 0.1949,
+            "p10": 0.2176,
+            "median": 0.3003,
+            "mean": 0.3092,
+            "p90": 0.3951,
+            "max": 0.5339
+          }
+        },
+        "in_vocab_ratio": {
+          "in_domain_test": {
+            "min": 0.5,
+            "p10": 0.6,
+            "median": 0.8,
+            "mean": 0.7785,
+            "p90": 0.9333,
+            "max": 1.0
+          },
+          "ood_samples": {
+            "min": 0.1538,
+            "p10": 0.235,
+            "median": 0.3875,
+            "mean": 0.3737,
+            "p90": 0.5136,
+            "max": 0.6
+          }
+        }
+      },
+      "selection_score": 0.7331,
+      "per_class_metrics": {
+        "daftar": {
+          "precision": 0.7273,
+          "recall": 1.0,
+          "f1_score": 0.8421,
+          "support": 16
+        },
+        "izin_batal": {
+          "precision": 0.6818,
+          "recall": 1.0,
+          "f1_score": 0.8108,
+          "support": 15
+        },
+        "jadwal_ulang": {
+          "precision": 0.36,
+          "recall": 0.5625,
+          "f1_score": 0.439,
+          "support": 16
+        },
+        "lainnya": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 14
+        },
+        "tanya_jadwal": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1_score": 0.6667,
+          "support": 16
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "daftar",
+          "izin_batal",
+          "jadwal_ulang",
+          "lainnya",
+          "tanya_jadwal"
+        ],
+        "matrix": [
+          [
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            7,
+            9,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            8,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            8,
+            0,
+            8
+          ]
+        ]
+      },
+      "ood_examples": [
+        {
+          "text": "Halo mas, saya mau pesan nasi goreng spesial 2 porsi diantar ke rumah ya",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.6602,
+          "domain_similarity": 0.2849,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.6602,
+            "izin_batal": 0.0231,
+            "jadwal_ulang": 0.2332,
+            "lainnya": 0.0476,
+            "tanya_jadwal": 0.0359
+          }
+        },
+        {
+          "text": "Hari ini di Denpasar hujan deras atau cerah ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.7692,
+          "domain_similarity": 0.3535,
+          "in_vocab_ratio": 0.375,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0204,
+            "izin_batal": 0.1041,
+            "jadwal_ulang": 0.0464,
+            "lainnya": 0.0598,
+            "tanya_jadwal": 0.7692
+          }
+        },
+        {
+          "text": "Mas tolong cek transfer rekening BCA saya tadi malam kok belum masuk ke saldo",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.3435,
+          "domain_similarity": 0.2595,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.3332,
+            "izin_batal": 0.0202,
+            "jadwal_ulang": 0.2821,
+            "lainnya": 0.021,
+            "tanya_jadwal": 0.3435
+          }
+        },
+        {
+          "text": "Ada promo paket pulsa dan kuota internet Telkomsel yang murah bulan ini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.522,
+          "domain_similarity": 0.3074,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.522,
+            "izin_batal": 0.1145,
+            "jadwal_ulang": 0.0708,
+            "lainnya": 0.0942,
+            "tanya_jadwal": 0.1986
+          }
+        },
+        {
+          "text": "Paket belanja online Shopee saya kok masih tertahan di gudang kurir ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.741,
+          "domain_similarity": 0.2723,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.741,
+            "izin_batal": 0.0274,
+            "jadwal_ulang": 0.0322,
+            "lainnya": 0.0328,
+            "tanya_jadwal": 0.1667
+          }
+        },
+        {
+          "text": "Permisi, alamat rumah sakit umum terdekat dari jalan Sudirman di mana ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4631,
+          "domain_similarity": 0.1949,
+          "in_vocab_ratio": 0.6,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_domain_similarity"
+          ],
+          "probabilities": {
+            "daftar": 0.1044,
+            "izin_batal": 0.0859,
+            "jadwal_ulang": 0.4631,
+            "lainnya": 0.0671,
+            "tanya_jadwal": 0.2795
+          }
+        },
+        {
+          "text": "Kode OTP verifikasi akun saya belum masuk ke SMS dari tadi",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4141,
+          "domain_similarity": 0.2109,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2421,
+            "izin_batal": 0.0184,
+            "jadwal_ulang": 0.4141,
+            "lainnya": 0.0201,
+            "tanya_jadwal": 0.3052
+          }
+        },
+        {
+          "text": "Driver ojek online-nya sudah sampai depan gang atau masih di jalan?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.6092,
+          "domain_similarity": 0.4216,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2124,
+            "izin_batal": 0.0545,
+            "jadwal_ulang": 0.6092,
+            "lainnya": 0.0235,
+            "tanya_jadwal": 0.1005
+          }
+        },
+        {
+          "text": "Token listrik PLN 100 ribu saya gagal diinput ke meteran, muncul tulisan periksa",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.49,
+          "domain_similarity": 0.2396,
+          "in_vocab_ratio": 0.1538,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4315,
+            "izin_batal": 0.0388,
+            "jadwal_ulang": 0.49,
+            "lainnya": 0.015,
+            "tanya_jadwal": 0.0246
+          }
+        },
+        {
+          "text": "Wifi IndiHome di rumah lagi mati total, lampu LOS kedip merah terus",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.3553,
+          "domain_similarity": 0.3747,
+          "in_vocab_ratio": 0.25,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1122,
+            "izin_batal": 0.2246,
+            "jadwal_ulang": 0.1635,
+            "lainnya": 0.3553,
+            "tanya_jadwal": 0.1444
+          }
+        },
+        {
+          "text": "Apakah masih ada lowongan kerja bagian kasir atau admin toko di sini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.4789,
+          "domain_similarity": 0.3195,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0635,
+            "izin_batal": 0.0446,
+            "jadwal_ulang": 0.0719,
+            "lainnya": 0.3411,
+            "tanya_jadwal": 0.4789
+          }
+        },
+        {
+          "text": "Tiket bioskop film malam ini jam 19.30 masih ada kursi kosong?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.8184,
+          "domain_similarity": 0.3495,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0692,
+            "izin_batal": 0.0387,
+            "jadwal_ulang": 0.0465,
+            "lainnya": 0.0272,
+            "tanya_jadwal": 0.8184
+          }
+        },
+        {
+          "text": "Kamar hotel untuk akhir minggu depan di Ubud tarif per malamnya berapa?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.5035,
+          "domain_similarity": 0.2932,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2668,
+            "izin_batal": 0.0279,
+            "jadwal_ulang": 0.1792,
+            "lainnya": 0.0226,
+            "tanya_jadwal": 0.5035
+          }
+        },
+        {
+          "text": "Bisa servis AC rumah yang tidak dingin dan bocor hari Minggu?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.3995,
+          "domain_similarity": 0.2204,
+          "in_vocab_ratio": 0.5455,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence"
+          ],
+          "probabilities": {
+            "daftar": 0.0548,
+            "izin_batal": 0.2562,
+            "jadwal_ulang": 0.3995,
+            "lainnya": 0.1047,
+            "tanya_jadwal": 0.1849
+          }
+        },
+        {
+          "text": "Obat batuk untuk anak umur 5 tahun yang aman diminum sebelum tidur apa ya?",
+          "intent": "daftar",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.781,
+          "domain_similarity": 0.5339,
+          "in_vocab_ratio": 0.5,
+          "is_out_of_domain": false,
+          "needs_manual_review": false,
+          "ood_reasons": [],
+          "probabilities": {
+            "daftar": 0.781,
+            "izin_batal": 0.0449,
+            "jadwal_ulang": 0.0642,
+            "lainnya": 0.0427,
+            "tanya_jadwal": 0.0671
+          }
+        },
+        {
+          "text": "Baju batik ukuran L yang kemarin saya lihat di etalase masih ready stok?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.6131,
+          "domain_similarity": 0.3837,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2212,
+            "izin_batal": 0.0304,
+            "jadwal_ulang": 0.6131,
+            "lainnya": 0.0377,
+            "tanya_jadwal": 0.0977
+          }
+        },
+        {
+          "text": "Pajak motor tahunan bisa dibayar lewat aplikasi Samsat online nggak?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.429,
+          "domain_similarity": 0.2369,
+          "in_vocab_ratio": 0.2,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.429,
+            "izin_batal": 0.2114,
+            "jadwal_ulang": 0.0585,
+            "lainnya": 0.0453,
+            "tanya_jadwal": 0.2558
+          }
+        },
+        {
+          "text": "Saya mau ajukan pengembalian dana pesanan kopi yang tumpah saat pengiriman",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.6613,
+          "domain_similarity": 0.3089,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.6613,
+            "izin_batal": 0.0218,
+            "jadwal_ulang": 0.269,
+            "lainnya": 0.0139,
+            "tanya_jadwal": 0.0339
+          }
+        }
+      ]
+    },
+    "complement_nb_fu": {
+      "model_name": "complement_nb_fu",
+      "before_threshold": {
+        "accuracy": 0.6104,
+        "macro_f1": 0.5263,
+        "weighted_f1": 0.5366
+      },
+      "after_threshold": {
+        "confidence_threshold": 0.3,
+        "similarity_threshold": 0.2,
+        "min_in_vocab_ratio": 0.45,
+        "in_domain_coverage": 1.0,
+        "in_domain_gated_accuracy": 0.6104,
+        "in_domain_accepted_accuracy": 0.6104,
+        "ood_rejection_rate": 0.9444,
+        "combined_score": 0.8247
+      },
+      "signal_distributions": {
+        "confidence": {
+          "in_domain_test": {
+            "min": 0.3045,
+            "p10": 0.3272,
+            "median": 0.8673,
+            "mean": 0.7973,
+            "p90": 0.9547,
+            "max": 0.9755
+          },
+          "ood_samples": {
+            "min": 0.2973,
+            "p10": 0.3467,
+            "median": 0.5878,
+            "mean": 0.5994,
+            "p90": 0.8732,
+            "max": 0.9692
+          }
+        },
+        "domain_similarity": {
+          "in_domain_test": {
+            "min": 0.2095,
+            "p10": 0.2433,
+            "median": 0.3141,
+            "mean": 0.3294,
+            "p90": 0.4476,
+            "max": 0.5888
+          },
+          "ood_samples": {
+            "min": 0.1949,
+            "p10": 0.2176,
+            "median": 0.3003,
+            "mean": 0.3092,
+            "p90": 0.3951,
+            "max": 0.5339
+          }
+        },
+        "in_vocab_ratio": {
+          "in_domain_test": {
+            "min": 0.5,
+            "p10": 0.6,
+            "median": 0.8,
+            "mean": 0.7785,
+            "p90": 0.9333,
+            "max": 1.0
+          },
+          "ood_samples": {
+            "min": 0.1538,
+            "p10": 0.235,
+            "median": 0.3875,
+            "mean": 0.3737,
+            "p90": 0.5136,
+            "max": 0.6
+          }
+        }
+      },
+      "selection_score": 0.7229,
+      "per_class_metrics": {
+        "daftar": {
+          "precision": 0.7273,
+          "recall": 1.0,
+          "f1_score": 0.8421,
+          "support": 16
+        },
+        "izin_batal": {
+          "precision": 0.6522,
+          "recall": 1.0,
+          "f1_score": 0.7895,
+          "support": 15
+        },
+        "jadwal_ulang": {
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1_score": 0.5,
+          "support": 16
+        },
+        "lainnya": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 14
+        },
+        "tanya_jadwal": {
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1_score": 0.5,
+          "support": 16
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "daftar",
+          "izin_batal",
+          "jadwal_ulang",
+          "lainnya",
+          "tanya_jadwal"
+        ],
+        "matrix": [
+          [
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            8,
+            8,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            8,
+            0,
+            8
+          ]
+        ]
+      },
+      "ood_examples": [
+        {
+          "text": "Halo mas, saya mau pesan nasi goreng spesial 2 porsi diantar ke rumah ya",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.431,
+          "domain_similarity": 0.2849,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.431,
+            "izin_batal": 0.0401,
+            "jadwal_ulang": 0.1598,
+            "lainnya": 0.3237,
+            "tanya_jadwal": 0.0454
+          }
+        },
+        {
+          "text": "Hari ini di Denpasar hujan deras atau cerah ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.5274,
+          "domain_similarity": 0.3535,
+          "in_vocab_ratio": 0.375,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0675,
+            "izin_batal": 0.18,
+            "jadwal_ulang": 0.0913,
+            "lainnya": 0.1338,
+            "tanya_jadwal": 0.5274
+          }
+        },
+        {
+          "text": "Mas tolong cek transfer rekening BCA saya tadi malam kok belum masuk ke saldo",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.5697,
+          "domain_similarity": 0.2595,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1854,
+            "izin_batal": 0.0393,
+            "jadwal_ulang": 0.1154,
+            "lainnya": 0.0901,
+            "tanya_jadwal": 0.5697
+          }
+        },
+        {
+          "text": "Ada promo paket pulsa dan kuota internet Telkomsel yang murah bulan ini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.4178,
+          "domain_similarity": 0.3074,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4178,
+            "izin_batal": 0.1367,
+            "jadwal_ulang": 0.1802,
+            "lainnya": 0.157,
+            "tanya_jadwal": 0.1083
+          }
+        },
+        {
+          "text": "Paket belanja online Shopee saya kok masih tertahan di gudang kurir ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.8779,
+          "domain_similarity": 0.2723,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.8779,
+            "izin_batal": 0.015,
+            "jadwal_ulang": 0.0242,
+            "lainnya": 0.0406,
+            "tanya_jadwal": 0.0423
+          }
+        },
+        {
+          "text": "Permisi, alamat rumah sakit umum terdekat dari jalan Sudirman di mana ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.3654,
+          "domain_similarity": 0.1949,
+          "in_vocab_ratio": 0.6,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_domain_similarity"
+          ],
+          "probabilities": {
+            "daftar": 0.0788,
+            "izin_batal": 0.0836,
+            "jadwal_ulang": 0.3654,
+            "lainnya": 0.2961,
+            "tanya_jadwal": 0.176
+          }
+        },
+        {
+          "text": "Kode OTP verifikasi akun saya belum masuk ke SMS dari tadi",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.4746,
+          "domain_similarity": 0.2109,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1163,
+            "izin_batal": 0.0387,
+            "jadwal_ulang": 0.2936,
+            "lainnya": 0.0768,
+            "tanya_jadwal": 0.4746
+          }
+        },
+        {
+          "text": "Driver ojek online-nya sudah sampai depan gang atau masih di jalan?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.6466,
+          "domain_similarity": 0.4216,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1338,
+            "izin_batal": 0.0795,
+            "jadwal_ulang": 0.6466,
+            "lainnya": 0.0573,
+            "tanya_jadwal": 0.0828
+          }
+        },
+        {
+          "text": "Token listrik PLN 100 ribu saya gagal diinput ke meteran, muncul tulisan periksa",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.4373,
+          "domain_similarity": 0.2396,
+          "in_vocab_ratio": 0.1538,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.4373,
+            "izin_batal": 0.0584,
+            "jadwal_ulang": 0.3888,
+            "lainnya": 0.0657,
+            "tanya_jadwal": 0.0498
+          }
+        },
+        {
+          "text": "Wifi IndiHome di rumah lagi mati total, lampu LOS kedip merah terus",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.749,
+          "domain_similarity": 0.3747,
+          "in_vocab_ratio": 0.25,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0316,
+            "izin_batal": 0.1471,
+            "jadwal_ulang": 0.0351,
+            "lainnya": 0.749,
+            "tanya_jadwal": 0.0372
+          }
+        },
+        {
+          "text": "Apakah masih ada lowongan kerja bagian kasir atau admin toko di sini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.7632,
+          "domain_similarity": 0.3195,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0303,
+            "izin_batal": 0.0429,
+            "jadwal_ulang": 0.0394,
+            "lainnya": 0.7632,
+            "tanya_jadwal": 0.1242
+          }
+        },
+        {
+          "text": "Tiket bioskop film malam ini jam 19.30 masih ada kursi kosong?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.733,
+          "domain_similarity": 0.3495,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0561,
+            "izin_batal": 0.0679,
+            "jadwal_ulang": 0.0791,
+            "lainnya": 0.0639,
+            "tanya_jadwal": 0.733
+          }
+        },
+        {
+          "text": "Kamar hotel untuk akhir minggu depan di Ubud tarif per malamnya berapa?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.7502,
+          "domain_similarity": 0.2932,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1116,
+            "izin_batal": 0.0308,
+            "jadwal_ulang": 0.0695,
+            "lainnya": 0.0379,
+            "tanya_jadwal": 0.7502
+          }
+        },
+        {
+          "text": "Bisa servis AC rumah yang tidak dingin dan bocor hari Minggu?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.2973,
+          "domain_similarity": 0.2204,
+          "in_vocab_ratio": 0.5455,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence"
+          ],
+          "probabilities": {
+            "daftar": 0.0515,
+            "izin_batal": 0.1981,
+            "jadwal_ulang": 0.2941,
+            "lainnya": 0.2973,
+            "tanya_jadwal": 0.159
+          }
+        },
+        {
+          "text": "Obat batuk untuk anak umur 5 tahun yang aman diminum sebelum tidur apa ya?",
+          "intent": "daftar",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.9692,
+          "domain_similarity": 0.5339,
+          "in_vocab_ratio": 0.5,
+          "is_out_of_domain": false,
+          "needs_manual_review": false,
+          "ood_reasons": [],
+          "probabilities": {
+            "daftar": 0.9692,
+            "izin_batal": 0.003,
+            "jadwal_ulang": 0.0108,
+            "lainnya": 0.0128,
+            "tanya_jadwal": 0.0042
+          }
+        },
+        {
+          "text": "Baju batik ukuran L yang kemarin saya lihat di etalase masih ready stok?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.8712,
+          "domain_similarity": 0.3837,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0439,
+            "izin_batal": 0.0122,
+            "jadwal_ulang": 0.8712,
+            "lainnya": 0.0433,
+            "tanya_jadwal": 0.0294
+          }
+        },
+        {
+          "text": "Pajak motor tahunan bisa dibayar lewat aplikasi Samsat online nggak?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.303,
+          "domain_similarity": 0.2369,
+          "in_vocab_ratio": 0.2,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2807,
+            "izin_batal": 0.303,
+            "jadwal_ulang": 0.0832,
+            "lainnya": 0.1322,
+            "tanya_jadwal": 0.2008
+          }
+        },
+        {
+          "text": "Saya mau ajukan pengembalian dana pesanan kopi yang tumpah saat pengiriman",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.6059,
+          "domain_similarity": 0.3089,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.6059,
+            "izin_batal": 0.0195,
+            "jadwal_ulang": 0.318,
+            "lainnya": 0.0327,
+            "tanya_jadwal": 0.0238
+          }
+        }
+      ]
+    },
+    "multinomial_nb_fu": {
+      "model_name": "multinomial_nb_fu",
+      "before_threshold": {
+        "accuracy": 0.6104,
+        "macro_f1": 0.5396,
+        "weighted_f1": 0.5504
+      },
+      "after_threshold": {
+        "confidence_threshold": 0.4,
+        "similarity_threshold": 0.2,
+        "min_in_vocab_ratio": 0.45,
+        "in_domain_coverage": 1.0,
+        "in_domain_gated_accuracy": 0.6104,
+        "in_domain_accepted_accuracy": 0.6104,
+        "ood_rejection_rate": 0.9444,
+        "combined_score": 0.8247
+      },
+      "signal_distributions": {
+        "confidence": {
+          "in_domain_test": {
+            "min": 0.4094,
+            "p10": 0.4512,
+            "median": 0.9144,
+            "mean": 0.8401,
+            "p90": 0.9616,
+            "max": 0.9941
+          },
+          "ood_samples": {
+            "min": 0.3469,
+            "p10": 0.4065,
+            "median": 0.6186,
+            "mean": 0.6524,
+            "p90": 0.9362,
+            "max": 0.9759
+          }
+        },
+        "domain_similarity": {
+          "in_domain_test": {
+            "min": 0.2095,
+            "p10": 0.2433,
+            "median": 0.3141,
+            "mean": 0.3294,
+            "p90": 0.4476,
+            "max": 0.5888
+          },
+          "ood_samples": {
+            "min": 0.1949,
+            "p10": 0.2176,
+            "median": 0.3003,
+            "mean": 0.3092,
+            "p90": 0.3951,
+            "max": 0.5339
+          }
+        },
+        "in_vocab_ratio": {
+          "in_domain_test": {
+            "min": 0.5,
+            "p10": 0.6,
+            "median": 0.8,
+            "mean": 0.7785,
+            "p90": 0.9333,
+            "max": 1.0
+          },
+          "ood_samples": {
+            "min": 0.1538,
+            "p10": 0.235,
+            "median": 0.3875,
+            "mean": 0.3737,
+            "p90": 0.5136,
+            "max": 0.6
+          }
+        }
+      },
+      "selection_score": 0.7276,
+      "per_class_metrics": {
+        "daftar": {
+          "precision": 0.7273,
+          "recall": 1.0,
+          "f1_score": 0.8421,
+          "support": 16
+        },
+        "izin_batal": {
+          "precision": 0.6522,
+          "recall": 1.0,
+          "f1_score": 0.7895,
+          "support": 15
+        },
+        "jadwal_ulang": {
+          "precision": 0.3333,
+          "recall": 0.5,
+          "f1_score": 0.4,
+          "support": 16
+        },
+        "lainnya": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 14
+        },
+        "tanya_jadwal": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1_score": 0.6667,
+          "support": 16
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "daftar",
+          "izin_batal",
+          "jadwal_ulang",
+          "lainnya",
+          "tanya_jadwal"
+        ],
+        "matrix": [
+          [
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            8,
+            8,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            8,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            8,
+            0,
+            8
+          ]
+        ]
+      },
+      "ood_examples": [
+        {
+          "text": "Halo mas, saya mau pesan nasi goreng spesial 2 porsi diantar ke rumah ya",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.576,
+          "domain_similarity": 0.2849,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.576,
+            "izin_batal": 0.019,
+            "jadwal_ulang": 0.2797,
+            "lainnya": 0.0952,
+            "tanya_jadwal": 0.0301
+          }
+        },
+        {
+          "text": "Hari ini di Denpasar hujan deras atau cerah ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.7878,
+          "domain_similarity": 0.3535,
+          "in_vocab_ratio": 0.375,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0106,
+            "izin_batal": 0.1523,
+            "jadwal_ulang": 0.0268,
+            "lainnya": 0.0226,
+            "tanya_jadwal": 0.7878
+          }
+        },
+        {
+          "text": "Mas tolong cek transfer rekening BCA saya tadi malam kok belum masuk ke saldo",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.4995,
+          "domain_similarity": 0.2595,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2234,
+            "izin_batal": 0.0318,
+            "jadwal_ulang": 0.2159,
+            "lainnya": 0.0295,
+            "tanya_jadwal": 0.4995
+          }
+        },
+        {
+          "text": "Ada promo paket pulsa dan kuota internet Telkomsel yang murah bulan ini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.3469,
+          "domain_similarity": 0.3074,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence",
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2093,
+            "izin_batal": 0.3469,
+            "jadwal_ulang": 0.0832,
+            "lainnya": 0.1541,
+            "tanya_jadwal": 0.2065
+          }
+        },
+        {
+          "text": "Paket belanja online Shopee saya kok masih tertahan di gudang kurir ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.8764,
+          "domain_similarity": 0.2723,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.8764,
+            "izin_batal": 0.0072,
+            "jadwal_ulang": 0.0401,
+            "lainnya": 0.0185,
+            "tanya_jadwal": 0.0578
+          }
+        },
+        {
+          "text": "Permisi, alamat rumah sakit umum terdekat dari jalan Sudirman di mana ya?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4212,
+          "domain_similarity": 0.1949,
+          "in_vocab_ratio": 0.6,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_domain_similarity"
+          ],
+          "probabilities": {
+            "daftar": 0.0544,
+            "izin_batal": 0.0837,
+            "jadwal_ulang": 0.4212,
+            "lainnya": 0.217,
+            "tanya_jadwal": 0.2236
+          }
+        },
+        {
+          "text": "Kode OTP verifikasi akun saya belum masuk ke SMS dari tadi",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.4409,
+          "domain_similarity": 0.2109,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.1086,
+            "izin_batal": 0.0264,
+            "jadwal_ulang": 0.4409,
+            "lainnya": 0.0265,
+            "tanya_jadwal": 0.3975
+          }
+        },
+        {
+          "text": "Driver ojek online-nya sudah sampai depan gang atau masih di jalan?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.7648,
+          "domain_similarity": 0.4216,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0848,
+            "izin_batal": 0.0356,
+            "jadwal_ulang": 0.7648,
+            "lainnya": 0.0118,
+            "tanya_jadwal": 0.103
+          }
+        },
+        {
+          "text": "Token listrik PLN 100 ribu saya gagal diinput ke meteran, muncul tulisan periksa",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.5899,
+          "domain_similarity": 0.2396,
+          "in_vocab_ratio": 0.1538,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.3461,
+            "izin_batal": 0.0323,
+            "jadwal_ulang": 0.5899,
+            "lainnya": 0.0135,
+            "tanya_jadwal": 0.0182
+          }
+        },
+        {
+          "text": "Wifi IndiHome di rumah lagi mati total, lampu LOS kedip merah terus",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.7179,
+          "domain_similarity": 0.3747,
+          "in_vocab_ratio": 0.25,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0241,
+            "izin_batal": 0.1656,
+            "jadwal_ulang": 0.0443,
+            "lainnya": 0.7179,
+            "tanya_jadwal": 0.0481
+          }
+        },
+        {
+          "text": "Apakah masih ada lowongan kerja bagian kasir atau admin toko di sini?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "lainnya",
+          "confidence": 0.5497,
+          "domain_similarity": 0.3195,
+          "in_vocab_ratio": 0.3636,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0204,
+            "izin_batal": 0.0393,
+            "jadwal_ulang": 0.0448,
+            "lainnya": 0.5497,
+            "tanya_jadwal": 0.3457
+          }
+        },
+        {
+          "text": "Tiket bioskop film malam ini jam 19.30 masih ada kursi kosong?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.9534,
+          "domain_similarity": 0.3495,
+          "in_vocab_ratio": 0.4,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0062,
+            "izin_batal": 0.0194,
+            "jadwal_ulang": 0.0168,
+            "lainnya": 0.0042,
+            "tanya_jadwal": 0.9534
+          }
+        },
+        {
+          "text": "Kamar hotel untuk akhir minggu depan di Ubud tarif per malamnya berapa?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "tanya_jadwal",
+          "confidence": 0.8397,
+          "domain_similarity": 0.2932,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0514,
+            "izin_batal": 0.0126,
+            "jadwal_ulang": 0.0938,
+            "lainnya": 0.0024,
+            "tanya_jadwal": 0.8397
+          }
+        },
+        {
+          "text": "Bisa servis AC rumah yang tidak dingin dan bocor hari Minggu?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.372,
+          "domain_similarity": 0.2204,
+          "in_vocab_ratio": 0.5455,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_confidence"
+          ],
+          "probabilities": {
+            "daftar": 0.0226,
+            "izin_batal": 0.372,
+            "jadwal_ulang": 0.3048,
+            "lainnya": 0.0401,
+            "tanya_jadwal": 0.2605
+          }
+        },
+        {
+          "text": "Obat batuk untuk anak umur 5 tahun yang aman diminum sebelum tidur apa ya?",
+          "intent": "daftar",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.9759,
+          "domain_similarity": 0.5339,
+          "in_vocab_ratio": 0.5,
+          "is_out_of_domain": false,
+          "needs_manual_review": false,
+          "ood_reasons": [],
+          "probabilities": {
+            "daftar": 0.9759,
+            "izin_batal": 0.0021,
+            "jadwal_ulang": 0.0114,
+            "lainnya": 0.0067,
+            "tanya_jadwal": 0.0039
+          }
+        },
+        {
+          "text": "Baju batik ukuran L yang kemarin saya lihat di etalase masih ready stok?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "jadwal_ulang",
+          "confidence": 0.9288,
+          "domain_similarity": 0.3837,
+          "in_vocab_ratio": 0.4167,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.0304,
+            "izin_batal": 0.0038,
+            "jadwal_ulang": 0.9288,
+            "lainnya": 0.0128,
+            "tanya_jadwal": 0.0241
+          }
+        },
+        {
+          "text": "Pajak motor tahunan bisa dibayar lewat aplikasi Samsat online nggak?",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "izin_batal",
+          "confidence": 0.4556,
+          "domain_similarity": 0.2369,
+          "in_vocab_ratio": 0.2,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.2104,
+            "izin_batal": 0.4556,
+            "jadwal_ulang": 0.0579,
+            "lainnya": 0.0361,
+            "tanya_jadwal": 0.24
+          }
+        },
+        {
+          "text": "Saya mau ajukan pengembalian dana pesanan kopi yang tumpah saat pengiriman",
+          "intent": "out_of_domain",
+          "predicted_label_raw": "daftar",
+          "confidence": 0.6473,
+          "domain_similarity": 0.3089,
+          "in_vocab_ratio": 0.2727,
+          "is_out_of_domain": true,
+          "needs_manual_review": true,
+          "ood_reasons": [
+            "low_in_vocab_ratio"
+          ],
+          "probabilities": {
+            "daftar": 0.6473,
+            "izin_batal": 0.0063,
+            "jadwal_ulang": 0.3289,
+            "lainnya": 0.006,
+            "tanya_jadwal": 0.0116
+          }
+        }
+      ]
+    }
+  }
+}
