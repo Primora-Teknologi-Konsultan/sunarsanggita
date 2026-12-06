@@ -15,6 +15,7 @@ import { AppError } from "../errors/app-error.js";
 import { prisma } from "../lib/prisma.js";
 
 const activeEnrollmentFilter = { not: ConfirmationStatus.DIBATALKAN } as const;
+const scheduledStatuses: ScheduleStatus[] = [ScheduleStatus.DIBUKA, ScheduleStatus.DITUTUP];
 const scheduleInclude = {
   teacher: { include: { user: { select: { id: true, name: true } } } },
   instrument: true,
@@ -37,6 +38,30 @@ type ScheduleInput = {
 };
 
 type DatabaseClient = typeof prisma | Prisma.TransactionClient;
+
+async function assertStudentsAvailable(
+  tx: Prisma.TransactionClient,
+  studentIds: string[],
+  time: Pick<ScheduleInput, "startsAt" | "endsAt">,
+  excludedScheduleId?: string,
+) {
+  if (studentIds.length === 0) return;
+
+  const conflict = await tx.enrollment.findFirst({
+    where: {
+      studentId: { in: studentIds },
+      confirmationStatus: activeEnrollmentFilter,
+      schedule: {
+        ...(excludedScheduleId ? { id: { not: excludedScheduleId } } : {}),
+        status: { in: scheduledStatuses },
+        startsAt: { lt: new Date(time.endsAt) },
+        endsAt: { gt: new Date(time.startsAt) },
+      },
+    },
+    select: { id: true },
+  });
+  if (conflict) throw new AppError(409, "Siswa sudah memiliki jadwal pada waktu tersebut");
+}
 
 const SERIALIZABLE_RETRIES = 3;
 
@@ -415,6 +440,7 @@ export const scheduleService = {
       const lockedRegistrations = await tx.enrollment.findMany({
         where: { scheduleId: originalId, confirmationStatus: activeEnrollmentFilter },
       });
+      await assertStudentsAvailable(tx, lockedRegistrations.map(({ studentId }) => studentId), replacementInput, originalId);
       await assertCapacityAfterScheduleChange(replacementInput, originalId, lockedRegistrations.length, tx);
       const replacement = await tx.scheduleSlot.create({
         data: {
@@ -495,6 +521,15 @@ export const scheduleService = {
       const actualChanges = Object.fromEntries(changedFields) as Partial<ScheduleInput> & { status?: ScheduleStatus };
       const merged: ScheduleInput = { ...current, ...actualChanges };
       await assertScheduleIsValid(merged, id, tx);
+      const isScheduled = scheduledStatuses.includes(actualChanges.status ?? current.status);
+      const isRescheduled = actualChanges.startsAt !== undefined || actualChanges.endsAt !== undefined;
+      if (isScheduled && (isRescheduled || !scheduledStatuses.includes(current.status))) {
+        const registrations = await tx.enrollment.findMany({
+          where: { scheduleId: id, confirmationStatus: activeEnrollmentFilter },
+          select: { studentId: true },
+        });
+        await assertStudentsAvailable(tx, registrations.map(({ studentId }) => studentId), merged, id);
+      }
       const enrolled = await tx.enrollment.count({ where: { scheduleId: id, confirmationStatus: activeEnrollmentFilter } });
       if (merged.capacity < enrolled) {
         throw new AppError(409, `Kapasitas tidak boleh lebih kecil dari jumlah murid terdaftar (${enrolled})`);
@@ -620,17 +655,7 @@ export const scheduleService = {
       await assertScheduleIsValid(scheduleInput, undefined, tx);
       const startsAt = new Date(input.startsAt);
       const endsAt = new Date(input.endsAt);
-      const studentConflict = await tx.enrollment.findFirst({
-        where: {
-          studentId: input.studentId,
-          confirmationStatus: activeEnrollmentFilter,
-          schedule: {
-            status: { in: [ScheduleStatus.DIBUKA, ScheduleStatus.DITUTUP] },
-            startsAt: { lt: endsAt }, endsAt: { gt: startsAt },
-          },
-        },
-      });
-      if (studentConflict) throw new AppError(409, "Siswa sudah memiliki jadwal pada waktu tersebut");
+      await assertStudentsAvailable(tx, [input.studentId], { startsAt, endsAt });
 
       if (input.locationType === LocationType.STUDIO && input.studioId) {
         const studio = await tx.studio.findUnique({ where: { id: input.studioId } });
@@ -690,19 +715,7 @@ export const scheduleService = {
         if (existingEnrollment && existingEnrollment.confirmationStatus !== ConfirmationStatus.DIBATALKAN) {
           throw new AppError(409, "Siswa sudah terdaftar pada jadwal ini");
         }
-        const studentConflict = await tx.enrollment.findFirst({
-          where: {
-            studentId,
-            confirmationStatus: activeEnrollmentFilter,
-            schedule: {
-              id: { not: scheduleId },
-              status: { in: [ScheduleStatus.DIBUKA, ScheduleStatus.DITUTUP] },
-              startsAt: { lt: schedule.endsAt },
-              endsAt: { gt: schedule.startsAt },
-            },
-          },
-        });
-        if (studentConflict) throw new AppError(409, "Siswa sudah memiliki jadwal pada waktu tersebut");
+        await assertStudentsAvailable(tx, [studentId], schedule, scheduleId);
         const enrolled = await tx.enrollment.count({ where: { scheduleId, confirmationStatus: activeEnrollmentFilter } });
         if (enrolled >= schedule.capacity) throw new AppError(409, "Kuota kelas sudah penuh");
         if (schedule.locationType === LocationType.STUDIO && schedule.studioId) {
