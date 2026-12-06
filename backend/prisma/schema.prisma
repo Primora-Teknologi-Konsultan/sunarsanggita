@@ -20,6 +20,7 @@ model User {
   schedules    ScheduleSlot[] @relation("ScheduleCreator")
   recurringSchedules RecurringSchedule[]
   scheduleAuditLogs ScheduleAuditLog[] @relation("ScheduleAuditActor")
+  studentStatusChanges StudentStatusHistory[]
 
   @@map("pengguna")
 }
@@ -129,8 +130,24 @@ model Student {
   enrollments Enrollment[]
   instruments StudentInstrument[]
   recurringSchedules RecurringSchedule[]
+  statusHistory StudentStatusHistory[]
 
   @@map("siswa")
+}
+
+model StudentStatusHistory {
+  id             String        @id @default(uuid()) @db.Uuid
+  studentId      String        @map("id_siswa") @db.Uuid
+  actorUserId    String        @map("id_pelaku") @db.Uuid
+  previousStatus StudentStatus @map("status_lama")
+  newStatus      StudentStatus @map("status_baru")
+  reason         String?       @map("alasan") @db.Text
+  createdAt      DateTime      @default(now()) @map("dibuat_pada") @db.Timestamptz
+  student        Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  actor          User          @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, createdAt])
+  @@map("riwayat_status_siswa")
 }
 
 model StudentInstrument {

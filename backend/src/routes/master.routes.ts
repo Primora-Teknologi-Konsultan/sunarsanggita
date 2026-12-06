@@ -57,4 +57,5 @@ export const branchRouter = crudRouter(branchController, createBranchSchema, upd
 export const studioRouter = crudRouter(studioController, createStudioSchema, updateStudioSchema);
 export const guardianRouter = crudRouter(guardianController, createGuardianSchema, updateGuardianSchema, true);
 export const studentRouter = crudRouter(studentController, createStudentSchema, updateStudentSchema, true);
+studentRouter.get("/:id/status-history", allowRoles(UserRole.ADMIN), validate(idSchema), asyncHandler(studentController.listStatusHistory));
 export const teacherRouter = crudRouter(teacherController, createTeacherSchema, updateTeacherSchema, true);

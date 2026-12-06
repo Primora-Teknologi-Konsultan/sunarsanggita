@@ -57,6 +57,12 @@ Resource: `/teachers`, `/instruments`, `/studios`, `/guardians`, `/students`.
 
 Masing-masing mendukung `GET /`, `GET /:id`, `POST /`, `PATCH /:id`, dan `DELETE /:id`. Operasi tulis hanya untuk admin.
 
+Admin dapat mengubah status siswa lewat `PATCH /students/:id`, misalnya dengan payload
+`{"status":"CUTI","statusReason":"Cuti sementara"}`. `statusReason` opsional dan hanya boleh dikirim bersama `status`.
+Riwayat perubahan status dapat dibaca lewat `GET /students/:id/status-history`. Setiap entri berisi
+`previousStatus`, `newStatus`, `reason`, `createdAt`, dan `actor` (ID dan nama admin).
+Status yang sama tidak menambah entri. Siswa yang sudah memiliki riwayat dapat dinonaktifkan dengan status `NONAKTIF`.
+
 Contoh membuat studio:
 
 ```json

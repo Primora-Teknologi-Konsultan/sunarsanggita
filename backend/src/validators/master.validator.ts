@@ -1,4 +1,5 @@
 import Joi from "joi";
+import { StudentStatus } from "@prisma/client";
 
 const uuid = Joi.string().guid({ version: "uuidv4" });
 const whatsapp = Joi.string().pattern(/^62\d{8,13}$/).messages({
@@ -73,8 +74,9 @@ export const updateStudentSchema = wrapper(Joi.object({
   notes: Joi.string().trim().max(2000).allow(null, ""),
   whatsapp: whatsapp.allow(null, ""),
   instrumentIds: Joi.array().items(uuid.required()).min(1).unique(),
-  status: Joi.string().valid("CALON", "TRIAL_TERJADWAL", "TRIAL_SELESAI", "MENUNGGU_KEPUTUSAN", "AKTIF", "CUTI", "BERHENTI", "TIDAK_LANJUT", "NONAKTIF"),
-}).min(1), true);
+  status: Joi.string().valid(...Object.values(StudentStatus)),
+  statusReason: Joi.string().trim().min(1).max(2000),
+}).with("statusReason", "status").min(1), true);
 
 export const createTeacherSchema = wrapper(Joi.object({
   name: Joi.string().trim().min(2).max(100).required(),
