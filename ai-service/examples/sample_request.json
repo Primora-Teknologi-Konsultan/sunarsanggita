@@ -1,0 +1,23 @@
+{
+  "tanggal": "2026-12-06",
+  "sesi": [
+    {
+      "id": "S-02",
+      "jam": "15:00",
+      "alat": "Piano",
+      "ruang": "Neon",
+      "jumlah_murid": 4,
+      "tidak_hadir": 1,
+      "menunggu_acc": 0
+    },
+    {
+      "id": "S-01",
+      "jam": "09:00",
+      "alat": "Gitar",
+      "ruang": "Senja",
+      "jumlah_murid": 3,
+      "tidak_hadir": 0,
+      "menunggu_acc": 2
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Use this workspace to collaborate
+workspace:
+  id: e516633b-53b9-42ad-839f-0046c93ac1c4
+
+localResources:
+  collections:
+    - ../backend/postman/Sunar_Sanggita_API.postman_collection.json
+  environments:
+    - ../backend/postman/Local.postman_environment.json
