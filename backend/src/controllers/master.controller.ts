@@ -184,11 +184,24 @@ export const studentController = {
       if (count !== instrumentIds.length) throw new AppError(400, "Satu atau lebih instrumen siswa tidak valid atau tidak aktif");
     }
     const result = await prisma.$transaction(async (tx) => {
-      // Lock the student row so concurrent updates log the actual previous status.
-      const [current] = await tx.$queryRaw<Array<{ status: StudentStatus }>>`
-        SELECT "status" FROM "siswa" WHERE "id" = ${id}::uuid FOR UPDATE
+      // Keep status history and contact validation consistent across concurrent edits.
+      const [current] = await tx.$queryRaw<Array<{
+        status: StudentStatus;
+        guardianId: string | null;
+        whatsapp: string | null;
+      }>>`
+        SELECT "status", "id_wali" AS "guardianId", "no_whatsapp" AS "whatsapp"
+        FROM "siswa" WHERE "id" = ${id}::uuid FOR UPDATE
       `;
       if (!current) throw new AppError(404, "Siswa tidak ditemukan");
+
+      if (data.guardianId !== undefined || data.whatsapp !== undefined) {
+        const guardianId = data.guardianId === undefined ? current.guardianId : data.guardianId;
+        const whatsapp = data.whatsapp === undefined ? current.whatsapp : data.whatsapp;
+        if (!guardianId && !whatsapp) {
+          throw new AppError(400, "Siswa tanpa wali wajib memiliki nomor WhatsApp sendiri");
+        }
+      }
 
       if (instrumentIds) {
         await tx.studentInstrument.deleteMany({ where: { studentId: id } });

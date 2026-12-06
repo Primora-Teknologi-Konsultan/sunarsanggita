@@ -63,6 +63,10 @@ Riwayat perubahan status dapat dibaca lewat `GET /students/:id/status-history`. 
 `previousStatus`, `newStatus`, `reason`, `createdAt`, dan `actor` (ID dan nama admin).
 Status yang sama tidak menambah entri. Siswa yang sudah memiliki riwayat dapat dinonaktifkan dengan status `NONAKTIF`.
 
+Siswa boleh dibuat tanpa wali dengan meneruskan nomor `whatsapp` miliknya dan mengosongkan `guardianId`.
+Untuk melepas wali saat mengedit, kirim `guardianId: null` dan isi `whatsapp` jika siswa belum punya nomor sendiri.
+Notifikasi untuk siswa tanpa wali memakai nomor siswa dan kategori penerima `SISWA`.
+
 Contoh membuat studio:
 
 ```json

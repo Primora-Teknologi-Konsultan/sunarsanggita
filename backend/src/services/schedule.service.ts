@@ -584,16 +584,20 @@ export const scheduleService = {
         : `Jadwal sesi les berubah menjadi ${when}.`;
       await prisma.notification.createMany({
         data: [
-          ...registrations.map((registration) => ({
-            scheduleId: id,
-            enrollmentId: registration.id,
-            type,
-            recipient: registration.student.guardian ? RecipientType.WALI : RecipientType.SISWA,
-            targetPhone: registration.student.guardian?.whatsapp ?? registration.student.whatsapp!,
-            channel: NotificationChannel.IN_APP,
-            message: `${message} Siswa: ${registration.student.name}.`,
-            scheduledAt: new Date(),
-          })),
+          ...registrations.flatMap(({ id: enrollmentId, student }) => {
+            const targetPhone = student.guardian?.whatsapp ?? student.whatsapp;
+            if (!targetPhone) return [];
+            return [{
+              scheduleId: id,
+              enrollmentId,
+              type,
+              recipient: student.guardian ? RecipientType.WALI : RecipientType.SISWA,
+              targetPhone,
+              channel: NotificationChannel.IN_APP,
+              message: `${message} Siswa: ${student.name}.`,
+              scheduledAt: new Date(),
+            }];
+          }),
           ...(teacher ? [{
             scheduleId: id,
             type,
