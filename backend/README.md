@@ -156,3 +156,7 @@ Contoh pendaftaran:
 | `NOTIFICATION_CHANNEL` | `IN_APP` | `IN_APP` atau `WHATSAPP` untuk kolom kanal notifikasi baru |
 
 Isi daftar dengan pemisah koma di `.env` lokal atau `.env.production` untuk Compose production. Perubahan berlaku saat API dijalankan ulang. Worker pengiriman WhatsApp tetap diaktifkan melalui konfigurasi WAHA.
+
+### Data untuk klasifikasi pesan wali
+
+Sumber ringkasan jadwal mendukung `GEMINI`. Tabel `pesan_wali` menyediakan penyimpanan untuk teks pesan masuk, waktu terima, wali yang terkait, serta label, model, dan waktu klasifikasi. Kombinasi sesi WAHA dan ID pesan eksternal unik agar pesan yang sama dapat dikenali saat dikirim ulang. Integrasi yang membaca pesan masuk dan menjalankan klasifikasi masih perlu disambungkan dengan layanan AI tim.

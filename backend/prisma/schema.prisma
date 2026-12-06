@@ -110,6 +110,7 @@ model Guardian {
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   students  Student[]
+  messages  GuardianMessage[]
 
   @@map("wali")
 }
@@ -296,6 +297,23 @@ model ScheduleSummary {
 
   @@unique([teacherId, date])
   @@map("ringkasan_jadwal_ai")
+}
+
+model GuardianMessage {
+  id                String    @id @default(uuid()) @db.Uuid
+  guardianId        String?   @map("id_wali") @db.Uuid
+  wahaSession       String    @map("sesi_waha") @db.VarChar(100)
+  externalMessageId String    @map("id_pesan_eksternal") @db.Text
+  body              String    @map("isi_pesan") @db.Text
+  receivedAt        DateTime  @map("waktu_diterima") @db.Timestamptz
+  classification    String?   @map("klasifikasi") @db.Text
+  classifiedAt      DateTime? @map("waktu_klasifikasi") @db.Timestamptz
+  model             String?   @map("model_ai") @db.Text
+  guardian          Guardian? @relation(fields: [guardianId], references: [id], onDelete: SetNull)
+
+  @@unique([wahaSession, externalMessageId], map: "pesan_wali_sesi_id_eksternal_key")
+  @@index([guardianId, receivedAt], map: "pesan_wali_wali_waktu_idx")
+  @@map("pesan_wali")
 }
 
 enum UserRole {
