@@ -1,3 +1,4 @@
+import SelectControl from '@/components/ui/select-control'
 import ResponsiveTable from '@/components/admin/ResponsiveTable'
 import { useSearchParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
@@ -28,8 +29,8 @@ export default function Reminders() {
     <p className="confirmation-simulation">Mode simulasi frontend — belum terhubung dengan layanan WhatsApp. Waktu pengingat dalam WITA.</p>
     {reminderIssues.length > 0 && <p className="confirmation-simulation" role="status">{reminderIssues.length} jadwal melewati batas pengingat H-1. Pengingat susulan belum dibuat; aturannya perlu ditentukan saat integrasi backend.</p>}
     <div className="confirmation-toolbar reminder-toolbar">
-      <div className="confirmation-filter reminder-period"><Calendar size={18} aria-hidden="true" /><label className="sr-only" htmlFor="reminder-period">Filter periode waktu pengingat WITA</label><select id="reminder-period" value={period} onChange={change(setPeriod)}>{periods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><ChevronDown size={18} aria-hidden="true" /></div>
-      <div className="confirmation-filter"><label className="sr-only" htmlFor="reminder-status">Filter status pengingat</label><select id="reminder-status" value={status} onChange={change(setStatus)}><option value="">Semua Status</option>{reminderStatuses.map((label) => <option key={label}>{label}</option>)}</select><ChevronDown size={18} aria-hidden="true" /></div>
+      <div className="confirmation-filter reminder-period"><Calendar size={18} aria-hidden="true" /><label className="sr-only" htmlFor="reminder-period">Filter periode waktu pengingat WITA</label><SelectControl id="reminder-period" value={period} onChange={change(setPeriod)}>{periods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl><ChevronDown size={18} aria-hidden="true" /></div>
+      <div className="confirmation-filter"><label className="sr-only" htmlFor="reminder-status">Filter status pengingat</label><SelectControl id="reminder-status" value={status} onChange={change(setStatus)}><option value="">Semua Status</option>{reminderStatuses.map((label) => <option key={label}>{label}</option>)}</SelectControl><ChevronDown size={18} aria-hidden="true" /></div>
       <div className="confirmation-search"><label className="sr-only" htmlFor="reminder-search">Cari nama siswa</label><Search size={18} aria-hidden="true" /><Input id="reminder-search" type="search" placeholder="Cari nama siswa..." value={search} onChange={change(setSearch)} /></div>
     </div>
     <section className="confirmation-table-card" aria-labelledby="reminder-title"><h2 id="reminder-title">Daftar Pengingat</h2>

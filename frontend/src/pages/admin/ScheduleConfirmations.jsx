@@ -1,3 +1,4 @@
+import SelectControl from '@/components/ui/select-control'
 import { useSearchParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { ChevronDown, CircleAlert, CircleCheck, Clock, Search } from 'lucide-react'
@@ -35,7 +36,7 @@ export default function ScheduleConfirmations() {
         <Input type="search" id="confirmation-search" placeholder="Cari nama siswa..." value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} />
       </div>
       <div className="confirmation-filter"><label className="sr-only" htmlFor="confirmation-status">Filter status pengiriman</label>
-        <select id="confirmation-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}><option value="">Semua Status</option>{confirmationStatuses.map((label) => <option key={label}>{label}</option>)}</select><ChevronDown size={18} aria-hidden="true" />
+        <SelectControl id="confirmation-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}><option value="">Semua Status</option>{confirmationStatuses.map((label) => <option key={label}>{label}</option>)}</SelectControl><ChevronDown size={18} aria-hidden="true" />
       </div>
     </div>
     <ConfirmationTable pagination={pagination} hasHistory={confirmations.length > 0} onPageChange={setPage} />

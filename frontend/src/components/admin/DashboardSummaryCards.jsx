@@ -1,3 +1,4 @@
+import SelectControl from '@/components/ui/select-control'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bell, CalendarDays, ChartNoAxesColumnIncreasing, ChevronRight, CircleAlert, Send, TriangleAlert } from 'lucide-react'
@@ -42,7 +43,7 @@ export function ReminderCard({ items }) {
 export function StudioCapacityCard({ studios, slot, slots, today, onSlotChange }) {
   return (
     <DashboardCard id="studio-title" title="Kapasitas Studio" icon={ChartNoAxesColumnIncreasing} to={`/admin/jadwal-les?date=${today}`} action="Lihat Detail" className="capacity-card">
-      <div className="capacity-slot">{formatDate(today, { day: "numeric", month: "short", year: "numeric" })} WITA | <label htmlFor="dashboard-slot">Slot </label><select id="dashboard-slot" value={slot} onChange={(event) => onSlotChange(event.target.value)} disabled={!slots.length}>{slots.length ? slots.map((value) => <option key={value}>{value}</option>) : <option value="">Belum ada slot jadwal</option>}</select></div>
+      <div className="capacity-slot">{formatDate(today, { day: "numeric", month: "short", year: "numeric" })} WITA | <label htmlFor="dashboard-slot">Slot </label><SelectControl id="dashboard-slot" value={slot} onChange={(event) => onSlotChange(event.target.value)} disabled={!slots.length}>{slots.length ? slots.map((value) => <option key={value}>{value}</option>) : <option value="">Belum ada slot jadwal</option>}</SelectControl></div>
       <ul className="capacity-list">{studios.map((studio) => {
         const full = studio.used >= studio.capacity
         const near = !full && studio.used / studio.capacity >= .8
