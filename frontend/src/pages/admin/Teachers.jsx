@@ -5,83 +5,89 @@ import AdminHeader from '@/components/admin/AdminHeader'
 import StatCard from '@/components/admin/StatCard'
 import TeacherTable from '@/components/admin/teachers/TeacherTable'
 import AddTeacherDialog from '@/components/admin/teachers/AddTeacherDialog'
-import DetailTeacherDialog from '@/components/admin/teachers/DetailTeacherDialog'
-import EditTeacherDialog from '@/components/admin/teachers/EditTeacherDialog'
-import { editTeacher } from '@/utils/editTeacher'
-import { prepareTeacher } from '@/utils/addTeacher'
+import TeacherRecordDialog from '@/components/admin/teachers/TeacherRecordDialog'
+import TeacherCredentialsDialog from '@/components/admin/teachers/TeacherCredentialsDialog'
+import StudioRequestState from '@/components/admin/studios/StudioRequestState'
+import { SkeletonTable } from '@/components/common/DataLoadingBoundary'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAdminData } from '@/hooks/useAdminData'
+import { useApiResource } from '@/hooks/useApiResource'
+import { getInstruments } from '@/services/catalogs'
+import { getStudios } from '@/services/studios'
+import { createTeacher, getTeachers, updateTeacher, validateApiTeacher, teacherApiError } from '@/services/teachers'
 import { paginateItems } from '@/utils/pagination'
 import { filterTeachers } from '@/utils/teachers'
 import './teachers.css'
 
 export default function Teachers() {
-  const { today, teachers, setTeachers, data, studios } = useAdminData()
-  const [updateNotice, setUpdateNotice] = useState(null)
+  const { today } = useAdminData()
+  const list = useApiResource(getTeachers, teacherApiError)
+  const instruments = useApiResource(getInstruments)
+  const studios = useApiResource(getStudios)
+  const [credentials, setCredentials] = useState(null)
   const [addOpen, setAddOpen] = useState(false)
-  const [savedId, setSavedId] = useState(null)
-  const addButtonRef = useRef(null)
-  const detailTriggerRef = useRef(null)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [pendingAction, setPendingAction] = useState(null)
-  useEffect(() => { document.title = 'Data Pengajar | Sunar Sanggita Music' }, [])
+  const addButtonRef = useRef(null), detailTriggerRef = useRef(null), mounted = useRef(true)
   useEffect(() => {
-    if (savedId) toast.success('Pengajar berhasil ditambahkan!', { description: 'Data pengajar baru berhasil disimpan dan ID pengajar telah dibuat.', id: `teacher-saved-${savedId}` })
-  }, [savedId])
-  useEffect(() => {
-    if (updateNotice) toast.success('Data pengajar berhasil diperbarui!', { description: 'Perubahan informasi pengajar berhasil disimpan.' })
-  }, [updateNotice])
-  function updateTeacher(id, form) {
-    let result
+    mounted.current = true
+    document.title = 'Data Pengajar | Sunar Sanggita Music'
+    // State kredensial lokal ikut dilepas ketika route/logout meng-unmount halaman.
+    return () => { mounted.current = false }
+  }, [])
+  const catalogsReady = instruments.status === 'success' && studios.status === 'success'
+  const catalogs = { instruments: instruments.data || [], studios: studios.data || [] }
+  function applySaved(teacher) {
+    list.accept((previous) => [...(previous || []).filter((row) => row.id !== teacher.id), teacher].sort((a, b) => a.name.localeCompare(b.name, 'id-ID')))
+    setSearch(teacher.name); setPage(1); setAddOpen(false); setPendingAction(null)
+    void list.load({ keepData: true })
+  }
+  async function saveTeacher(form) {
+    if (!catalogsReady) return { error: 'Muat katalog Instrumen dan Studio sebelum menyimpan.' }
+    const errors = validateApiTeacher(form, catalogs)
+    if (Object.keys(errors).length) return { errors }
     try {
-      result = editTeacher(teachers, id, form, data.schedules, studios)
-      if (result.errors) {
-        if (result.reason === 'schedule-conflict') toast.warning('Perubahan tidak dapat disimpan', { description: 'Keahlian atau studio yang dihapus masih digunakan pada jadwal terkait.' })
-        return result
+      const result = await createTeacher(form)
+      if (mounted.current) {
+        if (result.teacher) applySaved(result.teacher)
+        else { setAddOpen(false); void list.load({ keepData: true }) }
+        setCredentials(result.credentials)
+        if (result.teacher && result.credentials.teacherCode && result.credentials.initialPin) toast.success('Pengajar berhasil ditambahkan!', { description: 'Data pengajar disimpan. Catat kredensial pada dialog yang tersedia.' })
+        else toast.warning('Akun Pengajar dibuat, respons belum lengkap', { description: 'Jangan ulangi pembuatan akun. Catat informasi yang tersedia dan hubungi tim backend.' })
       }
-      if (result.error) throw new Error(result.error)
-      setTeachers((previous) => previous.map((row) => row.id === id ? { ...row, ...result.teacher } : row))
-    } catch {
-      const error = 'Terjadi kesalahan. Silakan coba kembali.'
-      toast.error('Gagal memperbarui data pengajar', { description: error })
-      return { error }
+      return { teacher: result.teacher }
+    } catch (error) {
+      const result = teacherApiError(error, true)
+      if (mounted.current) toast.error('Gagal menambahkan pengajar', { description: result.error })
+      return result
     }
-    setSearch(result.teacher.name)
-    const visible = filterTeachers(result.teachers, result.teacher.name)
-    setPage(Math.floor(visible.findIndex((row) => row.id === id) / 10) + 1)
-    setPendingAction(null)
-    setUpdateNotice({ id })
-    return result
   }
-  function saveTeacher(form) {
-    let result
+  async function updateTeacherData(original, form) {
+    if (!catalogsReady) return { error: 'Muat katalog Instrumen dan Studio sebelum menyimpan.' }
+    const errors = validateApiTeacher(form, catalogs, original)
+    if (Object.keys(errors).length) return { errors }
     try {
-      result = prepareTeacher(form, teachers, undefined, studios)
-      if (result.errors) return result
-      setTeachers((previous) => [...previous, result.teacher])
-    } catch {
-      const error = 'Terjadi kesalahan. Silakan coba kembali.'
-      toast.error('Gagal menambahkan pengajar', { description: error })
-      return { error }
+      const result = await updateTeacher(original, form)
+      if (mounted.current) {
+        if (result.unchanged) { setPendingAction(null); toast.info('Tidak ada perubahan data Pengajar.') }
+        else { applySaved(result.teacher); toast.success('Data pengajar berhasil diperbarui!', { description: 'Perubahan informasi pengajar berhasil disimpan.' }) }
+      }
+      return result
+    } catch (error) {
+      const result = teacherApiError(error, true)
+      if (mounted.current) toast.error('Gagal memperbarui data pengajar', { description: result.error })
+      return result
     }
-    setSearch(result.teacher.name)
-    setPage(Math.ceil((filterTeachers(teachers, result.teacher.name).length + 1) / 10))
-    setAddOpen(false)
-    setSavedId(result.teacher.id)
-    return result
   }
+  const teachers = list.data || []
   const pagination = paginateItems(filterTeachers(teachers, search), page, 10)
-  const selected = teachers.find((teacher) => teacher.id === pendingAction?.teacherId)
-  function handleAction(type, teacherId = null, trigger = null) {
-    if (trigger) detailTriggerRef.current = trigger
-    setPendingAction({ type, teacherId })
-  }
+  function handleAction(type, teacherId, trigger) { detailTriggerRef.current = trigger; setPendingAction({ type, teacherId }) }
   return <div className="teachers-page">
     <AdminHeader today={today} title="Data Pengajar" breadcrumb="Data Pengajar" subtitle="Kelola informasi pengajar, instrumen yang diajarkan, dan kontak pengajar Sunar Sanggita." />
-    <div className="teacher-stat"><StatCard icon={Users} value={teachers.length} label="Total Pengajar" tone="indigo" /></div>
-    <section className="teacher-card" aria-labelledby="teacher-list-title">
+    <div className="teacher-stat"><StatCard icon={Users} value={list.data ? teachers.length : '—'} label="Total Pengajar" tone="indigo" /></div>
+    <section className="teacher-card" aria-labelledby="teacher-list-title" aria-busy={list.status === 'loading'}>
       <header className="teacher-list-header"><h2 id="teacher-list-title">Daftar Pengajar</h2>
         <div className="teacher-toolbar">
           <div className="teacher-search"><label className="sr-only" htmlFor="teacher-search">Cari nama pengajar</label><Search size={18} aria-hidden="true" />
@@ -90,13 +96,13 @@ export default function Teachers() {
           <Button ref={addButtonRef} className="teacher-add" aria-haspopup="dialog" onClick={() => { setPendingAction(null); setAddOpen(true) }}><Plus size={19} aria-hidden="true" />Tambah Pengajar</Button>
         </div>
       </header>
-      <TeacherTable pagination={pagination} onPageChange={setPage} onAction={handleAction} />
+      <StudioRequestState request={list} label="pengajar" onRetry={() => list.load({ keepData: Boolean(list.data) })} />
+      {!list.data && list.status === 'loading' && <SkeletonTable columns={8} rows={6} />}
+      {list.data && <TeacherTable pagination={pagination} onPageChange={setPage} onAction={handleAction} emptyMessage={!teachers.length ? 'Belum ada pengajar yang terdaftar.' : undefined} />}
     </section>
-    {addOpen && <AddTeacherDialog onOpenChange={setAddOpen} onSave={saveTeacher} returnFocusRef={addButtonRef} />}
-    {pendingAction?.type === 'detail' && selected && <DetailTeacherDialog teacher={selected} returnFocusRef={detailTriggerRef}
-      onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
-    {pendingAction?.type === 'edit' && selected && <EditTeacherDialog key={selected.id} teacher={selected} schedules={data.schedules}
-      onSave={updateTeacher} returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef}
-      onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
+    {addOpen && <AddTeacherDialog onOpenChange={setAddOpen} onSave={saveTeacher} returnFocusRef={addButtonRef} instruments={instruments} studios={studios} />}
+    {pendingAction && <TeacherRecordDialog key={pendingAction.teacherId} {...pendingAction} instruments={instruments} studios={studios}
+      onSave={updateTeacherData} returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
+    {credentials && <TeacherCredentialsDialog credentials={credentials} onOpenChange={(open) => { if (!open) setCredentials(null) }} returnFocusRef={addButtonRef} />}
   </div>
 }
