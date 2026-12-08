@@ -1,0 +1,74 @@
+// Pengujian kontrak dan error memakai adapter Axios tanpa request jaringan.
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+const server = await createServer({ cacheDir: 'node_modules/.vite-tests', server: { middlewareMode: true, watch: null }, appType: 'custom' })
+try {
+  const { api, setAccessToken, clearAccessToken } = await server.ssrLoadModule('/src/services/api.js')
+  const catalog = await server.ssrLoadModule('/src/services/catalogs.js')
+  const studios = await server.ssrLoadModule('/src/services/studios.js')
+  const branchId = '10000000-0000-4000-8000-000000000001'
+  const id = '20000000-0000-4000-8000-000000000001'
+  const row = { id, branchId, name: 'Studio Fixture', address: 'Alamat Studio Fixture', maxCapacity: 8, isActive: false }
+  const calls = []
+  const ok = (config, data) => ({ config, status: 200, statusText: 'OK', headers: {}, data: { success: true, data } })
+  setAccessToken('fixture-token')
+  api.defaults.adapter = async (config) => {
+    calls.push(config)
+    assert.equal(config.headers.get('Authorization'), 'Bearer fixture-token')
+    if (config.url === '/branches') return ok(config, [{ id: branchId, name: 'Cabang Fixture', isActive: true }])
+    if (config.url === '/instruments') return ok(config, [{ id, name: 'Piano', isActive: true }])
+    return ok(config, config.url === '/studios' && config.method === 'get' ? [row] : row)
+  }
+  assert.deepEqual(await catalog.getInstruments(), [{ id, name: 'Piano', isActive: true }])
+  const branches = await catalog.getBranches()
+  assert.equal(catalog.studioBranchPolicy(branches).branch.id, branchId)
+  assert.equal(catalog.studioBranchPolicy([]).branch, null)
+  assert.equal(catalog.studioBranchPolicy([{ ...branches[0], isActive: false }]).branch, null)
+  assert.equal(catalog.studioBranchPolicy([...branches, { ...branches[0], id }]).branch, null)
+  console.log('PASS authenticated instruments/branches and exactly-one-active-branch policy; no selection for zero/multiple')
+
+  const [view] = await studios.getStudios()
+  assert.equal(view.id, id)
+  assert.equal(view.location, row.address)
+  assert.equal(view.branchId, branchId)
+  assert.equal(view.isActive, false)
+  assert.equal((await studios.getStudio(id)).id, id)
+  const form = { name: ' Studio Baru ', location: ' Alamat Baru Fixture ', maxCapacity: '9' }
+  await studios.createStudio(form, branchId)
+  assert.deepEqual(JSON.parse(calls.at(-1).data), { name: 'Studio Baru', address: 'Alamat Baru Fixture', maxCapacity: 9, branchId })
+  assert.equal(calls.at(-1).method, 'post')
+  const result = await studios.updateStudio(view, form)
+  assert.equal(result.unchanged, false)
+  assert.deepEqual(JSON.parse(calls.at(-1).data), { name: 'Studio Baru', address: 'Alamat Baru Fixture', maxCapacity: 9 })
+  assert.equal(calls.at(-1).method, 'patch')
+  assert.equal(Object.hasOwn(JSON.parse(calls.at(-1).data), 'branchId'), false)
+  assert.equal(Object.hasOwn(JSON.parse(calls.at(-1).data), 'isActive'), false)
+  const count = calls.length
+  assert.equal((await studios.updateStudio(view, { name: view.name, location: view.location, maxCapacity: String(view.maxCapacity) })).unchanged, true)
+  assert.equal(calls.length, count)
+  console.log('PASS studio mapping, UUID, numeric capacity, payload trimming, branch/status preservation and no-op edit without PATCH')
+
+  for (const [field, value] of [['name',' '], ['name','x'], ['name','a'.repeat(101)], ['name',' Visit '], ['location','short'], ['location','x'.repeat(501)], ['maxCapacity',''], ['maxCapacity','0'], ['maxCapacity','-1'], ['maxCapacity','1.5'], ['maxCapacity','2147483648']]) {
+    assert.ok(studios.validateApiStudio({ ...form, [field]: value })[field], field + ' must be invalid')
+  }
+  assert.deepEqual(studios.validateApiStudio(form), {})
+  const capacityError = studios.studioApiError({ response: { status:409, data:{message:'Kapasitas tidak boleh lebih kecil dari slot yang sudah ada (6)'} } }, true)
+  assert.ok(capacityError.errors.maxCapacity)
+  assert.ok(studios.studioApiError({ response:{status:409,data:{message:'Data tersebut sudah terdaftar'}} }, true).errors.name)
+  for (const status of [400,401,403,404,429,500]) assert.ok(studios.studioApiError({response:{status,data:{}}}).error)
+  assert.match(studios.studioApiError({ code:'ECONNABORTED', request:{} }, true).error, /belum dapat dipastikan/)
+  assert.match(studios.studioApiError({ code:'ERR_NETWORK', request:{} }).error, /Tidak dapat memuat/)
+  console.log('PASS contract validation, Visit guard, integer bounds, backend capacity/duplicate errors and uncertain-write warning')
+
+  let attempts = 0
+  api.defaults.adapter = async (config) => { attempts++; throw {config, code:'ECONNABORTED', request:{}} }
+  await assert.rejects(studios.createStudio(form, branchId))
+  assert.equal(attempts, 1)
+  api.defaults.adapter = async (config) => ok(config, [])
+  assert.deepEqual(await studios.getStudios(), [])
+  assert.deepEqual(await catalog.getInstruments(), [])
+  api.defaults.adapter = async (config) => ok(config, [{ ...row, id:'dummy-studio-id' }])
+  await assert.rejects(studios.getStudios(), /Format data katalog/)
+  console.log('PASS no POST retry, empty catalogs and rejection of dummy/non-UUID records')
+  clearAccessToken()
+} finally { await server.close() }

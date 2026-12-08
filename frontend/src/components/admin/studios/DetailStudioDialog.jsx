@@ -2,6 +2,7 @@ import { Eye, MapPin } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import IdentityCard from '@/components/common/IdentityCard'
+import StudioRequestState from './StudioRequestState'
 import '../schedules/addScheduleDialog.css'
 import '../schedules/detailScheduleDialog.css'
 import '../teachers/detailTeacherDialog.css'
@@ -17,7 +18,7 @@ export function StudioDetails({ studio }) {
   </>
 }
 
-export default function DetailStudioDialog({ studio, onOpenChange, returnFocusRef }) {
+export default function DetailStudioDialog({ studio, request, onOpenChange, returnFocusRef }) {
   return <Dialog open onOpenChange={onOpenChange}>
     <DialogContent className="add-schedule-dialog detail-studio-dialog" closeLabel="Tutup modal Detail Studio"
       onCloseAutoFocus={(event) => { event.preventDefault(); returnFocusRef.current?.focus() }}>
@@ -25,7 +26,7 @@ export default function DetailStudioDialog({ studio, onOpenChange, returnFocusRe
         <span className="schedule-dialog-header-icon"><Eye size={48} strokeWidth={1.5} aria-hidden="true" /></span>
         <div><DialogTitle className="schedule-dialog-title">Detail Studio</DialogTitle><DialogDescription className="schedule-dialog-description">Informasi lengkap data studio</DialogDescription></div>
       </header>
-      <StudioDetails studio={studio} />
+      {studio ? <StudioDetails studio={studio} /> : <StudioRequestState request={request} label="studio" />}
       <footer className="schedule-dialog-footer studio-detail-footer"><DialogClose asChild><Button className="schedule-cancel">Tutup</Button></DialogClose></footer>
     </DialogContent>
   </Dialog>
