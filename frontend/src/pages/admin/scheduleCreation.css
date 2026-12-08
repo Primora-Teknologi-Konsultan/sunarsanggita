@@ -1,0 +1,39 @@
+.schedule-creation-capacity, .schedule-uncertain-result { margin-top: 1rem; padding: 1rem; background: #f2f2ff; border: 1px solid #d8dcff; border-radius: .875rem; color: #374151; line-height: 1.7; font-size: .875rem; overflow-wrap: anywhere; }
+.schedule-creation-capacity h3 { font-size: .9375rem; font-weight: 600; margin: 0 0 .5rem; }
+.schedule-creation-capacity ul { padding-left: 1.25rem; }
+.schedule-creation-capacity p { margin: .5rem 0 0; }
+.schedule-catalog-refresh { min-height: 44px; margin-bottom: 1rem; padding: .5rem .75rem; }
+.schedule-uncertain-result button { min-height: 44px; padding: .5rem .75rem; max-width: 100%; white-space: normal; }
+.schedule-saved-notice { margin-bottom: 1rem; padding: .875rem; border: 1px solid #d8dcff; border-radius: .75rem; background: white; color: #374151; font-size: .875rem; line-height: 1.7; }
+.schedule-saved-notice p { margin: 0 0 .5rem; }
+.add-schedule-dialog .student-form-input { display: flex; align-items: center; min-width: 0; border: 1px solid #a7a7ac; border-radius: 9px; }
+.add-schedule-dialog .student-form-input input { min-width: 0; width: 100%; border: 0; background: transparent; }
+.schedule-session-roster, .schedule-enrollment-form { padding: 1rem; margin-top: 1rem; border: 1px solid #d8dcff; border-radius: .875rem; line-height: 1.7; color: #374151; overflow-wrap: anywhere; }
+.schedule-session-roster h3, .schedule-enrollment-form h3 { font-size: 1rem; font-weight: 600; }
+.schedule-session-roster ul { padding-left: 1.25rem; list-style: disc; }
+.schedule-session-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.schedule-session-actions button, .schedule-enrollment-form button { min-height: 44px; max-width: 100%; padding: .625rem 1rem; white-space: normal; }
+.schedule-enrollment-form form { display: grid; gap: .75rem; margin-top: 1rem; }
+.schedule-enrollment-form label { font-weight: 600; }
+.schedule-enrollment-form select { width: 100%; min-width: 0; min-height: 44px; padding: .75rem; border: 1px solid #a7a7ac; border-radius: 9px; background: white; font-size: 1rem; }
+.schedule-enrollment-form select:focus-visible { outline: 3px solid #5145ef; outline-offset: 2px; }
+@media (max-width: 639px) { .schedule-session-actions button { width: 100%; } }
+.schedule-create-form .schedule-field-help { margin: .5rem 0 0; font-size: .8125rem; line-height: 1.6; color: #515b6c; overflow-wrap: anywhere; }
+.schedule-create-form .schedule-creation-capacity { margin: 0; padding: 1rem; }
+.schedule-create-form .schedule-capacity-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: .75rem 0; }
+.schedule-capacity-summary div { min-width: 0; }
+.schedule-capacity-summary dt { font-size: .75rem; font-weight: 500; }
+.schedule-capacity-summary dd { margin: .25rem 0 0; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.schedule-create-form .schedule-creation-capacity summary { min-height: 44px; display: list-item; padding-block: .625rem; cursor: pointer; font-weight: 600; color: #3d369b; }
+.schedule-create-form .schedule-creation-capacity ul { margin: .5rem 0; line-height: 1.8; }
+.schedule-create-form .schedule-creation-capacity p { font-size: .8125rem; }
+.schedule-create-form .schedule-form-readonly input[readonly] { padding-right: .875rem; cursor: default; background: #fafaff; }
+.schedule-create-form .student-form-input { position: relative; min-height: 48px; border-radius: 14px; }
+.schedule-create-form .student-form-input input { min-height: 46px; padding: .625rem .875rem .625rem 59px; font-size: .875rem; box-shadow: none; }
+.schedule-create-form .schedule-visit-fields input, .schedule-create-form .schedule-custom-capacity input { min-height: 48px; border-radius: 14px; padding: .625rem .875rem; }
+.schedule-create-form .schedule-custom-capacity { margin-top: .75rem; }
+.schedule-create-form .schedule-dialog-footer button { min-height: 44px; }
+@media (max-width: 550px) {
+  .schedule-create-form .schedule-form-select select, .schedule-create-form .schedule-form-select input[readonly], .schedule-create-form .student-form-input input, .schedule-create-form .schedule-visit-fields input, .schedule-create-form .schedule-custom-capacity input { font-size: 1rem; }
+}
+@media (max-width: 375px) { .schedule-create-form .schedule-capacity-summary { grid-template-columns: minmax(0, 1fr); gap: .625rem; } .schedule-create-form .schedule-capacity-summary div { display: flex; justify-content: space-between; gap: .625rem; align-items: baseline; } }
