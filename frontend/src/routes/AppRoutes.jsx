@@ -10,7 +10,7 @@ import Teachers from '@/pages/admin/Teachers'
 import Studios from '@/pages/admin/Studios'
 import ScheduleConfirmations from '@/pages/admin/ScheduleConfirmations'
 
-export default function AppRoutes({ user, onLogin, onLogout }) {
+export default function AppRoutes({ user, onLogin, onLogout, sessionMessage }) {
   function dashboard(role) {
     if (!user) return <Navigate to="/login" replace />
     if (user.role !== role) return <Navigate to={`/${user.role}/dashboard`} replace />
@@ -18,7 +18,7 @@ export default function AppRoutes({ user, onLogin, onLogout }) {
   }
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to={`/${user.role}/dashboard`} replace /> : <Login onLogin={onLogin} />} />
+      <Route path="/login" element={user ? <Navigate to={`/${user.role}/dashboard`} replace /> : <Login onLogin={onLogin} sessionMessage={sessionMessage} />} />
       <Route path="/admin" element={!user ? <Navigate to="/login" replace /> : user.role !== 'admin' ? <Navigate to="/pengajar/dashboard" replace /> : <AdminLayout onLogout={onLogout} />}>
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />

@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { CalendarDays, LogOut, Volume2, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
@@ -12,14 +12,15 @@ import './teacherDashboard.css'
 
 export default function TeacherDashboard({ user, onLogout }) {
   const { teachers, data, requestStates } = useAdminData()
+  const apiSession = user.authSource === 'api'
   const teacher = teachers.find((row) => row.id === user.teacherId)
   const date = operationalDate()
-  const rows = teacher ? teacherSchedules(data.schedules, teacher.id, date) : []
+  const rows = !apiSession && teacher ? teacherSchedules(data.schedules, teacher.id, date) : []
   // Optional future API request state. No artificial loading for synchronous data.
   const request = requestStates?.['teacher-dashboard']
   const loading = request?.status === 'loading'
   const failed = request?.status === 'error'
-  const name = teacher?.name || 'Pengajar'
+  const name = apiSession ? user.name || 'Pengajar' : teacher?.name || 'Pengajar'
   const speech = useTeacherSpeech(buildTeacherSummary(name, date, rows))
   const heading = useRef(null)
   useEffect(() => { document.title = 'Dashboard Pengajar | Sunar Sanggita Music'; heading.current?.focus() }, [])
@@ -34,7 +35,7 @@ export default function TeacherDashboard({ user, onLogout }) {
       <main id="teacher-main">
         <h1 ref={heading} tabIndex={-1}>Dashboard Pengajar</h1>
         <p className="teacher-greeting">Selamat datang, {name}.</p>
-        {!teacher ? <p role="alert" className="teacher-state">Data pengajar untuk sesi ini tidak ditemukan. Silakan keluar dan hubungi admin.</p> : <>
+        {apiSession ? <section className="teacher-schedules" aria-labelledby="teacher-api-title"><h2 id="teacher-api-title">Jadwal Les</h2><p className="teacher-state">Anda telah masuk menggunakan akun backend. Data jadwal pengajar belum terintegrasi dengan API, sehingga belum ditampilkan di halaman ini.</p></section> : !teacher ? <p role="alert" className="teacher-state">Data pengajar untuk sesi ini tidak ditemukan. Silakan keluar dan hubungi admin.</p> : <>
           <section className="teacher-summary" aria-labelledby="teacher-summary-title">
             <h2 id="teacher-summary-title">Ringkasan Jadwal</h2>
             <p className="teacher-count">Jadwal Hari Ini: {loading || failed ? '—' : rows.length} Sesi</p>
