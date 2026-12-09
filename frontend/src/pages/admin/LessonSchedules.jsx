@@ -18,10 +18,12 @@ import { getInstruments } from '@/services/catalogs'
 import { getStudios } from '@/services/studios'
 import { getTeachers } from '@/services/teachers'
 import { isApiUuid } from '@/services/guardians'
-import { createScheduleReader, SCHEDULE_READ_LIMITS } from '@/services/scheduleReader'
+import { createScheduleReader } from '@/services/scheduleReader'
 import { apiScheduleStatistics, filterApiScheduleRows, scheduleApiError } from '@/services/schedules'
 import { scheduleDate, scheduleRange, scheduleWeekday, shiftScheduleDate, validScheduleDate, formatScheduleDate } from '@/utils/scheduleDates'
 import { paginateItems } from '@/utils/pagination'
+import { formatSchedulePeriod } from '@/utils/schedulePresentation'
+import { scheduleFormMessage } from '@/utils/creationCapacity'
 import './lessonSchedules.css'
 import './scheduleApi.css'
 import './scheduleCreation.css'
@@ -83,38 +85,38 @@ export default function LessonSchedules() {
     let refreshError = ''
     try { await reader.detail(record.scheduleId) } catch (error) { refreshError = scheduleApiError(error).error }
     setPendingAction(null); setSavedSchedule({ ...record, refreshError })
-    toast.success(record.generatedSessions ? `Jadwal berulang berhasil dibuat untuk ${record.generatedSessions} pertemuan.` : 'Jadwal berhasil ditambahkan!', { description: 'Satu sesi les dan enrollment siswa berhasil disimpan. Status pengiriman pesan belum diverifikasi.' })
+    toast.success(record.generatedSessions ? `Jadwal berulang berhasil dibuat untuk ${record.generatedSessions} pertemuan.` : 'Jadwal berhasil ditambahkan!', { description: 'Jadwal dan siswa berhasil disimpan. Pengiriman pesan belum dipastikan.' })
     if (refreshError) toast.warning('Jadwal tersimpan, detail belum berhasil dimuat.', { description: 'Muat ulang daftar atau buka tanggal jadwal. Jangan membuat ulang sesi yang sama.' })
     await list.load({ keepData: true })
   }
   return <div className="lesson-management">
     <AdminHeader today={today} breadcrumb="Jadwal Les" title="Manajemen Jadwal Les" subtitle="Kelola jadwal sesi les, pengajar, murid, dan kapasitas studio" />
     <div className="admin-stat-grid lesson-stat-grid">{statisticsConfig.map(({ id, ...stat }) => <StatCard key={id} {...stat} value={list.data ? statistics[id] : '—'} />)}</div>
-    <p className="schedule-api-scope">Periode {formatScheduleDate(range.first)}–{formatScheduleDate(range.last)} WITA, berdasarkan waktu mulai sesi. Statistik menghitung sesi/slot unik dari API pada periode dan filter Pengajar/Studio fisik yang dipilih, termasuk semua status; bukan jumlah enrollment atau siswa unik. Hari, Visit, instrumen, dan pencarian hanya memfilter tabel.</p>
-    <div className="schedule-period-controls"><label htmlFor="schedule-period-date">Tanggal acuan minggu</label><Button aria-label="Minggu sebelumnya" onClick={() => changePeriod(shiftScheduleDate(routeDate || anchor, -7))}><ChevronLeft size={18} aria-hidden="true" /></Button>
+    <p className="schedule-api-scope">{formatSchedulePeriod(range.first, range.last)} (WITA)</p>
+    <div className="schedule-period-controls"><label htmlFor="schedule-period-date">Pilih Tanggal</label><Button aria-label="Minggu sebelumnya" onClick={() => changePeriod(shiftScheduleDate(routeDate || anchor, -7))}><ChevronLeft size={18} aria-hidden="true" /></Button>
       <DatePicker id="schedule-period-date" value={routeDate || anchor} onChange={(event) => changePeriod(event.target.value)} />
-      <Button aria-label="Minggu berikutnya" onClick={() => changePeriod(shiftScheduleDate(routeDate || anchor, 7))}><ChevronRight size={18} aria-hidden="true" /></Button><Button onClick={refresh}>Muat ulang jadwal</Button>
+      <Button aria-label="Minggu berikutnya" onClick={() => changePeriod(shiftScheduleDate(routeDate || anchor, 7))}><ChevronRight size={18} aria-hidden="true" /></Button><Button onClick={refresh}>Muat Ulang</Button>
     </div>
-    {(dateParameter && !routeDate || studioParameter && !isApiUuid(studioParameter) && studioParameter !== 'Visit') && <p className="schedule-api-notice" role="status">Filter tautan tidak valid atau memakai identifier simulasi. Tanggal default dan pilihan studio API yang valid digunakan; tidak ada pemetaan ID dummy.</p>}
+    {(dateParameter && !routeDate || studioParameter && !isApiUuid(studioParameter) && studioParameter !== 'Visit') && <p className="schedule-api-notice" role="status">Sebagian pilihan pada tautan tidak tersedia. Silakan pilih tanggal atau Studio kembali.</p>}
     <ScheduleFilters filters={visibleFilters} teachers={catalogOptions(teachers.data, slots, 'teacherId', 'teacher')} studios={catalogOptions(studios.data, slots, 'studioId', 'studio')} instruments={catalogOptions(instruments.data, slots, 'instrumentId', 'instrument')}
       onChange={changeFilter} addButtonRef={addButtonRef} onAdd={() => setPendingAction({ type: 'add' })} />
-    <p className="schedule-api-notice">Tambah Jadwal menyimpan sesi dengan kapasitas pilihan dan satu siswa awal. Siswa berikutnya ditambahkan satu per satu melalui Detail pada sesi yang sama. Penyimpanan Edit Jadwal belum terintegrasi.</p>
-    {savedSchedule && <div className="schedule-saved-notice" role="status"><p>Jadwal tersimpan untuk {formatScheduleDate(savedSchedule.date)} WITA. Periode atau filter saat ini dapat menyembunyikannya. Buka tanggal jadwal untuk menampilkan sesi tersebut tanpa filter lain, lalu buka Detail untuk menambah siswa sesuai sisa kapasitas.</p>
-      {savedSchedule.refreshError && <p className="schedule-api-error">{savedSchedule.refreshError}</p>}<Button className="schedule-cancel" onClick={() => showSavedSchedule(savedSchedule)}>Lihat Jadwal {formatScheduleDate(savedSchedule.date)}</Button></div>}
-    {[['pengajar', teachers], ['studio', studios], ['instrumen', instruments]].map(([label, request]) => request.status === 'error' && <StudioRequestState key={label} request={request} label={`filter ${label}`} />)}
+
+    {savedSchedule && <div className="schedule-saved-notice" role="status"><p>Jadwal tersimpan pada {formatScheduleDate(savedSchedule.date)} (WITA). Buka tanggal tersebut untuk melihatnya.</p>
+      {savedSchedule.refreshError && <p className="schedule-api-error">{scheduleFormMessage(savedSchedule.refreshError)}</p>}<Button className="schedule-cancel" onClick={() => showSavedSchedule(savedSchedule)}>Lihat Jadwal {formatScheduleDate(savedSchedule.date)}</Button></div>}
+    {[['pengajar', teachers], ['studio', studios], ['instrumen', instruments]].map(([label, request]) => request.status === 'error' && <StudioRequestState key={label} request={{ ...request, error: scheduleFormMessage(request.error) }} label={`pilihan ${label}`} />)}
     <div aria-busy={list.status === 'loading'}>
-      <StudioRequestState request={list} label="daftar jadwal" />
+      <StudioRequestState request={{ ...list, error: scheduleFormMessage(list.error) }} label="daftar jadwal" />
       {!list.data && list.status === 'loading' && <SkeletonTable columns={7} rows={6} />}
       {list.data && <>
-        {!!list.data.failed && <p className="schedule-api-error" role="status">Detail siswa pada {list.data.failed} slot gagal dimuat. Slot tetap ditampilkan tanpa siswa rekaan. Pencarian nama siswa belum lengkap sampai detail berhasil dimuat.</p>}
-        {!!list.data.limited && <p className="schedule-api-notice" role="status">Detail otomatis dibatasi {SCHEDULE_READ_LIMITS.details} slot per cakupan. {list.data.limited} slot lainnya tetap ditampilkan; buka Detail atau persempit periode/pengajar/studio. Pencarian siswa dapat belum lengkap.</p>}
-        <LessonScheduleTable pagination={pagination} reader={reader} onPageChange={setPage} onAction={action} onRetry={() => list.load({ keepData: true })} emptyMessage={!slots.length ? 'Belum ada jadwal pada periode dan filter yang dipilih.' : undefined} />
+        {!!list.data.failed && <p className="schedule-api-error" role="status">Data siswa pada {list.data.failed} jadwal belum berhasil dimuat. Coba muat ulang.</p>}
+        {!!list.data.limited && <p className="schedule-api-notice" role="status">Nama siswa pada {list.data.limited} jadwal belum ditampilkan. Buka Detail atau pilih rentang tanggal yang lebih pendek.</p>}
+        <LessonScheduleTable pagination={pagination} reader={reader} onPageChange={setPage} onAction={action} onRetry={() => list.load({ keepData: true })} emptyMessage={!slots.length ? filters.search || filters.instrument || filters.teacher || filters.studio ? 'Tidak ada jadwal yang sesuai.' : 'Belum ada jadwal pada periode ini.' : undefined} />
       </>}
     </div>
     {pendingAction?.type === 'detail' && <DetailScheduleDialog key={`${pendingAction.scheduleId}:${pendingAction.enrollmentId}`} {...pendingAction} reader={reader} returnFocusRef={detailTriggerRef}
       onEnrollmentChange={() => list.load({ keepData: true })} onOpenChange={(open) => { if (!open) setPendingAction(null) }} onEdit={() => { queuedEditRef.current = { ...pendingAction, type: 'edit' }; setPendingAction(null) }}
       onAfterClose={() => { const queued = queuedEditRef.current; queuedEditRef.current = null; if (queued) setPendingAction(queued) }} />}
-    {pendingAction?.type === 'add' && <AddScheduleDialog reader={reader} teachers={teachers} studios={studios} instruments={instruments} onCreated={createdSchedule} onFound={(record) => { showSavedSchedule(record); toast.info('Sesi yang sesuai ditemukan. Tidak ada POST ulang.') }} returnFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
+    {pendingAction?.type === 'add' && <AddScheduleDialog reader={reader} teachers={teachers} studios={studios} instruments={instruments} onCreated={createdSchedule} onFound={(record) => { showSavedSchedule(record); toast.info('Jadwal ditemukan. Tidak ada jadwal baru yang dibuat.') }} returnFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
     {pendingAction?.type === 'edit' && <ScheduleReadOnlyNotice type="edit" returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
   </div>
 }

@@ -23,4 +23,18 @@ export function allowedCreationCapacity(value, limit = scheduleCreationRules.max
   const count = Number(value)
   return String(value).trim() !== '' && Number.isSafeInteger(count) && count >= 1 && count <= limit && count <= scheduleCreationRules.maxStoredCapacity
 }
-export const scheduleFormMessage = (message = '') => message.replace(/\bPOST\b/g, 'penyimpanan').replace(/\bGET\b/g, 'pemeriksaan').replace(/\bAPI\b/g, 'layanan').replace(/\bserver\b/gi, 'sistem').replace(/\benrollment\b/gi, 'pendaftaran')
+// Presentation only: preserve error/uncertain flags and every validation rule.
+export const scheduleFormMessage = (message = '') => message
+  .replace(/^Ditemukan (\d+) seri dengan siswa, pengajar, instrumen dan jam yang sesuai, serta (\d+) sesi pengajar pada periode tersebut\. Kecocokan ini belum membuktikan hasil penyimpanan\. Periksa tanggal dan seluruh pertemuan di daftar\. Penyimpanan ulang tetap dikunci untuk mencegah duplikasi\.$/, 'Ditemukan $1 jadwal berulang dan $2 sesi yang perlu diperiksa. Hasil penyimpanan belum pasti. Periksa seluruh tanggal pertemuan. Jangan simpan ulang agar jadwal tidak tercatat dua kali.')
+  .replace(/Respons pendaftaran belum sesuai kontrak\./g, 'Pendaftaran belum dapat dipastikan.')
+  .replace(/Belum ada POST pendaftaran yang dikirim\./g, 'Pendaftaran belum dikirim.')
+  .replace(/tidak ada POST ulang otomatis/g, 'pendaftaran tidak diulang otomatis')
+  .replace(/sebelum melakukan POST ulang/g, 'sebelum mencoba lagi')
+  .replace(/melalui GET/g, 'melalui pemeriksaan terbaru')
+  .replace(/backend lokal/gi, 'layanan aplikasi')
+  .replace(/pembuatan seri/gi, 'pembuatan jadwal berulang').replace(/admin teknis/gi, 'pengelola aplikasi')
+  .replace(/katalog siswa/gi, 'pilihan siswa')
+  .replace(/\bPOST\b/g, 'penyimpanan').replace(/\bGET\b/g, 'pemeriksaan')
+  .replace(/\bAPI\b/g, 'layanan').replace(/\bUUID\b/gi, 'identitas')
+  .replace(/\bserver\b/gi, 'sistem').replace(/\benrollment\b/gi, 'pendaftaran')
+  .replace(/\bslot\b/gi, 'sesi').replace(/\bresponse?\b/gi, 'hasil')

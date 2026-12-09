@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useApiResource } from '@/hooks/useApiResource'
 import { getStudents, studentApiError } from '@/services/students'
 import { addStudentToSchedule, canEnrollStudent, enrollmentError, inspectEnrollment } from '@/services/scheduleEnrollments'
+import { scheduleFormMessage } from '@/utils/creationCapacity'
 import StudioRequestState from '@/components/admin/studios/StudioRequestState'
 
 export default function AddSessionStudent({ schedule, onChanged, onBusyChange }) {
@@ -41,20 +42,20 @@ export default function AddSessionStudent({ schedule, onChanged, onBusyChange })
   }
   return <section className="schedule-enrollment-form" aria-labelledby="session-add-student-title" aria-busy={busy}>
     <h3 id="session-add-student-title">Tambah Siswa ke Sesi</h3>
-    <p>{schedule.classUsed}/{schedule.classCapacity} siswa aktif terdaftar; sisa kapasitas kelas {schedule.classRemaining}. Satu tindakan menambah satu siswa pada sesi yang sama. Penyimpanan sesi awal dan siswa tambahan adalah transaksi terpisah.</p>
-    <StudioRequestState request={students} label="pilihan siswa untuk sesi" />
+    <p>{schedule.classUsed} dari {schedule.classCapacity} tempat terisi. Tersedia {schedule.classRemaining} tempat.</p>
+    <StudioRequestState request={{ ...students, error: scheduleFormMessage(students.error) }} label="pilihan siswa untuk sesi" />
     {!available && <p role="status">Pendaftaran tidak tersedia: sesi tidak dibuka atau kelas sudah penuh.</p>}
-    {students.status === 'success' && !options.length && <p role="status">Tidak ada siswa Aktif yang sesuai dan belum terdaftar. Enrollment yang pernah dibatalkan tidak diaktifkan ulang melalui fitur ini.</p>}
+    {students.status === 'success' && !options.length && <p role="status">Tidak ada siswa aktif yang sesuai dan belum terdaftar. Pendaftaran yang dibatalkan belum dapat dibuka kembali di sini.</p>}
     <form onSubmit={submit} noValidate>
       <label htmlFor="session-student-id">Siswa yang Ditambahkan</label>
       <SelectControl ref={inputRef} id="session-student-id" name="sessionStudentId" value={studentId} disabled={busy || uncertain || !available || students.status !== 'success'} required onChange={(event) => { setStudentId(event.target.value); setError(''); setInspection(null) }} aria-invalid={Boolean(error)} aria-describedby="session-enrollment-help session-enrollment-error">
-        <option value="">Pilih siswa</option>{options.map((row) => <option key={row.id} value={row.id}>{row.name}{row.primaryInstrumentId !== schedule.instrumentId ? ' (instrumen sesi merupakan instrumen tambahan)' : ''}</option>)}
+        <option value="">Pilih siswa</option>{options.map((row) => <option key={row.id} value={row.id}>{row.name}{row.primaryInstrumentId !== schedule.instrumentId ? ' (juga mempelajari instrumen ini)' : ''}</option>)}
       </SelectControl>
-      <p id="session-enrollment-help">{selected ? 1 : 0} siswa dipilih / {schedule.classRemaining} sisa tempat kelas. Instrumen sesi: {schedule.instrument}. Siswa harus Aktif dan memiliki instrumen tersebut. Instrumen utama siswa tidak diubah. Waktu, pengajar, lokasi, serta enrollment siswa lain tetap sama.</p>
-      <p id="session-enrollment-error" className="schedule-form-error" role="alert">{error}</p>
+      <p id="session-enrollment-help">Pilih siswa aktif yang mempelajari {schedule.instrument}. Jadwal siswa lain tidak berubah.</p>
+      <p id="session-enrollment-error" className="schedule-form-error" role="alert">{scheduleFormMessage(error)}</p>
       <p className="sr-only" role="status">{busy ? 'Sedang memeriksa atau mendaftarkan siswa. Mohon tunggu.' : ''}</p>
-      {uncertain && <div className="schedule-uncertain-result"><p>Sesi sudah tersedia; jangan membuat sesi baru sebagai pengganti. Siswa lain yang telah terdaftar tetap tersimpan.</p><Button className="schedule-cancel" disabled={busy} onClick={inspect}>Periksa Status Pendaftaran</Button>
-        {inspection && <><p role="status">GET terbaru belum menemukan siswa ini terdaftar. Ini hanya kondisi saat pemeriksaan, bukan bukti POST sebelumnya gagal. {inspection.canTry ? 'Anda dapat memilih percobaan ulang manual setelah memeriksa sesi.' : 'Sesi tidak lagi tersedia untuk penambahan. Muat ulang Detail.'}</p>{inspection.canTry && <Button className="schedule-cancel" disabled={busy} onClick={() => { setUncertain(false); setInspection(null); setError('Percobaan manual diizinkan setelah pemeriksaan GET. Tekan Tambah Siswa ke Sesi jika ingin melanjutkan.') }}>Izinkan Percobaan Ulang Manual</Button>}</>}
+      {uncertain && <div className="schedule-uncertain-result"><p>Status pendaftaran belum pasti. Jangan membuat jadwal baru. Siswa yang sudah terdaftar tetap tersimpan.</p><Button className="schedule-cancel" disabled={busy} onClick={inspect}>Periksa Status Pendaftaran</Button>
+        {inspection && <><p role="status">Siswa belum ditemukan pada sesi ini. Pendaftaran sebelumnya mungkin masih berlangsung. {inspection.canTry ? 'Periksa kembali sebelum mencoba lagi.' : 'Sesi tidak lagi menerima siswa tambahan. Muat ulang Detail.'}</p>{inspection.canTry && <Button className="schedule-cancel" disabled={busy} onClick={() => { setUncertain(false); setInspection(null); setError('Tekan Tambah Siswa ke Sesi untuk mencoba lagi setelah memeriksa pendaftaran.') }}>Saya Sudah Memeriksa</Button>}</>}
       </div>}
       <Button type="submit" className="schedule-save" loading={busy} loadingText="Memproses Pendaftaran..." disabled={!selected || !available || uncertain || students.status !== 'success'}>Tambah Siswa ke Sesi</Button>
     </form>

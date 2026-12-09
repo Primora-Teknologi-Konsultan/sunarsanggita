@@ -9,9 +9,9 @@ export default function ScheduleReadOnlyNotice({ type, returnFocusRef, fallbackF
     <DialogContent className="add-schedule-dialog" closeLabel={`Tutup informasi ${editing ? 'Edit' : 'Tambah'} Jadwal`}
       onCloseAutoFocus={(event) => { event.preventDefault(); (returnFocusRef.current?.isConnected ? returnFocusRef.current : fallbackFocusRef.current)?.focus() }}>
       <header className="schedule-dialog-header"><span className="schedule-dialog-header-icon"><Icon size={42} aria-hidden="true" /></span>
-        <div><DialogTitle className="schedule-dialog-title">{editing ? 'Edit Jadwal' : 'Tambah Jadwal Baru'}</DialogTitle><DialogDescription className="schedule-dialog-description">Penyimpanan Edit Jadwal belum terintegrasi.</DialogDescription></div>
+        <div><DialogTitle className="schedule-dialog-title">{editing ? 'Edit Jadwal' : 'Tambah Jadwal Baru'}</DialogTitle><DialogDescription className="schedule-dialog-description">Fitur edit jadwal belum tersedia.</DialogDescription></div>
       </header>
-      <p className="schedule-api-notice">Daftar, Detail, dan Tambah satu sesi telah terhubung ke API. Perubahan jadwal belum tersedia. Tidak ada data yang diubah melalui dialog ini.</p>
+      <p className="schedule-api-notice">Anda masih bisa melihat Detail Jadwal. Jadwal Anda tidak diubah.</p>
       <footer className="schedule-dialog-footer"><DialogClose asChild><Button className="schedule-cancel">Tutup</Button></DialogClose></footer>
     </DialogContent>
   </Dialog>

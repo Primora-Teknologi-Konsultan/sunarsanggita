@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useApiResource } from '@/hooks/useApiResource'
 import { scheduleApiError } from '@/services/schedules'
 import { formatScheduleDate, scheduleCapacityInterval } from '@/utils/scheduleDates'
+import { scheduleFormMessage } from '@/utils/creationCapacity'
 import StudioRequestState from '@/components/admin/studios/StudioRequestState'
 
 function PhysicalCapacity({ slot, reader }) {
@@ -11,19 +12,19 @@ function PhysicalCapacity({ slot, reader }) {
   const studio = request.data?.studios.find((row) => row.studioId === slot.studioId)
   const time = `${interval.startTime}–${interval.endDate !== interval.date ? `${formatScheduleDate(interval.endDate)} ` : ''}${interval.endTime} WITA`
   return <div className="schedule-physical-capacity" aria-busy={request.status === 'loading'}>
-    <span className="schedule-api-secondary">Studio fisik · {formatScheduleDate(interval.date)}, {time}</span>
-    <StudioRequestState request={request} label="kapasitas studio" />
+    <span className="schedule-api-secondary">Studio · {formatScheduleDate(interval.date)}, {time}</span>
+    <StudioRequestState request={{ ...request, error: scheduleFormMessage(request.error) }} label="kapasitas studio" />
     {request.status === 'success' && (studio ? <div className={`lesson-capacity${studio.isFull ? ' is-full' : ''}`}>
       <div className="lesson-capacity-meta"><span>{studio.used}/{studio.capacity} siswa</span></div>
       <progress value={Math.min(studio.used, studio.capacity)} max={studio.capacity} aria-label={`${studio.name}: ${studio.used} dari ${studio.capacity} siswa, interval ${time}`} />
-      <span className="lesson-capacity-status">{studio.used > studio.capacity ? 'Melebihi kapasitas pada interval ini' : studio.isFull ? 'Penuh pada interval ini' : `Sisa ${studio.remaining} kuota pada interval ini`}</span>
-    </div> : <span className="schedule-api-secondary">Studio ini tidak tercantum pada kapasitas studio aktif. Penggunaan fisik belum tersedia.</span>)}
+      <span className="lesson-capacity-status">{studio.used > studio.capacity ? 'Melebihi kapasitas pada jam ini' : studio.isFull ? 'Penuh pada jam ini' : `Tersedia ${studio.remaining} tempat pada jam ini`}</span>
+    </div> : <span className="schedule-api-secondary">Kapasitas Studio ini belum tersedia.</span>)}
   </div>
 }
 
 export default function ApiScheduleCapacity({ slot, reader, showClass = true }) {
   return <div className="schedule-api-capacity">
-    {showClass && <p>Kelas: <strong>{slot.classUsed}/{slot.classCapacity}</strong><span className="schedule-api-secondary">Sisa kelas {slot.classRemaining} siswa · seluruh enrollment aktif pada slot ini</span></p>}
-    {slot.locationType === 'visit' ? <span className="schedule-api-secondary">Visit tidak menggunakan kapasitas studio fisik.</span> : <PhysicalCapacity slot={slot} reader={reader} />}
+    {showClass && <p>Sesi: <strong>{slot.classUsed}/{slot.classCapacity}</strong><span className="schedule-api-secondary">Tersedia {slot.classRemaining} tempat dalam sesi ini</span></p>}
+    {slot.locationType === 'visit' ? <span className="schedule-api-secondary">Visit tidak memakai tempat Studio.</span> : <PhysicalCapacity slot={slot} reader={reader} />}
   </div>
 }
