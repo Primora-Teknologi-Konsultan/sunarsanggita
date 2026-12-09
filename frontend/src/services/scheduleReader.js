@@ -15,8 +15,9 @@ export function createScheduleReader() {
     }
   }
   function enqueue(run) { return new Promise((resolve, reject) => { queue.push({ run, resolve, reject }); drain() }) }
-  function read(key, fetcher, { signal } = {}) {
+  function read(key, fetcher, { signal, fresh = false } = {}) {
     if (signal?.aborted) return Promise.reject(canceled())
+    if (fresh) cache.delete(key)
     const stored = cache.get(key)
     if (stored && stored.expiresAt > Date.now()) { cache.delete(key); cache.set(key, stored); return Promise.resolve(stored.value) }
     cache.delete(key)
@@ -47,6 +48,8 @@ export function createScheduleReader() {
   const detail = (id, options) => read(`detail:${id}`, (request) => getSchedule(id, request), options)
   return {
     detail,
+    resource: read,
+    metadata: (filters, options) => read('list:' + JSON.stringify([filters.from, filters.to, filters.teacherId || '', filters.studioId || '']), request => getSchedules(filters, request), options),
     history: (id, options) => read(`history:${id}`, (request) => getScheduleHistory(id, request), options),
     capacity: (date, startTime, { fresh = false, ...options } = {}) => {
       const key = `capacity:${date}:${startTime}`
