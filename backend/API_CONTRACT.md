@@ -82,12 +82,15 @@ Contoh membuat pengajar:
 ```json
 {
   "name": "Nama Pengajar",
-  "email": "pengajar@example.com",
-  "password": "minimal-8-karakter",
   "whatsapp": "6281234567890",
-  "instrumentIds": ["uuid-instrumen"]
+  "instrumentIds": ["uuid-instrumen"],
+  "studioIds": ["uuid-studio"]
 }
 ```
+
+Backend otomatis membuat akun berperan `PENGAJAR`, `teacherCode`, dan PIN enam digit. Simpan `initialPin` dari respons pembuatan karena hanya ditampilkan sekali. Login menggunakan `teacherCode` dan `pin`, tanpa input email/password saat menambah pengajar.
+
+Satu pengajar dapat ditempatkan di beberapa studio melalui `studioIds`. Relasi cabangnya diperoleh melalui penempatan tersebut: `Teacher → TeacherStudio → Studio → Branch`.
 
 ## Jadwal dan pendaftaran
 
@@ -136,6 +139,15 @@ Pendaftaran aktif dipindahkan ke sesi berjenis `PENGGANTI`, sesi asal dibatalkan
 - `POST /schedules/:id/enrollments`
 
 Respons jadwal memuat `remainingCapacity`.
+
+Edit sesi berlaku untuk seluruh siswa aktif dalam sesi tersebut. Perubahan instrumen ditolak dengan
+HTTP 409 jika instrumen baru belum terdaftar pada salah satu siswa aktif.
+Perubahan jadwal, riwayat, antrean pemberitahuan perubahan, dan pembaruan pengingat disimpan dalam
+satu transaksi. Jika penyimpanan antrean gagal, seluruh perubahan dibatalkan sehingga admin dapat
+mencoba menyimpan kembali. Pengiriman WhatsApp dilakukan terpisah oleh pemroses notifikasi.
+Perubahan waktu, pengajar, instrumen, lokasi, atau status memperbarui pengingat yang masih
+`TERJADWAL`; pembatalan/penyelesaian sesi menghapus pengingat yang belum diproses.
+Pengingat yang sudah terkirim tetap menjadi riwayat. Edit tanpa perubahan data tidak membuat notifikasi baru.
 
 ```json
 {
@@ -205,6 +217,8 @@ Filter daftar: `status`, `type`, `recipient`, `from`, `to`, dan `search` (nama s
 
 Pendaftaran otomatis membuat konfirmasi dan pengingat untuk wali atau siswa serta pengajar. Offset mengikuti `REMINDER_OFFSETS_HOURS` (default 24, 12, 6, 4, dan 2 jam sebelum sesi). Pembatalan pendaftaran juga memberi tahu keduanya. Perubahan waktu jadwal menghapus pengingat lama yang belum dikirim dan membuat ulang pengingat berdasarkan waktu terbaru dan konfigurasi aktif. Unique index per sesi, pendaftaran, penerima, dan offset mencegah pengingat ganda. `NOTIFICATION_CHANNEL` menetapkan nilai `channel` pada notifikasi baru. Worker WAHA tetap memproses antrean setiap menit jika WAHA dikonfigurasi, termasuk baris lama berlabel `IN_APP`. Kegagalan disimpan sebagai `GAGAL` beserta pesan error. `process-mock` hanya digunakan untuk pengujian lokal.
 
+Pengingat saat ini dibuat per pendaftaran siswa. Pada sesi grup, pengajar menerima pengingat untuk masing-masing siswa; pesan tersebut belum digabung menjadi satu pesan per sesi. Pengaman duplikat berlaku untuk pendaftaran dan offset yang sama. Pemroses mengklaim tiap antrean secara atomik agar dua proses tidak mengirim baris yang sama bersamaan. Ini tidak menjamin pesan WhatsApp terkirim tepat sekali jika layanan eksternal menerima pesan tetapi responsnya terputus.
+
 Pemetaan frontend:
 
 - halaman **Pengingat**: `type=PENGINGAT`;
@@ -226,3 +240,24 @@ Error:
 ```
 
 Kode utama: `400` input salah, `401` belum login, `403` tidak berizin, `404` tidak ditemukan, `409` konflik bisnis, dan `500` kesalahan server.
+
+## Pindahkan satu siswa ke sesi lain (admin)
+
+`POST /enrollments/:id/transfer` memakai ID pendaftaran siswa, bukan ID sesi.
+
+```json
+{
+  "targetScheduleId": "uuid-sesi-tujuan",
+  "reason": "Menyesuaikan waktu siswa"
+}
+```
+
+Sesi tujuan harus sudah ada dan berstatus `DIBUKA`. Backend memeriksa instrumen siswa, bentrokan siswa, kuota sesi, serta kapasitas studio. Pendaftaran yang dibatalkan atau sudah dicatat kehadirannya tidak dapat dipindahkan. Respons `data` memuat `sourceEnrollmentId`, `sourceScheduleId`, `targetScheduleId`, dan `enrollment` tujuan.
+
+Hanya siswa tersebut yang dipindahkan; siswa lain dan waktu sesi asal tetap. Pendaftaran asal ditandai `DIBATALKAN` untuk menyimpan riwayat. Pengingat tertunda siswa itu di sesi asal dihapus, lalu konfirmasi dan pengingat sesi tujuan dibuat. Pengajar asal dan kontak siswa menerima pemberitahuan perpindahan. Semua perubahan dan riwayat tersimpan dalam satu transaksi; jika tujuan penuh (`409`) atau pembuatan antrean gagal, pendaftaran asal tetap utuh.
+
+Untuk mengubah waktu seluruh peserta satu sesi, gunakan `PATCH /schedules/:id`. Jika pengajarnya berubah, pengajar lama juga diberi tahu dan antrean tertundanya untuk sesi itu dihapus. Edit dengan data yang sama tidak menambah notifikasi atau riwayat.
+
+## Pratinjau kapasitas saat edit
+
+Gunakan `GET /capacity/studios?date=2041-03-04&startTime=09:00&excludeScheduleId=uuid-sesi-yang-diedit` untuk mengecualikan peserta sesi yang sedang diedit dari hitungan terpakai. Parameter ini opsional dan hanya memengaruhi pratinjau; backend tetap memvalidasi kapasitas saat menyimpan. UI perlu memperhitungkan jumlah peserta sesi yang diedit terhadap sisa tempat sepanjang durasi sesi.

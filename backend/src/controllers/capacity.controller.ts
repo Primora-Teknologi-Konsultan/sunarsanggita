@@ -14,6 +14,7 @@ export const capacityController = {
         where: {
           confirmationStatus: { not: ConfirmationStatus.DIBATALKAN },
           schedule: {
+            id: req.query.excludeScheduleId ? { not: req.query.excludeScheduleId as string } : undefined,
             studioId: studio.id,
             locationType: LocationType.STUDIO,
             status: { in: [ScheduleStatus.DIBUKA, ScheduleStatus.DITUTUP] },

@@ -1,3 +1,4 @@
+import { scheduleService } from "../services/schedule.service.js";
 import type { Request, Response } from "express";
 import { AttendanceStatus, ConfirmationStatus, NotificationType, RecipientType, UserRole } from "@prisma/client";
 import { env } from "../config/env.js";
@@ -5,6 +6,12 @@ import { AppError } from "../errors/app-error.js";
 import { prisma } from "../lib/prisma.js";
 
 export const enrollmentController = {
+  async transfer(req: Request, res: Response) {
+    const data = await scheduleService.transferEnrollment(
+      req.params.id as string, req.body.targetScheduleId, req.auth!.userId, req.body.reason,
+    );
+    res.json({ success: true, data });
+  },
   async get(req: Request, res: Response) {
     const data = await prisma.enrollment.findUnique({
       where: { id: req.params.id as string },

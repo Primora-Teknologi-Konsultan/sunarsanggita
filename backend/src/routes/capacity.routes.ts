@@ -16,6 +16,7 @@ const querySchema = Joi.object({
       }
       return value;
     }).messages({ "date.format": "Tanggal tidak valid" }).required(),
+    excludeScheduleId: Joi.string().guid({ version: "uuidv4" }),
     startTime: Joi.string().pattern(/^([01]\d|2[0-3]):(00|30)$/).required(),
   }),
 });
