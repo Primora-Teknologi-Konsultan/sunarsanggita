@@ -17,14 +17,14 @@ export default function LessonScheduleTable({ pagination, reader, onPageChange, 
         <thead><tr>{['TANGGAL/JAM', 'NAMA SISWA', 'INSTRUMEN', 'PENGAJAR', 'STUDIO/LOKASI', 'KAPASITAS', 'AKSI'].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{rows.length ? rows.map((row) => <tr key={`${row.rowType}:${row.id}`}>
           <td className="lesson-time">{formatScheduleDate(row.date)}<span className="schedule-api-secondary">{row.startTime}–{row.endDate !== row.date ? `${formatScheduleDate(row.endDate)} ` : ''}{row.endTime} WITA</span></td>
-          <th scope="row">{row.rowType === 'empty' ? 'Belum ada siswa terdaftar' : row.rowType === 'unavailable' ? 'Nama siswa belum tersedia' : row.student}<span className="schedule-api-secondary">Jadwal: {scheduleStatusLabels[row.status]}</span>
+          <th scope="row">{row.rowType === 'empty' ? 'Belum ada peserta aktif' : row.rowType === 'unavailable' ? 'Nama siswa belum tersedia' : row.student}<span className="schedule-api-secondary">Jadwal: {scheduleStatusLabels[row.status]}</span>
             {row.enrollmentId && <span className="schedule-api-secondary">Konfirmasi: {confirmationLabels[row.confirmationStatus]}</span>}
             {row.detailState === 'error' && <><span className="schedule-api-error">{scheduleFormMessage(row.detailError)}</span><Button className="schedule-api-retry" onClick={onRetry}>Coba Lagi</Button></>}
-            {row.detailState === 'limited' && <span className="schedule-api-secondary">Buka Detail atau pilih tanggal, pengajar, atau Studio yang lebih spesifik.</span>}
+            {row.detailState === 'limited' && <span className="schedule-api-secondary">Buka Detail untuk melihat siswa.</span>}
           </th><td>{row.instrument}{row.seriesId && <span className="schedule-api-secondary">Berulang</span>}</td><td>{row.teacher}</td>
           <td>{row.locationType === 'visit' ? <span className="lesson-visit"><House size={20} aria-hidden="true" /><span>Visit — {row.visitAddress}</span></span> : row.studio}</td>
           <td><ApiScheduleCapacity slot={row} reader={reader} /></td>
-          <td><div className="lesson-row-actions">{[{ action: 'edit', label: 'Edit Jadwal', icon: SquarePen }, { action: 'detail', label: 'Lihat Detail', icon: Eye }].map(({ action, label, icon: Icon }) => <Button key={action} className="lesson-icon-button" aria-label={`${label}: ${scheduleFormMessage(row.student)}, ${row.startTime} WITA`} aria-haspopup="dialog" onClick={(event) => onAction(action, row, event.currentTarget)}>
+          <td><div className="lesson-row-actions">{[{ action: 'edit', label: 'Edit Jadwal', icon: SquarePen }, { action: 'detail', label: 'Lihat Detail', icon: Eye }].map(({ action, label, icon: Icon }) => <Button key={action} className="lesson-icon-button" disabled={action === 'edit' && row.status === 'DIBATALKAN'} aria-label={`${label}: ${scheduleFormMessage(row.student)}, ${row.startTime} WITA`} aria-haspopup="dialog" onClick={(event) => onAction(action, row, event.currentTarget)}>
             <Icon size={21} aria-hidden="true" /><span role="tooltip" className="lesson-tooltip">{label}</span>
           </Button>)}</div></td>
         </tr>) : <tr><td colSpan={7} className="lesson-empty">{emptyMessage || 'Tidak ada jadwal yang sesuai.'}</td></tr>}</tbody>

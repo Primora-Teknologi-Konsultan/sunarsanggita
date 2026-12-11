@@ -51,7 +51,7 @@ try {
   const detail=render(createElement(ScheduleDetails,{schedule,enrollmentId:'e1',reader:{capacity:async()=>null,history:async()=>[]}}))
   assert.match(detail,/Konfirmasi Siswa/)
   assert.match(detail,/berlaku untuk semua siswa/)
-  assert.match(detail,/30 menit/)
+  assert.match(detail,/08:00–08:30 WITA/)
   assert.doesNotMatch(detail.replace(/<[^>]*>/g, ' '),/\b(enrollment|UUID|API|response|integrasi|agregasi)\b/i)
   const technical='API UUID server backend lokal POST GET enrollment slot response'
   assert.doesNotMatch(scheduleFormMessage(technical),/\b(API|UUID|server|backend|POST|GET|enrollment|slot|response)\b/i)

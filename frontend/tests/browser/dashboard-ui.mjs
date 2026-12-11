@@ -113,11 +113,11 @@ try {
   assert.ok(await p.evaluate('document.querySelector("[role=dialog]").textContent.includes("Konfirmasi Siswa")'))
   assert.equal(await p.evaluate('/\\b(enrollment|UUID|API|response|integrasi|agregasi|POST|GET)\\b/i.test(document.querySelector("[role=dialog]").textContent)'),false)
   await p.evaluate('[...document.querySelectorAll("[role=dialog] button")].find(b=>b.textContent==="Tambah Siswa ke Sesi").click()');await until('document.querySelector(".schedule-enrollment-form")')
-  assert.ok(await p.evaluate('document.querySelector(".schedule-enrollment-form").textContent.includes("Jadwal siswa lain tidak berubah.")'))
-  await p.evaluate('[...document.querySelectorAll("[role=dialog] button")].find(b=>b.textContent==="Edit Jadwal").click()');await until('document.querySelector("[role=dialog]")?.textContent.includes("Fitur edit jadwal belum tersedia.")')
+  assert.ok(await p.evaluate('document.querySelector(".schedule-enrollment-form").textContent.includes("Peserta lain tetap.")'))
+  await p.evaluate('[...document.querySelectorAll("[role=dialog] button")].find(b=>b.textContent==="Edit Jadwal").click()');await until('document.querySelector("[role=dialog]")?.textContent.includes("Perubahan berlaku untuk seluruh siswa dalam sesi ini.")')
   await click('.schedule-dialog-close');await until('!document.querySelector("[role=dialog]")')
   await route('/admin/dashboard');await until('document.querySelectorAll(".admin-stat strong")[2]?.textContent==="2"')
-  console.log('PASS compact copy, formatted lesson period, no technical page notices, accessible capacity disclosure, recurring help, Detail/shared-student copy and scoped Edit notice; no schedule mutation')
+  console.log('PASS compact copy, formatted lesson period, no technical page notices, accessible capacity disclosure, recurring help, Detail/shared-student copy and scoped Edit session policy; no schedule mutation')
 
   const selectInterval=async value=>{await click('#dashboard-slot');await until('!!document.querySelector("[role=option]")');await p.evaluate(`[...document.querySelectorAll('[role=option]')].find(x=>x.dataset.value===${JSON.stringify(value)}).click()`);await until('!document.querySelector("[role=option]")')}
   await set('{capacityMode:"full"}');await selectInterval('23:30');await until('document.querySelector(".capacity-list")?.textContent.includes("Penuh")')

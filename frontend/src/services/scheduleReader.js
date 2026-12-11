@@ -51,10 +51,10 @@ export function createScheduleReader() {
     resource: read,
     metadata: (filters, options) => read('list:' + JSON.stringify([filters.from, filters.to, filters.teacherId || '', filters.studioId || '']), request => getSchedules(filters, request), options),
     history: (id, options) => read(`history:${id}`, (request) => getScheduleHistory(id, request), options),
-    capacity: (date, startTime, { fresh = false, ...options } = {}) => {
-      const key = `capacity:${date}:${startTime}`
+    capacity: (date, startTime, { fresh = false, excludeScheduleId, ...options } = {}) => {
+      const key = `capacity:${date}:${startTime}${excludeScheduleId ? ':' + excludeScheduleId : ''}`
       if (fresh) cache.delete(key)
-      return read(key, (request) => getStudioCapacity(date, startTime, request), options)
+      return read(key, (request) => getStudioCapacity(date, startTime, { ...request, excludeScheduleId }), options)
     },
     async load(filters, { signal } = {}) {
       const key = JSON.stringify([filters.from, filters.to, filters.teacherId || '', filters.studioId || ''])

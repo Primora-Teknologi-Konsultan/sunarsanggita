@@ -8,7 +8,7 @@ import StatCard from '@/components/admin/StatCard'
 import ScheduleFilters from '@/components/admin/schedules/ScheduleFilters'
 import LessonScheduleTable from '@/components/admin/schedules/LessonScheduleTable'
 import DetailScheduleDialog from '@/components/admin/schedules/DetailScheduleDialog'
-import ScheduleReadOnlyNotice from '@/components/admin/schedules/ScheduleReadOnlyNotice'
+import EditScheduleDialog from '@/components/admin/schedules/EditScheduleDialog'
 import AddScheduleDialog from '@/components/admin/schedules/AddScheduleDialog'
 import StudioRequestState from '@/components/admin/studios/StudioRequestState'
 import { SkeletonTable } from '@/components/common/DataLoadingBoundary'
@@ -20,7 +20,7 @@ import { getTeachers } from '@/services/teachers'
 import { isApiUuid } from '@/services/guardians'
 import { createScheduleReader } from '@/services/scheduleReader'
 import { apiScheduleStatistics, filterApiScheduleRows, scheduleApiError } from '@/services/schedules'
-import { scheduleDate, scheduleRange, scheduleWeekday, shiftScheduleDate, validScheduleDate, formatScheduleDate } from '@/utils/scheduleDates'
+import { scheduleDate, scheduleRange, scheduleWeekday, shiftScheduleDate, validScheduleDate, formatScheduleDate, scheduleDateForWeekday } from '@/utils/scheduleDates'
 import { paginateItems } from '@/utils/pagination'
 import { formatSchedulePeriod } from '@/utils/schedulePresentation'
 import { scheduleFormMessage } from '@/utils/creationCapacity'
@@ -57,11 +57,15 @@ export default function LessonSchedules() {
   const teachers = useApiResource(getTeachers, scheduleApiError), studios = useApiResource(getStudios, scheduleApiError), instruments = useApiResource(getInstruments, scheduleApiError)
   const slots = list.data?.slots || []
   const visibleFilters = { ...filters, day: routeDate ? scheduleWeekday(routeDate) : upcoming ? null : filters.day }
+  const selectedDate = routeDate || (upcoming ? today : filters.day == null ? anchor : scheduleDateForWeekday(anchor, filters.day))
   const rows = filterApiScheduleRows(list.data?.rows || [], visibleFilters)
   const pagination = paginateItems(rows, page, 6)
   const statistics = apiScheduleStatistics(slots, today)
   function changeFilter(key, value) {
-    if (key === 'day' && (routeDate || upcoming)) { if (routeDate) setAnchor(routeDate); setRouteFilters({}) }
+    if (key === 'day') {
+      setAnchor(scheduleDateForWeekday(rangeAnchor, value))
+      if (routeDate || upcoming) setRouteFilters(previous => { const next = new URLSearchParams(previous); next.delete('date'); next.delete('period'); return next })
+    }
     setFilters((previous) => ({ ...previous, [key]: value })); setPage(1)
   }
   function changePeriod(date) {
@@ -79,6 +83,18 @@ export default function LessonSchedules() {
     setFilters({ day: scheduleWeekday(record.date), studio: '', instrument: '', teacher: '', search: '' }); setPage(1)
     void list.load({ keepData: true })
   }
+  async function editedSchedule(record) {
+    reader.clear()
+    const results = await Promise.allSettled([reader.detail(record.scheduleId, { fresh: true }), reader.history(record.scheduleId, { fresh: true })])
+    const refreshError = results.some(result => result.status === 'rejected') ? 'Sebagian informasi terbaru belum berhasil dimuat. Muat ulang daftar atau Detail; jangan menyimpan perubahan ulang.' : ''
+    setPendingAction(null); setSavedSchedule({ ...record, refreshError })
+    if (record.observed) {
+      toast.info('Data jadwal sudah diperiksa.', { description: 'Periksa Detail dan riwayat sebelum membuat perubahan lain.' })
+      showSavedSchedule(record)
+    } else toast.success('Perubahan jadwal berhasil disimpan.', { description: 'Berlaku untuk seluruh siswa pada pertemuan ini.' })
+    if (refreshError) toast.warning(record.observed ? 'Sebagian data terbaru belum berhasil dimuat.' : 'Jadwal tersimpan, sebagian data belum dimuat.', { description: refreshError })
+    await list.load({ keepData: true })
+  }
   async function createdSchedule(record) {
     // Never use the create response's stale _count; read the committed detail.
     reader.clear()
@@ -92,16 +108,17 @@ export default function LessonSchedules() {
   return <div className="lesson-management">
     <AdminHeader today={today} breadcrumb="Jadwal Les" title="Manajemen Jadwal Les" subtitle="Kelola jadwal sesi les, pengajar, murid, dan kapasitas studio" />
     <div className="admin-stat-grid lesson-stat-grid">{statisticsConfig.map(({ id, ...stat }) => <StatCard key={id} {...stat} value={list.data ? statistics[id] : '—'} />)}</div>
+    {slots.some(slot => slot.status === 'DIBATALKAN') && <p className="schedule-field-help">Sesi dibatalkan tidak dihitung pada ringkasan.</p>}
     <p className="schedule-api-scope">{formatSchedulePeriod(range.first, range.last)} (WITA)</p>
-    <div className="schedule-period-controls"><label htmlFor="schedule-period-date">Pilih Tanggal</label><Button aria-label="Minggu sebelumnya" onClick={() => changePeriod(shiftScheduleDate(routeDate || anchor, -7))}><ChevronLeft size={18} aria-hidden="true" /></Button>
-      <DatePicker id="schedule-period-date" value={routeDate || anchor} onChange={(event) => changePeriod(event.target.value)} />
-      <Button aria-label="Minggu berikutnya" onClick={() => changePeriod(shiftScheduleDate(routeDate || anchor, 7))}><ChevronRight size={18} aria-hidden="true" /></Button><Button onClick={refresh}>Muat Ulang</Button>
+    <div className="schedule-period-controls"><label htmlFor="schedule-period-date">Pilih Tanggal</label><Button aria-label="Minggu sebelumnya" onClick={() => changePeriod(shiftScheduleDate(selectedDate, -7))}><ChevronLeft size={18} aria-hidden="true" /></Button>
+      <DatePicker id="schedule-period-date" value={selectedDate} onChange={(event) => changePeriod(event.target.value)} />
+      <Button aria-label="Minggu berikutnya" onClick={() => changePeriod(shiftScheduleDate(selectedDate, 7))}><ChevronRight size={18} aria-hidden="true" /></Button><Button onClick={refresh}>Muat Ulang</Button>
     </div>
     {(dateParameter && !routeDate || studioParameter && !isApiUuid(studioParameter) && studioParameter !== 'Visit') && <p className="schedule-api-notice" role="status">Sebagian pilihan pada tautan tidak tersedia. Silakan pilih tanggal atau Studio kembali.</p>}
     <ScheduleFilters filters={visibleFilters} teachers={catalogOptions(teachers.data, slots, 'teacherId', 'teacher')} studios={catalogOptions(studios.data, slots, 'studioId', 'studio')} instruments={catalogOptions(instruments.data, slots, 'instrumentId', 'instrument')}
       onChange={changeFilter} addButtonRef={addButtonRef} onAdd={() => setPendingAction({ type: 'add' })} />
 
-    {savedSchedule && <div className="schedule-saved-notice" role="status"><p>Jadwal tersimpan pada {formatScheduleDate(savedSchedule.date)} (WITA). Buka tanggal tersebut untuk melihatnya.</p>
+    {savedSchedule && <div className="schedule-saved-notice" role="status"><p>{savedSchedule.observed ? 'Data jadwal sudah diperiksa pada' : 'Jadwal tersimpan pada'} {formatScheduleDate(savedSchedule.date)} (WITA). {savedSchedule.observed ? 'Buka Detail untuk memeriksa riwayatnya.' : 'Buka tanggal tersebut untuk melihatnya.'}</p>
       {savedSchedule.refreshError && <p className="schedule-api-error">{scheduleFormMessage(savedSchedule.refreshError)}</p>}<Button className="schedule-cancel" onClick={() => showSavedSchedule(savedSchedule)}>Lihat Jadwal {formatScheduleDate(savedSchedule.date)}</Button></div>}
     {[['pengajar', teachers], ['studio', studios], ['instrumen', instruments]].map(([label, request]) => request.status === 'error' && <StudioRequestState key={label} request={{ ...request, error: scheduleFormMessage(request.error) }} label={`pilihan ${label}`} />)}
     <div aria-busy={list.status === 'loading'}>
@@ -117,6 +134,6 @@ export default function LessonSchedules() {
       onEnrollmentChange={() => list.load({ keepData: true })} onOpenChange={(open) => { if (!open) setPendingAction(null) }} onEdit={() => { queuedEditRef.current = { ...pendingAction, type: 'edit' }; setPendingAction(null) }}
       onAfterClose={() => { const queued = queuedEditRef.current; queuedEditRef.current = null; if (queued) setPendingAction(queued) }} />}
     {pendingAction?.type === 'add' && <AddScheduleDialog reader={reader} teachers={teachers} studios={studios} instruments={instruments} onCreated={createdSchedule} onFound={(record) => { showSavedSchedule(record); toast.info('Jadwal ditemukan. Tidak ada jadwal baru yang dibuat.') }} returnFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
-    {pendingAction?.type === 'edit' && <ScheduleReadOnlyNotice type="edit" returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
+    {pendingAction?.type === 'edit' && <EditScheduleDialog scheduleId={pendingAction.scheduleId} reader={reader} teachers={teachers} studios={studios} instruments={instruments} onSaved={editedSchedule} returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
   </div>
 }

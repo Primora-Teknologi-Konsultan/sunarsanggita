@@ -5,6 +5,13 @@ import { scheduleDate, scheduleTime, scheduleWeekday, validScheduleDate } from '
 
 export const scheduleStatusLabels = { DIBUKA: 'Dibuka', DITUTUP: 'Ditutup', DIBATALKAN: 'Dibatalkan', SELESAI: 'Selesai' }
 export const confirmationLabels = { MENUNGGU: 'Menunggu', DIKONFIRMASI: 'Dikonfirmasi', DIBATALKAN: 'Dibatalkan' }
+// Backend c0bf579 schedule.service.ts uses confirmationStatus != DIBATALKAN
+// for active enrollments. The schema has no separate active/status field.
+// Unknown values fail closed; scheduleFromApi validates the actual enum.
+export const isActiveScheduleEnrollment = row => ['MENUNGGU', 'DIKONFIRMASI'].includes(row.confirmationStatus)
+// A canceled session no longer has active participants, even though the
+// backend intentionally preserves enrollment confirmation values for history.
+export const activeSessionEnrollments = slot => slot.status === 'DIBATALKAN' ? [] : (slot.enrollments || []).filter(isActiveScheduleEnrollment)
 const count = (value) => Number.isSafeInteger(value) && value >= 0
 const timestamp = (value) => typeof value === 'string' && Number.isFinite(Date.parse(value))
 
@@ -30,7 +37,7 @@ export function scheduleFromApi(row, detail = false) {
       return { enrollmentId: item.id, studentId: item.studentId, student: item.student.name, confirmationStatus: item.confirmationStatus }
     })
     if (new Set(result.enrollments.map((item) => item.enrollmentId)).size !== result.enrollments.length) throw new Error('Enrollment ganda pada respons server.')
-    result.classUsed = result.enrollments.filter((item) => item.confirmationStatus !== 'DIBATALKAN').length
+    result.classUsed = result.enrollments.filter(isActiveScheduleEnrollment).length
   }
   return { ...result, classRemaining: Math.max(0, result.classCapacity - result.classUsed) }
 }
@@ -64,26 +71,31 @@ export async function getScheduleHistory(id, options = {}) {
   if (!Array.isArray(rows) || rows.some((row) => !isApiUuid(row.id) || !timestamp(row.createdAt) || typeof row.action !== 'string' || typeof row.actor?.name !== 'string')) throw new Error('Format riwayat perubahan jadwal tidak sesuai.')
   return rows.map(({ id, action, reason, createdAt, actor }) => ({ id, action, reason: reason || '', createdAt, actorName: actor.name }))
 }
-export async function getStudioCapacity(date, startTime, options = {}) {
+export async function getStudioCapacity(date, startTime, { excludeScheduleId, ...options } = {}) {
+  if (excludeScheduleId && !isApiUuid(excludeScheduleId)) throw new Error('Identitas sesi untuk pemeriksaan kapasitas tidak valid.')
   if (!validScheduleDate(date) || !/^([01]\d|2[0-3]):(00|30)$/.test(startTime)) throw new Error('Interval kapasitas tidak valid.')
-  const data = responseData(await api.get('/capacity/studios', { ...options, params: { date, startTime } }))
+  const data = responseData(await api.get('/capacity/studios', { ...options, params: { date, startTime, ...(excludeScheduleId ? { excludeScheduleId } : {}) } }))
   if (data.date !== date || data.startTime !== startTime || !Array.isArray(data.studios) || data.studios.some((row) => !isApiUuid(row.studioId) || typeof row.name !== 'string' || !count(row.used) || !Number.isSafeInteger(row.capacity) || row.capacity < 1 || !count(row.remaining) || typeof row.isFull !== 'boolean')) throw new Error('Format kapasitas studio dari server tidak sesuai.')
   return { date, startTime, endTime: data.endTime, studios: data.studios.map(({ studioId, name, used, capacity, remaining, isFull }) => ({ studioId, name, used, capacity, remaining, isFull })) }
 }
 
 export function enrollmentRows(slot, detailState = 'ready', detailError = '') {
   const base = { ...slot, enrollments: undefined, detailState, detailError }
+  if (slot.status === 'DIBATALKAN') return [{ ...base, id: slot.scheduleId, enrollmentId: null, studentId: null, student: 'Sesi dibatalkan', confirmationStatus: null, rowType: 'canceled', classUsed: 0, classRemaining: 0 }]
   if (!slot.enrollments) return [{ ...base, id: slot.scheduleId, enrollmentId: null, studentId: null, student: detailState === 'limited' ? 'Detail siswa belum dimuat otomatis' : 'Data siswa belum berhasil dimuat', confirmationStatus: null, rowType: 'unavailable' }]
-  if (!slot.enrollments.length) return [{ ...base, id: slot.scheduleId, enrollmentId: null, studentId: null, student: 'Belum ada enrollment siswa', confirmationStatus: null, rowType: 'empty' }]
-  return slot.enrollments.map((item) => ({ ...base, ...item, id: item.enrollmentId, rowType: 'enrollment' }))
+  const active = slot.enrollments.filter(isActiveScheduleEnrollment)
+  // Keep an empty session visible even if its roster contains canceled history.
+  if (!active.length) return [{ ...base, id: slot.scheduleId, enrollmentId: null, studentId: null, student: 'Belum ada peserta aktif', confirmationStatus: null, rowType: 'empty' }]
+  return active.map((item) => ({ ...base, ...item, id: item.enrollmentId, rowType: 'enrollment' }))
 }
 export function filterApiScheduleRows(rows, filters) {
   const search = filters.search.trim().toLocaleLowerCase('id-ID')
-  return rows.filter((row) => (filters.day == null || row.day === filters.day) && (!filters.instrument || row.instrumentId === filters.instrument) && (filters.studio !== 'Visit' || row.locationType === 'visit') && (!search || (row.studentId && row.student.toLocaleLowerCase('id-ID').includes(search)) || row.teacher.toLocaleLowerCase('id-ID').includes(search)))
+  return rows.filter((row) => (!row.enrollmentId || isActiveScheduleEnrollment(row)) && (filters.day == null || row.day === filters.day) && (!filters.instrument || row.instrumentId === filters.instrument) && (filters.studio !== 'Visit' || row.locationType === 'visit') && (!search || (row.studentId && row.student.toLocaleLowerCase('id-ID').includes(search)) || row.teacher.toLocaleLowerCase('id-ID').includes(search)))
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.scheduleId.localeCompare(b.scheduleId) || a.id.localeCompare(b.id))
 }
 export function apiScheduleStatistics(slots, today) {
-  return { total: slots.length, today: slots.filter((row) => row.date === today).length, upcoming: slots.filter((row) => row.date > today).length, visit: slots.filter((row) => row.locationType === 'visit').length }
+  const active = [...new Map(slots.filter(slot => slot.status !== 'DIBATALKAN').map(slot => [slot.scheduleId, slot])).values()]
+  return { total: active.length, today: active.filter((row) => row.date === today).length, upcoming: active.filter((row) => row.date > today).length, visit: active.filter((row) => row.locationType === 'visit').length }
 }
 export function scheduleApiError(error) {
   const status = error.response?.status

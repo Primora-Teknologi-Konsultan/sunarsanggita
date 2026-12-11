@@ -38,8 +38,11 @@ try {
     } finally { active-- }
   }
   const mapped = service.scheduleFromApi(detail(), true), rows = service.enrollmentRows(mapped)
-  assert.equal(rows.length, 2); assert.equal(rows[0].scheduleId, rows[1].scheduleId); assert.notEqual(rows[0].id, rows[1].id)
-  assert.equal(rows[0].id, uuid(101)); assert.equal(rows[1].confirmationStatus, 'DIBATALKAN')
+  assert.equal(rows.length, 1); assert.equal(rows[0].id, uuid(101))
+  assert.equal(mapped.enrollments[1].confirmationStatus, 'DIBATALKAN', 'Inactive history is preserved in detail')
+  const shared = detail(); shared.enrollments[1].confirmationStatus = 'DIKONFIRMASI'
+  const sharedRows = service.enrollmentRows(service.scheduleFromApi(shared, true))
+  assert.equal(sharedRows.length, 2); assert.equal(sharedRows[0].scheduleId, sharedRows[1].scheduleId); assert.notEqual(sharedRows[0].id, sharedRows[1].id)
   assert.equal(mapped.classUsed, 1); assert.equal(mapped.classRemaining, 3)
   assert.equal(service.apiScheduleStatistics([mapped], '2026-12-08').total, 1)
   const empty = service.enrollmentRows(service.scheduleFromApi({ ...base(), enrollments: [] }, true))[0]
@@ -76,7 +79,7 @@ try {
   const reader = createScheduleReader(), options = dates.scheduleRange('2026-12-08')
   const start = calls.length
   const loaded = await reader.load(options)
-  assert.equal(loaded.rows.length, 4)
+  assert.equal(loaded.rows.length, 2)
   assert.equal(calls.length - start, 3)
   await Promise.all([reader.detail(uuid(1)), reader.detail(uuid(1)), reader.load(options)])
   assert.equal(calls.length - start, 3)

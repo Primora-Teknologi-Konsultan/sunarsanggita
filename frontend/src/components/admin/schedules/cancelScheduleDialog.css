@@ -1,0 +1,12 @@
+.cancel-schedule-dialog { max-width: 640px; }
+.cancel-schedule-dialog .schedule-dialog-header-icon { color: #b42336; }
+.cancel-schedule-dialog form { display: grid; gap: 1rem; min-width: 0; }
+.cancel-schedule-dialog h3 { font-size: 1rem; font-weight: 600; margin-bottom: .5rem; }
+.cancel-session-summary, .cancel-session-inspection { border: 1px solid #deddfa; background: #f2f2ff; border-radius: 1rem; padding: 1rem; overflow-wrap: anywhere; }
+.cancel-schedule-dialog ul { list-style: disc; padding-left: 1.25rem; overflow-wrap: anywhere; }
+.cancel-schedule-dialog textarea { width: 100%; min-height: 6rem; resize: vertical; font: inherit; border: 1px solid #a7a7ac; border-radius: .875rem; padding: .75rem 1rem; }
+.cancel-schedule-dialog textarea:focus-visible { outline: 3px solid #5666f1; outline-offset: 3px; }
+.cancel-schedule-dialog .cancel-session-confirm { background: #b42336; color: white; }
+.cancel-schedule-dialog .cancel-session-confirm:hover { background: #931c2b; }
+.schedule-cancellation-note { font-size: .875rem; color: #4a5568; margin: .75rem 0; }
+@media (max-width: 550px) { .cancel-schedule-dialog textarea { font-size: 1rem; } .cancel-schedule-dialog .schedule-dialog-footer { flex-direction: column-reverse; } .cancel-schedule-dialog .schedule-dialog-footer button { width: 100%; } }

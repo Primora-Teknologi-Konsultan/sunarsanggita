@@ -23,6 +23,7 @@ function PhysicalCapacity({ slot, reader }) {
 }
 
 export default function ApiScheduleCapacity({ slot, reader, showClass = true }) {
+  if (slot.status === 'DIBATALKAN') return <p className="schedule-api-secondary">Sesi dibatalkan. Tidak memakai kapasitas aktif.</p>
   return <div className="schedule-api-capacity">
     {showClass && <p>Sesi: <strong>{slot.classUsed}/{slot.classCapacity}</strong><span className="schedule-api-secondary">Tersedia {slot.classRemaining} tempat dalam sesi ini</span></p>}
     {slot.locationType === 'visit' ? <span className="schedule-api-secondary">Visit tidak memakai tempat Studio.</span> : <PhysicalCapacity slot={slot} reader={reader} />}

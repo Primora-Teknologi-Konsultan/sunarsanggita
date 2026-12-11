@@ -22,6 +22,10 @@ export function scheduleRange(anchor, mode = 'week') {
   const last = mode === 'day' ? first : shiftScheduleDate(first, 6)
   return { first, last, from: `${first}T00:00:00+08:00`, to: `${last}T23:59:59.999+08:00` }
 }
+export function scheduleDateForWeekday(anchor, weekday) {
+  if (!validScheduleDate(anchor) || !Number.isInteger(weekday) || weekday < 0 || weekday > 6) throw new Error('Tanggal atau hari jadwal tidak valid.')
+  return shiftScheduleDate(scheduleRange(anchor).first, (weekday + 6) % 7)
+}
 export const formatScheduleDate = (date) => new Intl.DateTimeFormat('id-ID', { timeZone: scheduleTimeZone, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${date}T12:00:00+08:00`))
 export const formatScheduleTimestamp = (value) => new Intl.DateTimeFormat('id-ID', { timeZone: scheduleTimeZone, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 export function scheduleCapacityInterval(slot) {

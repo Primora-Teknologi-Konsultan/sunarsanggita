@@ -1,0 +1,21 @@
+.schedule-transfer-form { min-width: 0; }
+.schedule-transfer-form button.app-date-control { padding-left: 59px; padding-right: .875rem; }
+.schedule-transfer-form h3 { display: flex; align-items: center; gap: .6rem; }
+.schedule-transfer-fields[hidden] { display: none; }
+.schedule-transfer-fields { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 1rem; }
+.schedule-transfer-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.schedule-transfer-form textarea { width: 100%; min-height: 6rem; padding: .8rem 1rem; border: 1px solid #d9ddeb; border-radius: .75rem; font: inherit; resize: vertical; background: white; }
+.schedule-transfer-form textarea:focus-visible { outline: 3px solid #5666f1; outline-offset: 3px; }
+.schedule-transfer-info, .schedule-transfer-confirm { padding: 1rem; border: 1px solid #deddfa; border-radius: 1rem; background: #f2f2ff; min-width: 0; overflow-wrap: anywhere; }
+.schedule-transfer-summary { display: grid; gap: .7rem; margin: 1rem 0; }
+.schedule-transfer-summary > div { display: grid; grid-template-columns: minmax(6rem, .7fr) minmax(0, 2fr); gap: .7rem; }
+.schedule-transfer-summary dt { font-weight: 600; }
+.schedule-transfer-summary dd { margin: 0; overflow-wrap: anywhere; }
+.schedule-transfer-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
+.schedule-transfer-form summary { cursor: pointer; padding: .7rem 0; min-height: 44px; }
+.schedule-transfer-form [tabindex="-1"]:focus-visible, .schedule-transfer-form summary:focus-visible { outline: 3px solid #5666f1; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .schedule-transfer-dates { grid-template-columns: minmax(0, 1fr); }
+  .schedule-transfer-actions > button { width: 100%; }
+  .schedule-transfer-summary > div { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+}

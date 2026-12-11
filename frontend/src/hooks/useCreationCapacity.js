@@ -4,16 +4,17 @@ import { scheduleCreationIntervals } from '@/services/scheduleCreation'
 import { scheduleApiError } from '@/services/schedules'
 import { creationCapacityContext, scheduleFormMessage, summarizeCreationCapacity } from '@/utils/creationCapacity'
 
-export function useCreationCapacity(form, studio, reader) {
+export function useCreationCapacity(form, studio, reader, { excludeScheduleId = '' } = {}) {
   const [attempt, setAttempt] = useState(0)
-  const context = creationCapacityContext(form, studio)
+  const baseContext = creationCapacityContext(form, studio)
+  const context = baseContext && excludeScheduleId ? JSON.stringify({ ...JSON.parse(baseContext), excludeScheduleId }) : baseContext
   const key = `${context}:${attempt}`
   const fetcher = useCallback(async ({ signal }) => {
     if (!context) return null
     const input = JSON.parse(context)
     try {
       const rows = await Promise.all(input.dates.flatMap(date => scheduleCreationIntervals({ ...input, date })).map(async (interval) => {
-        const data = await reader.capacity(interval.date, interval.startTime, { signal, fresh: attempt > 0 })
+        const data = await reader.capacity(interval.date, interval.startTime, { signal, fresh: attempt > 0, ...(input.excludeScheduleId ? { excludeScheduleId: input.excludeScheduleId } : {}) })
         return { ...interval, studio: data.studios.find((row) => row.studioId === input.studioId) || null }
       }))
       return { key, rows, summary: summarizeCreationCapacity(rows, input.maxCapacity) }
