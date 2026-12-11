@@ -23,7 +23,7 @@ export default function AdminSidebar({ onLogout, onNavigate }) {
       <nav aria-label="Navigasi admin">
         {items.map(({ path, label, icon: Icon }) => (
           <NavLink key={path} to={`/admin/${path}`} onClick={onNavigate} end className={({ isActive }) => `admin-nav-link${isActive ? ' is-active' : ''}`}>
-            <Icon size={22} aria-hidden="true" /><span>{label}</span>
+            <span className="admin-nav-content"><Icon size={22} aria-hidden="true" /><span>{label}</span></span>
           </NavLink>
         ))}
       </nav>
