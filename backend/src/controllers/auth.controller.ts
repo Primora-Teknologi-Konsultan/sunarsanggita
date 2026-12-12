@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { AppError } from "../errors/app-error.js";
 import { signAccessToken } from "../lib/jwt.js";
 import { prisma } from "../lib/prisma.js";
+import { clearLoginFailures, recordLoginFailure } from "../middleware/login-rate-limit.js";
 import { UserRole } from "@prisma/client";
 
 export const authController = {
@@ -17,8 +18,10 @@ export const authController = {
     const secret = isAdminLogin ? req.body.password : req.body.pin;
     const expectedRole = isAdminLogin ? UserRole.ADMIN : UserRole.PENGAJAR;
     if (!user?.isActive || user.role !== expectedRole || !await bcrypt.compare(secret, user.passwordHash)) {
+      recordLoginFailure(req);
       throw new AppError(401, "Identitas atau kredensial login salah");
     }
+    clearLoginFailures(req, res);
     const token = signAccessToken({ sub: user.id, role: user.role, teacherId: user.teacher?.id });
     res.json({
       success: true,
