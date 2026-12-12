@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { randomInt, randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
-import { Prisma, UserRole } from "@prisma/client";
+import { Prisma, StudentStatus, UserRole } from "@prisma/client";
 import { AppError } from "../errors/app-error.js";
 import { prisma } from "../lib/prisma.js";
 import { created, ok, removed, updated } from "../utils/crud-response.js";
@@ -147,6 +147,19 @@ export const studentController = {
     if (!data) throw new AppError(404, "Siswa tidak ditemukan");
     return ok(res, data);
   },
+  async listStatusHistory(req: Request, res: Response) {
+    const student = await prisma.student.findUnique({
+      where: { id: idOf(req) },
+      select: {
+        statusHistory: {
+          include: { actor: { select: { id: true, name: true } } },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        },
+      },
+    });
+    if (!student) throw new AppError(404, "Siswa tidak ditemukan");
+    return ok(res, student.statusHistory);
+  },
   async create(req: Request, res: Response) {
     const { instrumentIds, ...data } = req.body;
     if (data.guardianId && !await prisma.guardian.findUnique({ where: { id: data.guardianId } })) throw new AppError(404, "Wali tidak ditemukan");
@@ -164,21 +177,51 @@ export const studentController = {
   },
   async update(req: Request, res: Response) {
     const id = idOf(req);
-    if (!await prisma.student.findUnique({ where: { id } })) throw new AppError(404, "Siswa tidak ditemukan");
-    const { instrumentIds, ...data } = req.body;
+    const { instrumentIds, statusReason, ...data } = req.body;
     if (data.guardianId && !await prisma.guardian.findUnique({ where: { id: data.guardianId } })) throw new AppError(404, "Wali tidak ditemukan");
     if (instrumentIds) {
       const count = await prisma.instrument.count({ where: { id: { in: instrumentIds }, isActive: true } });
       if (count !== instrumentIds.length) throw new AppError(400, "Satu atau lebih instrumen siswa tidak valid atau tidak aktif");
     }
     const result = await prisma.$transaction(async (tx) => {
+      // Keep status history and contact validation consistent across concurrent edits.
+      const [current] = await tx.$queryRaw<Array<{
+        status: StudentStatus;
+        guardianId: string | null;
+        whatsapp: string | null;
+      }>>`
+        SELECT "status", "id_wali" AS "guardianId", "no_whatsapp" AS "whatsapp"
+        FROM "siswa" WHERE "id" = ${id}::uuid FOR UPDATE
+      `;
+      if (!current) throw new AppError(404, "Siswa tidak ditemukan");
+
+      if (data.guardianId !== undefined || data.whatsapp !== undefined) {
+        const guardianId = data.guardianId === undefined ? current.guardianId : data.guardianId;
+        const whatsapp = data.whatsapp === undefined ? current.whatsapp : data.whatsapp;
+        if (!guardianId && !whatsapp) {
+          throw new AppError(400, "Siswa tanpa wali wajib memiliki nomor WhatsApp sendiri");
+        }
+      }
+
       if (instrumentIds) {
         await tx.studentInstrument.deleteMany({ where: { studentId: id } });
         await tx.studentInstrument.createMany({
           data: instrumentIds.map((instrumentId: string, index: number) => ({ studentId: id, instrumentId, isPrimary: index === 0 })),
         });
       }
-      return tx.student.update({ where: { id }, data, include: studentInclude });
+      const student = await tx.student.update({ where: { id }, data, include: studentInclude });
+      if (student.status !== current.status) {
+        await tx.studentStatusHistory.create({
+          data: {
+            studentId: id,
+            actorUserId: req.auth!.userId,
+            previousStatus: current.status,
+            newStatus: student.status,
+            reason: statusReason,
+          },
+        });
+      }
+      return student;
     });
     return updated(res, "Siswa berhasil diperbarui", result);
   },
@@ -186,6 +229,9 @@ export const studentController = {
     const id = idOf(req);
     if (!await prisma.student.findUnique({ where: { id } })) throw new AppError(404, "Siswa tidak ditemukan");
     if (await prisma.enrollment.count({ where: { studentId: id } })) throw new AppError(409, "Siswa memiliki riwayat pendaftaran; ubah status menjadi NONAKTIF");
+    if (await prisma.studentStatusHistory.count({ where: { studentId: id } })) {
+      throw new AppError(409, "Siswa memiliki riwayat status; ubah status menjadi NONAKTIF");
+    }
     await prisma.student.delete({ where: { id } });
     return removed(res);
   },

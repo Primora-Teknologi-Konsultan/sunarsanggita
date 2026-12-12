@@ -22,3 +22,8 @@ enrollmentRouter.use(requireAuth);
 enrollmentRouter.get("/:id", validate(idSchema), asyncHandler(enrollmentController.get));
 enrollmentRouter.patch("/:id/confirmation", allowRoles(UserRole.ADMIN), validate(confirmationSchema), asyncHandler(enrollmentController.updateConfirmation));
 enrollmentRouter.patch("/:id/attendance", allowRoles(UserRole.ADMIN, UserRole.PENGAJAR), validate(attendanceSchema), asyncHandler(enrollmentController.updateAttendance));
+
+enrollmentRouter.post("/:id/transfer", allowRoles(UserRole.ADMIN), validate(Joi.object({
+  body: Joi.object({ targetScheduleId: id, reason: Joi.string().trim().min(1).max(1000).required() }).required(),
+  params: Joi.object({ id }), query: Joi.object().empty({}),
+})), asyncHandler(enrollmentController.transfer));

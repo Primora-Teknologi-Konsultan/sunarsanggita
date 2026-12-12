@@ -4,6 +4,7 @@ import { NotificationStatus } from "@prisma/client";
 import { env } from "../config/env.js";
 import { AppError } from "../errors/app-error.js";
 import { prisma } from "../lib/prisma.js";
+import { guardianMessageService } from "../services/guardian-message.service.js";
 
 type WahaWebhook = {
   id?: string;
@@ -38,7 +39,13 @@ export const wahaWebhookController = {
     const event = req.body as WahaWebhook;
     if (event.session !== env.wahaSession) throw new AppError(400, "Session webhook WAHA tidak dikenal");
 
-    if (event.event === "message.ack" && event.payload?.id && event.payload.ackName === "ERROR") {
+    if (event.event === "message") {
+      await guardianMessageService.recordAndClassifyIncoming({
+        session: event.session,
+        eventTimestamp: event.timestamp,
+        payload: event.payload,
+      });
+    } else if (event.event === "message.ack" && event.payload?.id && event.payload.ackName === "ERROR") {
       await prisma.notification.updateMany({
         where: { externalMessageId: event.payload.id },
         data: { status: NotificationStatus.GAGAL, errorMessage: "WAHA melaporkan kegagalan pengiriman" },
