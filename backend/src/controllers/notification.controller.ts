@@ -1,6 +1,9 @@
 import type { Request, Response } from "express";
 import { NotificationStatus, NotificationType, Prisma, RecipientType } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
+import { AppError } from "../errors/app-error.js";
+import { notificationService } from "../services/notification.service.js";
+import { wahaService } from "../services/waha.service.js";
 
 export const notificationController = {
   async list(req: Request, res: Response) {
@@ -36,15 +39,26 @@ export const notificationController = {
     res.json({ success: true, data, meta: { summary } });
   },
   async processMock(_req: Request, res: Response) {
-    const due = await prisma.notification.findMany({
-      where: { status: NotificationStatus.TERJADWAL, scheduledAt: { lte: new Date() } }, take: 100,
+    const data = await notificationService.processDue("mock");
+    res.json({ success: true, message: "Notifikasi diproses menggunakan mock sender", data });
+  },
+  async processWaha(_req: Request, res: Response) {
+    if (!wahaService.isConfigured()) throw new AppError(503, "WAHA belum dikonfigurasi");
+    const data = await notificationService.processDue("waha");
+    res.json({ success: data.failed === 0, message: "Antrean notifikasi diproses melalui WAHA", data });
+  },
+  async retry(req: Request, res: Response) {
+    const result = await prisma.notification.updateMany({
+      where: { id: req.params.id as string, status: NotificationStatus.GAGAL },
+      data: {
+        status: NotificationStatus.TERJADWAL,
+        scheduledAt: new Date(),
+        sentAt: null,
+        externalMessageId: null,
+        errorMessage: null,
+      },
     });
-    if (due.length) {
-      await prisma.notification.updateMany({
-        where: { id: { in: due.map((item) => item.id) } },
-        data: { status: NotificationStatus.TERKIRIM, sentAt: new Date(), attemptCount: { increment: 1 } },
-      });
-    }
-    res.json({ success: true, message: "Notifikasi diproses menggunakan mock sender", data: { processed: due.length } });
+    if (!result.count) throw new AppError(409, "Hanya notifikasi gagal yang dapat dicoba ulang");
+    res.json({ success: true, message: "Notifikasi dijadwalkan ulang" });
   },
 };

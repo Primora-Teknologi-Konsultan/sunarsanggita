@@ -17,7 +17,14 @@ const listSchema = Joi.object({
     search: Joi.string().trim().max(100),
   }),
 });
+const idSchema = Joi.object({
+  body: Joi.object().empty({}),
+  params: Joi.object({ id: Joi.string().guid({ version: "uuidv4" }).required() }),
+  query: Joi.object().empty({}),
+});
 export const notificationRouter = Router();
 notificationRouter.use(requireAuth, allowRoles(UserRole.ADMIN));
 notificationRouter.get("/", validate(listSchema), asyncHandler(notificationController.list));
 notificationRouter.post("/process-mock", asyncHandler(notificationController.processMock));
+notificationRouter.post("/process", asyncHandler(notificationController.processWaha));
+notificationRouter.post("/:id/retry", validate(idSchema), asyncHandler(notificationController.retry));

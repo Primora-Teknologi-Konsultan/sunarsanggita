@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { randomInt, randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
 import { Prisma, UserRole } from "@prisma/client";
 import { AppError } from "../errors/app-error.js";
@@ -7,9 +8,14 @@ import { created, ok, removed, updated } from "../utils/crud-response.js";
 
 const idOf = (req: Request) => req.params.id as string;
 const teacherInclude = {
-  user: { select: { id: true, name: true, email: true, isActive: true } },
+  user: { select: { id: true, name: true, isActive: true } },
   instruments: { include: { instrument: true } },
+  studios: { include: { studio: { include: { branch: true } } } },
 } satisfies Prisma.TeacherInclude;
+const studentInclude = {
+  guardian: true,
+  instruments: { include: { instrument: true }, orderBy: { isPrimary: "desc" as const } },
+} satisfies Prisma.StudentInclude;
 
 export const instrumentController = {
   async list(_req: Request, res: Response) {
@@ -39,29 +45,61 @@ export const instrumentController = {
   },
 };
 
-export const studioController = {
+export const branchController = {
   async list(_req: Request, res: Response) {
-    return ok(res, await prisma.studio.findMany({ orderBy: { name: "asc" } }));
+    return ok(res, await prisma.branch.findMany({ include: { studios: true }, orderBy: { name: "asc" } }));
   },
   async get(req: Request, res: Response) {
-    const data = await prisma.studio.findUnique({ where: { id: idOf(req) } });
+    const data = await prisma.branch.findUnique({ where: { id: idOf(req) }, include: { studios: true } });
+    if (!data) throw new AppError(404, "Cabang tidak ditemukan");
+    return ok(res, data);
+  },
+  async create(req: Request, res: Response) {
+    return created(res, "Cabang berhasil dibuat", await prisma.branch.create({ data: req.body }));
+  },
+  async update(req: Request, res: Response) {
+    const id = idOf(req);
+    if (!await prisma.branch.findUnique({ where: { id } })) throw new AppError(404, "Cabang tidak ditemukan");
+    return updated(res, "Cabang berhasil diperbarui", await prisma.branch.update({ where: { id }, data: req.body }));
+  },
+  async remove(req: Request, res: Response) {
+    const id = idOf(req);
+    if (!await prisma.branch.findUnique({ where: { id } })) throw new AppError(404, "Cabang tidak ditemukan");
+    if (await prisma.studio.count({ where: { branchId: id } })) throw new AppError(409, "Cabang yang memiliki studio/ruang tidak boleh dihapus");
+    await prisma.branch.delete({ where: { id } });
+    return removed(res);
+  },
+};
+
+export const studioController = {
+  async list(_req: Request, res: Response) {
+    return ok(res, await prisma.studio.findMany({ include: { branch: true }, orderBy: { name: "asc" } }));
+  },
+  async get(req: Request, res: Response) {
+    const data = await prisma.studio.findUnique({ where: { id: idOf(req) }, include: { branch: true } });
     if (!data) throw new AppError(404, "Studio tidak ditemukan");
     return ok(res, data);
   },
   async create(req: Request, res: Response) {
-    return created(res, "Studio berhasil dibuat", await prisma.studio.create({ data: req.body }));
+    if (!await prisma.branch.findFirst({ where: { id: req.body.branchId, isActive: true } })) {
+      throw new AppError(404, "Cabang aktif tidak ditemukan");
+    }
+    return created(res, "Studio berhasil dibuat", await prisma.studio.create({ data: req.body, include: { branch: true } }));
   },
   async update(req: Request, res: Response) {
     const id = idOf(req);
     const current = await prisma.studio.findUnique({ where: { id } });
     if (!current) throw new AppError(404, "Studio tidak ditemukan");
+    if (req.body.branchId && !await prisma.branch.findFirst({ where: { id: req.body.branchId, isActive: true } })) {
+      throw new AppError(404, "Cabang aktif tidak ditemukan");
+    }
     if (req.body.maxCapacity) {
       const largestSlot = await prisma.scheduleSlot.aggregate({ where: { studioId: id }, _max: { capacity: true } });
       if ((largestSlot._max.capacity ?? 0) > req.body.maxCapacity) {
         throw new AppError(409, `Kapasitas tidak boleh lebih kecil dari slot yang sudah ada (${largestSlot._max.capacity})`);
       }
     }
-    return updated(res, "Studio berhasil diperbarui", await prisma.studio.update({ where: { id }, data: req.body }));
+    return updated(res, "Studio berhasil diperbarui", await prisma.studio.update({ where: { id }, data: req.body, include: { branch: true } }));
   },
   async remove(req: Request, res: Response) {
     const id = idOf(req);
@@ -102,22 +140,47 @@ export const guardianController = {
 
 export const studentController = {
   async list(_req: Request, res: Response) {
-    return ok(res, await prisma.student.findMany({ include: { guardian: true }, orderBy: { name: "asc" } }));
+    return ok(res, await prisma.student.findMany({ include: studentInclude, orderBy: { name: "asc" } }));
   },
   async get(req: Request, res: Response) {
-    const data = await prisma.student.findUnique({ where: { id: idOf(req) }, include: { guardian: true } });
+    const data = await prisma.student.findUnique({ where: { id: idOf(req) }, include: studentInclude });
     if (!data) throw new AppError(404, "Siswa tidak ditemukan");
     return ok(res, data);
   },
   async create(req: Request, res: Response) {
-    if (!await prisma.guardian.findUnique({ where: { id: req.body.guardianId } })) throw new AppError(404, "Wali tidak ditemukan");
-    return created(res, "Siswa berhasil dibuat", await prisma.student.create({ data: req.body, include: { guardian: true } }));
+    const { instrumentIds, ...data } = req.body;
+    if (data.guardianId && !await prisma.guardian.findUnique({ where: { id: data.guardianId } })) throw new AppError(404, "Wali tidak ditemukan");
+    if (!data.guardianId && !data.whatsapp) throw new AppError(400, "Siswa tanpa wali wajib memiliki nomor WhatsApp sendiri");
+    const instruments = await prisma.instrument.count({ where: { id: { in: instrumentIds }, isActive: true } });
+    if (instruments !== instrumentIds.length) throw new AppError(400, "Satu atau lebih instrumen siswa tidak valid atau tidak aktif");
+    const result = await prisma.student.create({
+      data: {
+        ...data,
+        instruments: { create: instrumentIds.map((instrumentId: string, index: number) => ({ instrumentId, isPrimary: index === 0 })) },
+      },
+      include: studentInclude,
+    });
+    return created(res, "Siswa berhasil dibuat", result);
   },
   async update(req: Request, res: Response) {
     const id = idOf(req);
     if (!await prisma.student.findUnique({ where: { id } })) throw new AppError(404, "Siswa tidak ditemukan");
-    if (req.body.guardianId && !await prisma.guardian.findUnique({ where: { id: req.body.guardianId } })) throw new AppError(404, "Wali tidak ditemukan");
-    return updated(res, "Siswa berhasil diperbarui", await prisma.student.update({ where: { id }, data: req.body, include: { guardian: true } }));
+    const { instrumentIds, ...data } = req.body;
+    if (data.guardianId && !await prisma.guardian.findUnique({ where: { id: data.guardianId } })) throw new AppError(404, "Wali tidak ditemukan");
+    if (instrumentIds) {
+      const count = await prisma.instrument.count({ where: { id: { in: instrumentIds }, isActive: true } });
+      if (count !== instrumentIds.length) throw new AppError(400, "Satu atau lebih instrumen siswa tidak valid atau tidak aktif");
+    }
+    const result = await prisma.$transaction(async (tx) => {
+      if (instrumentIds) {
+        await tx.studentInstrument.deleteMany({ where: { studentId: id } });
+        await tx.studentInstrument.createMany({
+          data: instrumentIds.map((instrumentId: string, index: number) => ({ studentId: id, instrumentId, isPrimary: index === 0 })),
+        });
+      }
+      return tx.student.update({ where: { id }, data, include: studentInclude });
+    });
+    return updated(res, "Siswa berhasil diperbarui", result);
   },
   async remove(req: Request, res: Response) {
     const id = idOf(req);
@@ -138,35 +201,54 @@ export const teacherController = {
     return ok(res, data);
   },
   async create(req: Request, res: Response) {
-    const { name, email, password, whatsapp, instrumentIds } = req.body;
+    const { name, whatsapp, instrumentIds, studioIds } = req.body;
     const instruments = await prisma.instrument.count({ where: { id: { in: instrumentIds }, isActive: true } });
     if (instruments !== instrumentIds.length) throw new AppError(400, "Satu atau lebih instrumen tidak valid atau tidak aktif");
+    const studios = await prisma.studio.count({ where: { id: { in: studioIds }, isActive: true } });
+    if (studios !== studioIds.length) throw new AppError(400, "Satu atau lebih studio penempatan tidak valid atau tidak aktif");
+    const initialPin = randomInt(0, 1_000_000).toString().padStart(6, "0");
     const data = await prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({ data: { name, email, passwordHash: await bcrypt.hash(password, 12), role: UserRole.PENGAJAR } });
+      const user = await tx.user.create({
+        data: { name, passwordHash: await bcrypt.hash(initialPin, 12), role: UserRole.PENGAJAR },
+      });
       return tx.teacher.create({
-        data: { userId: user.id, whatsapp, instruments: { create: instrumentIds.map((instrumentId: string) => ({ instrumentId })) } },
+        data: {
+          userId: user.id,
+          teacherCode: `PGJ-${randomUUID().slice(0, 8).toUpperCase()}`,
+          whatsapp,
+          instruments: { create: instrumentIds.map((instrumentId: string) => ({ instrumentId })) },
+          studios: { create: studioIds.map((studioId: string) => ({ studioId })) },
+        },
         include: teacherInclude,
       });
     });
-    return created(res, "Pengajar berhasil dibuat", data);
+    return created(res, "Pengajar berhasil dibuat. Simpan PIN awal karena hanya ditampilkan sekali.", { ...data, initialPin });
   },
   async update(req: Request, res: Response) {
     const id = idOf(req);
     const current = await prisma.teacher.findUnique({ where: { id } });
     if (!current) throw new AppError(404, "Pengajar tidak ditemukan");
-    const { name, email, password, whatsapp, isActive, instrumentIds } = req.body;
+    const { name, pin, whatsapp, isActive, instrumentIds, studioIds } = req.body;
     if (instrumentIds) {
       const count = await prisma.instrument.count({ where: { id: { in: instrumentIds }, isActive: true } });
       if (count !== instrumentIds.length) throw new AppError(400, "Satu atau lebih instrumen tidak valid atau tidak aktif");
     }
+    if (studioIds) {
+      const count = await prisma.studio.count({ where: { id: { in: studioIds }, isActive: true } });
+      if (count !== studioIds.length) throw new AppError(400, "Satu atau lebih studio penempatan tidak valid atau tidak aktif");
+    }
     const data = await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: current.userId },
-        data: { name, email, isActive, passwordHash: password ? await bcrypt.hash(password, 12) : undefined },
+        data: { name, isActive, passwordHash: pin ? await bcrypt.hash(pin, 12) : undefined },
       });
       if (instrumentIds) {
         await tx.teacherInstrument.deleteMany({ where: { teacherId: id } });
         await tx.teacherInstrument.createMany({ data: instrumentIds.map((instrumentId: string) => ({ teacherId: id, instrumentId })) });
+      }
+      if (studioIds) {
+        await tx.teacherStudio.deleteMany({ where: { teacherId: id } });
+        await tx.teacherStudio.createMany({ data: studioIds.map((studioId: string) => ({ teacherId: id, studioId })) });
       }
       return tx.teacher.update({ where: { id }, data: { whatsapp, isActive }, include: teacherInclude });
     });

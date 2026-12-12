@@ -17,14 +17,23 @@ Content-Type: application/json
 
 ```json
 {
-  "email": "admin.demo@sunar.test",
+  "username": "admin",
   "password": "DemoPassword123!"
+}
+```
+
+Pengajar memakai payload terpisah:
+
+```json
+{
+  "teacherCode": "PGJ-DEMO",
+  "pin": "123456"
 }
 ```
 
 Respons berisi `accessToken`, `tokenType`, dan profil pengguna. Frontend tidak boleh menyimpan password. Untuk MVP, token dapat disimpan di memori aplikasi; hindari localStorage untuk deployment produksi jika autentikasi berbasis cookie tersedia.
 
-Admin dan pengajar memakai payload login yang sama, yaitu `email` dan `password`. Gunakan `data.user.role` (`ADMIN` atau `PENGAJAR`) dari respons untuk menentukan halaman tujuan. ID pengajar bukan pengganti password.
+Gunakan `data.user.role` (`ADMIN` atau `PENGAJAR`) dari respons untuk menentukan halaman tujuan. PIN awal pengajar hanya dikembalikan satu kali ketika admin membuat akun pengajar.
 
 ### Profil aktif
 
@@ -72,10 +81,47 @@ Contoh membuat pengajar:
 
 ## Jadwal dan pendaftaran
 
+### Pola jadwal reguler
+
+- `GET /schedules/recurring`
+- `POST /schedules/recurring-with-enrollment`
+
+```json
+{
+  "studentId": "uuid-siswa",
+  "teacherId": "uuid-pengajar",
+  "firstDate": "2026-12-07",
+  "untilDate": "2027-03-29",
+  "startTime": "14:00",
+  "durationMinutes": 60,
+  "locationType": "STUDIO",
+  "studioId": "uuid-studio",
+  "capacity": 1,
+  "enrollmentType": "REGULER"
+}
+```
+
+Instrumen otomatis mengikuti instrumen utama siswa jika `instrumentId` tidak dikirim. Backend membuat sesi konkret setiap tujuh hari dan membatalkan seluruh proses jika salah satu sesi bentrok.
+
+### Sesi pengganti
+
+`POST /schedules/:id/replacement`
+
+```json
+{
+  "startsAt": "2026-12-09T14:00:00+08:00",
+  "endsAt": "2026-12-09T15:00:00+08:00",
+  "reason": "Siswa berhalangan hadir pada jadwal semula"
+}
+```
+
+Pendaftaran aktif dipindahkan ke sesi berjenis `PENGGANTI`, sesi asal dibatalkan, dan pengingat lama dihapus.
+
 - `GET /schedules` — mendukung filter `teacherId`, `studioId`, `from`, dan `to`.
 - `GET /schedules/:id`
 - `POST /schedules`
 - `PATCH /schedules/:id`
+- `GET /schedules/:id/history` — riwayat pelaku, waktu, alasan, serta data lama/baru.
 - `DELETE /schedules/:id`
 - `POST /schedules/:id/enrollments`
 
@@ -96,7 +142,7 @@ Respons jadwal memuat `remainingCapacity`.
 
 Untuk jadwal kunjungan gunakan `locationType: "VISIT"`, `studioId: null`, dan isi `visitAddress`.
 
-Waktu mulai/selesai wajib berada pada kelipatan 30 menit. Durasi yang diterima adalah 60, 90, atau 120 menit.
+Waktu mulai/selesai wajib berada pada kelipatan 30 menit. Durasi yang diterima adalah 30, 60, 90, atau 120 menit. `PATCH` dapat menyertakan `reason`; permintaan tanpa perubahan nyata tidak membuat log atau notifikasi baru.
 
 ### Kapasitas studio per interval
 
@@ -113,18 +159,27 @@ Pendaftaran:
 }
 ```
 
-## Kehadiran dan pembatalan
+## Konfirmasi, pembatalan, dan kehadiran
 
 - `GET /enrollments/:id`
-- `PATCH /enrollments/:id/status`
+- `PATCH /enrollments/:id/confirmation` (admin)
+- `PATCH /enrollments/:id/attendance` (admin atau pengajar pemilik jadwal)
 
 ```json
 {
-  "status": "HADIR"
+  "confirmationStatus": "DIKONFIRMASI"
 }
 ```
 
-Nilai status: `TERDAFTAR`, `DIBATALKAN`, `HADIR`, atau `TIDAK_HADIR`.
+Nilai konfirmasi: `MENUNGGU`, `DIKONFIRMASI`, atau `DIBATALKAN`.
+
+```json
+{
+  "attendanceStatus": "HADIR"
+}
+```
+
+Nilai kehadiran: `BELUM_DICATAT`, `HADIR`, atau `TIDAK_HADIR`.
 
 ## Notifikasi
 
@@ -132,10 +187,13 @@ Nilai status: `TERDAFTAR`, `DIBATALKAN`, `HADIR`, atau `TIDAK_HADIR`.
 - `GET /notifications?type=PENGINGAT&recipient=PENGAJAR`
 - `GET /notifications?type=KONFIRMASI&from=2035-06-01T00:00:00.000Z&to=2035-06-30T23:59:59.999Z&search=Dimas`
 - `POST /notifications/process-mock`
+- `POST /notifications/process` — memproses antrean jatuh tempo melalui WAHA.
+- `POST /notifications/:id/retry` — menjadwalkan ulang notifikasi berstatus `GAGAL`.
+- `POST /webhooks/waha` — menerima event WAHA dengan HMAC SHA-512 (endpoint publik, signature wajib).
 
 Filter daftar: `status`, `type`, `recipient`, `from`, `to`, dan `search` (nama siswa). Respons daftar juga memiliki `meta.summary` berisi jumlah per status untuk kartu Terjadwal/Terkirim/Gagal.
 
-Pendaftaran otomatis membuat konfirmasi dan pengingat H-1 untuk wali serta pengajar. Pembatalan pendaftaran juga memberi tahu keduanya. Perubahan atau pembatalan jadwal membuat notifikasi `PERUBAHAN_JADWAL` atau `PEMBATALAN`. Selama WhatsApp Cloud API belum dikonfigurasi, `process-mock` bertindak sebagai fallback dan menandai pesan jatuh tempo sebagai terkirim.
+Pendaftaran otomatis membuat konfirmasi dan pengingat 24, 12, 6, 4, dan 2 jam sebelum sesi untuk wali/siswa serta pengajar. Pembatalan pendaftaran juga memberi tahu keduanya. Perubahan waktu jadwal menghapus pengingat lama yang belum dikirim dan membuat ulang seluruh offset berdasarkan waktu terbaru. Unique index per sesi, pendaftaran, penerima, dan offset mencegah pengingat ganda. Worker WAHA memproses antrean setiap menit dengan claim atomik; kegagalan disimpan sebagai `GAGAL` beserta pesan error. `process-mock` hanya digunakan untuk pengujian lokal.
 
 Pemetaan frontend:
 

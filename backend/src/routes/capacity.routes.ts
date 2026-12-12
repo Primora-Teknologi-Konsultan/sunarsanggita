@@ -8,7 +8,14 @@ import { asyncHandler } from "../utils/async-handler.js";
 const querySchema = Joi.object({
   body: Joi.object().empty({}), params: Joi.object().empty({}),
   query: Joi.object({
-    date: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required(),
+    date: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).custom((value, helpers) => {
+      const [year, month, day] = value.split("-").map(Number);
+      const parsed = new Date(Date.UTC(year, month - 1, day));
+      if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() + 1 !== month || parsed.getUTCDate() !== day) {
+        return helpers.error("date.format");
+      }
+      return value;
+    }).messages({ "date.format": "Tanggal tidak valid" }).required(),
     startTime: Joi.string().pattern(/^([01]\d|2[0-3]):(00|30)$/).required(),
   }),
 });
