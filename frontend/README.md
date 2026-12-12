@@ -45,6 +45,7 @@ Akses halaman dibatasi menurut role. Dashboard Pengajar menggunakan identitas ak
 - Navigasi keyboard, fokus terlihat, pengelolaan fokus setelah navigasi/login/logout, focus trap dan pemulihan fokus modal.
 - Date picker, Select/Combobox, dan multi-select yang mendukung keyboard; field kondisional tersembunyi tidak ikut menerima fokus.
 - Tata letak responsif, area kontrol sentuh yang nyaman, status berbentuk teks, dan dukungan `prefers-reduced-motion`.
+- Dashboard Pengajar mempertahankan fokus refresh saat memuat, memakai nama kontrol sesuai bagian, heading kartu berkonteks, dan safe-area tanpa penjumlahan padding. Daftar voice dipantau melalui voiceschanged; suara Indonesia diprioritaskan, dengan informasi saat belum tersedia.
 - Ringkasan suara tidak diputar otomatis dan tidak menggantikan screen reader. Semua informasi tetap tersedia sebagai teks; ketersediaan suara Indonesia mengikuti browser/perangkat.
 
 WCAG 2.2 Level AA menjadi acuan, bukan klaim sertifikasi. Pengujian keyboard dan accessibility tree browser tersedia; verifikasi menyeluruh TalkBack, NVDA/VoiceOver, sentuhan, keyboard virtual, zoom native, dan lintas browser masih diperlukan.

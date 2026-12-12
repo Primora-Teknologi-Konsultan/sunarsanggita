@@ -6,7 +6,7 @@ try {
   const { api } = await vite.ssrLoadModule('/src/services/api.js')
   const { createTeacherDashboardReader, teacherDashboardError } = await vite.ssrLoadModule('/src/services/teacherDashboard.js')
   const { buildTeacherSummary } = await vite.ssrLoadModule('/src/utils/teacherDashboard.js')
-  const { readSummary, speechSupported } = await vite.ssrLoadModule('/src/services/speech.js')
+  const { readSummary, speechSupported, indonesianVoice, observeSpeechVoices } = await vite.ssrLoadModule('/src/services/speech.js')
   const { default: Card } = await vite.ssrLoadModule('/src/components/teacher/TeacherScheduleCard.jsx')
   const d = await vite.ssrLoadModule('/src/utils/scheduleDates.js')
   const id = n => '98000000-0000-4000-8000-'+String(n).padStart(12,'0')
@@ -48,9 +48,9 @@ try {
   failed='';assert.equal((await reader.load(date,'today',{fresh:true})).complete,true)
   console.log('PASS own Teacher UUID, shared/empty/canceled sessions, active students, unique session count, all-future recurrence, ordered times, partial/limited data and speech completeness; dedup/cache/concurrency three')
   const html=renderToStaticMarkup(Card({schedule:today.sessions[0],index:0}))
-  assert.ok(html.includes('<article'));assert.ok(html.includes('<h3'));assert.ok(html.includes('<dl>'));assert.ok(html.includes('<dt>'));assert.ok(html.includes('<ul'));assert.ok(!html.includes('tabindex'))
+  assert.ok(html.includes('<article'));assert.ok(html.includes('<h3'));assert.ok(html.includes('<p class="teacher-detail"'));assert.ok(html.includes('Hari ini, '));assert.ok(html.includes('<strong'));assert.ok(html.includes('<ul'));assert.ok(!html.includes('tabindex'));assert.ok(!html.includes('aria-labelledby'))
   const tomorrowHtml=renderToStaticMarkup(Card({schedule:upcoming.sessions[0],index:0,group:'upcoming'}))
-  assert.ok(tomorrowHtml.includes('2027-01-01'));assert.ok(!tomorrowHtml.includes('teacher-today-lesson'))
+  assert.ok(tomorrowHtml.includes('2027-01-01'));assert.ok(tomorrowHtml.includes('Mendatang, '));assert.ok(!tomorrowHtml.includes('teacher-today-lesson'))
   records=[slot(1,date,{teacherId:id(999),teacher:{id:id(999),user:{name:'Other'}}})]
   await assert.rejects(reader.load(date,'today',{fresh:true}),/Identitas pengajar/)
   records=normal;reader.clear();reader=createTeacherDashboardReader(teacherId)
@@ -75,6 +75,21 @@ try {
   readSummary(summary,{onError:e=>{errors=e}},browser);utterances[1].onerror({error:'not-allowed'});assert.ok(errors.includes('tidak mengizinkan'))
   readSummary(summary,{onEnd:()=>ended++},browser);utterances[2].onend();assert.equal(ended,1)
   assert.throws(()=>readSummary(summary,{},{}),/belum mendukung/)
+
+  let available=[], notifications=[], listens=0, removes=0, update
+  const catalogBrowser={SpeechSynthesisUtterance:browser.SpeechSynthesisUtterance,speechSynthesis:{...browser.speechSynthesis,getVoices:()=>available,addEventListener:(type,fn)=>{assert.equal(type,'voiceschanged');listens++;update=fn},removeEventListener:(type,fn)=>{assert.equal(type,'voiceschanged');assert.equal(fn,update);removes++}}}
+  const unsubscribe=observeSpeechVoices(voice=>notifications.push(voice?.lang||null),catalogBrowser)
+  assert.deepEqual(notifications,[null]);assert.equal(indonesianVoice(catalogBrowser),null)
+  available=[{lang:'en-US'},{lang:'id'},{lang:'id_ID'}];update()
+  assert.equal(indonesianVoice(catalogBrowser).lang,'id_ID');assert.deepEqual(notifications,[null,'id_ID']);assert.equal(utterances.length,3,'Voice arrival must never start speech')
+  readSummary(summary,{},catalogBrowser);assert.equal(utterances.at(-1).voice.lang,'id_ID')
+  unsubscribe();available=[];update();assert.equal(notifications.length,2);assert.equal(listens,1);assert.equal(removes,1)
+  let chained=0;const previous=()=>chained++;const fallback={...browser,speechSynthesis:{...browser.speechSynthesis,onvoiceschanged:previous}}
+  const off=observeSpeechVoices(()=>{},fallback);fallback.speechSynthesis.onvoiceschanged({});assert.equal(chained,1);off();assert.equal(fallback.speechSynthesis.onvoiceschanged,previous)
+  assert.equal(speechSupported({speechSynthesis:{},SpeechSynthesisUtterance:class{}}),false)
+  const noVoice={...browser,speechSynthesis:{...browser.speechSynthesis,getVoices:()=>[]}};readSummary(summary,{},noVoice);assert.equal(utterances.at(-1).lang,'id-ID');assert.equal(utterances.at(-1).voice,undefined)
+  const badEngine={...browser,speechSynthesis:{...browser.speechSynthesis,speak:()=>{throw Error('Fixture speech failure')}}};assert.throws(()=>readSummary(summary,{},badEngine),/Fixture speech failure/)
+  console.log('PASS async voice discovery without autoplay, Indonesian priority, missing-voice fallback, listener cleanup/chaining and synchronous speech failure')
   reader.clear()
   console.log('PASS explicit id-ID speech/voice, no autoplay, cancel/end/error/unsupported callbacks; no external AI or notification calls')
 } finally {await vite.close()}
