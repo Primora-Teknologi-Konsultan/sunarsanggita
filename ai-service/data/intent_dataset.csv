@@ -1,0 +1,362 @@
+id,teks,intent,template_id,sumber,split
+SYN-0000,"selamat sore kak, saya mau daftarkan anak saya rizky les keyboard, masih ada jadwal kosong?",daftar,daftar-00,sintetis,test
+SYN-0001,"halo kak, saya mau daftarkan anak saya fajar les piano, masih ada jadwal kosong?",daftar,daftar-00,sintetis,test
+SYN-0002,"selamat sore kak, saya mau daftarkan anak saya jaya les drum, masih ada jadwal kosong?",daftar,daftar-00,sintetis,test
+SYN-0003,"Bu, saya mau daftarkan anak saya Fajar les gitar, masih ada jadwal kosong?",daftar,daftar-00,sintetis,test
+SYN-0004,"kak, saya mau daftarkan anak saya citra les rindik, masih ada jadwal kosong?",daftar,daftar-00,sintetis,test
+SYN-0005,min saya mau daftarkan anak saya putu les biola masih ada jadwal kosong,daftar,daftar-00,sintetis,test
+SYN-0006,pagi kak saya mau daftarkan anak saya aulia les piano masih ada jadwal kosong,daftar,daftar-00,sintetis,test
+SYN-0007,"pak, saya mau daftarkan anak saya ketut les gitar, masih ada jadwal kosong?",daftar,daftar-00,sintetis,test
+SYN-0008,Halo kak Ketut mau lanjut les biola setelah trial kemarin daftarnya bagaimana,daftar,daftar-01,sintetis,test
+SYN-0009,Selamat sore kak Jaya mau lanjut les keyboard setelah trial kemarin daftarnya bagaimana,daftar,daftar-01,sintetis,test
+SYN-0010,"Pagi kak, Bima mau lanjut les drum setelah trial kemarin, daftarnya bagaimana?",daftar,daftar-01,sintetis,test
+SYN-0011,bu hana mau lanjut les drum setelah trial kemarin daftarnya bagaimana,daftar,daftar-01,sintetis,test
+SYN-0012,"pak, laras mau lanjut les drum setelah trial kemarin, daftarnya bagaimana?",daftar,daftar-01,sintetis,test
+SYN-0013,"kak, komang mau lanjut les rindik setelah trial kemarin, daftarnya bagaimana?",daftar,daftar-01,sintetis,test
+SYN-0014,"Min, Sekar mau lanjut les biola setelah trial kemarin, daftarnya bagaimana?",daftar,daftar-01,sintetis,test
+SYN-0015,Selamat sore kak Made mau lanjut les vokal setelah trial kemarin daftarnya bagaimana,daftar,daftar-01,sintetis,test
+SYN-0016,"Permisi Min, kalau mau ikut kelas vokal untuk anak umur 8 tahun bs?",daftar,daftar-02,sintetis,train
+SYN-0017,"permisi selamat sore kak, kalau mau ikut kelas rindik untuk anak umur 8 tahun bs?",daftar,daftar-02,sintetis,train
+SYN-0018,"permisi pagi kak, kalau mau ikut kelas piano untuk anak umur 8 tahun bisa?",daftar,daftar-02,sintetis,train
+SYN-0019,Permisi Pagi kak kalau mau ikut kelas keyboard untuk anak umur 8 tahun bisa,daftar,daftar-02,sintetis,train
+SYN-0020,"Permisi Kak, kalau mau ikut kelas rindik untuk anak umur 8 tahun bisa?",daftar,daftar-02,sintetis,train
+SYN-0021,Permisi Pagi kak kalau mau ikut kelas drum untuk anak umur 8 tahun bisa,daftar,daftar-02,sintetis,train
+SYN-0022,permisi selamat sore kak kalau mau ikut kelas drum untuk anak umur 8 tahun bs,daftar,daftar-02,sintetis,train
+SYN-0023,Permisi Halo kak kalau mau ikut kelas biola untuk anak umur 8 tahun bs,daftar,daftar-02,sintetis,train
+SYN-0024,Kak adiknya Bima juga mau ikut les piano bs didaftarkan sekalian,daftar,daftar-03,sintetis,train
+SYN-0025,Halo kak adiknya Laras juga mau ikut les drum bisa didaftarkan sekalian,daftar,daftar-03,sintetis,train
+SYN-0026,"Pak, adiknya Fajar juga mau ikut les drum, bs didaftarkan sekalian?",daftar,daftar-03,sintetis,train
+SYN-0027,"selamat sore kak, adiknya bima juga mau ikut les rindik, bs didaftarkan sekalian?",daftar,daftar-03,sintetis,train
+SYN-0028,"Bu, adiknya Rizky juga mau ikut les drum, bs didaftarkan sekalian?",daftar,daftar-03,sintetis,train
+SYN-0029,Selamat sore kak adiknya Jaya juga mau ikut les rindik bisa didaftarkan sekalian,daftar,daftar-03,sintetis,train
+SYN-0030,Bu adiknya Sekar juga mau ikut les piano bisa didaftarkan sekalian,daftar,daftar-03,sintetis,train
+SYN-0031,Min adiknya Aulia juga mau ikut les drum bisa didaftarkan sekalian,daftar,daftar-03,sintetis,train
+SYN-0032,Kak mau tanya pendaftaran les vokal hari Jumat caranya gimana ya,daftar,daftar-04,sintetis,train
+SYN-0033,Pagi kak mau tanya pendaftaran les keyboard hari Senin caranya gimana ya,daftar,daftar-04,sintetis,train
+SYN-0034,"Pagi kak mau tanya pendaftaran les drum hari Senin, caranya gimana ya",daftar,daftar-04,sintetis,train
+SYN-0035,"Halo kak mau tanya pendaftaran les biola hari Rabu, caranya gimana ya",daftar,daftar-04,sintetis,train
+SYN-0036,"Bu mau tanya pendaftaran les drum hari Rabu, caranya gimana ya",daftar,daftar-04,sintetis,train
+SYN-0037,"Kak mau tanya pendaftaran les keyboard hari Jumat, caranya gimana ya",daftar,daftar-04,sintetis,train
+SYN-0038,"Pak mau tanya pendaftaran les keyboard hari Kamis, caranya gimana ya",daftar,daftar-04,sintetis,train
+SYN-0039,Halo kak mau tanya pendaftaran les vokal hari Minggu caranya gimana ya,daftar,daftar-04,sintetis,train
+SYN-0040,"halo, saya tertarik les piano untuk saya sendiri, bisa daftar untuk dewasa?",daftar,daftar-05,sintetis,train
+SYN-0041,"halo, saya tertarik les biola untuk saya sendiri, bisa daftar untuk dewasa?",daftar,daftar-05,sintetis,train
+SYN-0042,Halo saya tertarik les gitar untuk saya sendiri bisa daftar untuk dewasa,daftar,daftar-05,sintetis,train
+SYN-0043,"Halo, saya tertarik les biola untuk saya sendiri, bs daftar untuk dewasa?",daftar,daftar-05,sintetis,train
+SYN-0044,"halo, saya tertarik les gitar untuk saya sendiri, bisa daftar untuk dewasa?",daftar,daftar-05,sintetis,train
+SYN-0045,"halo, saya tertarik les vokal untuk saya sendiri, bs daftar untuk dewasa?",daftar,daftar-05,sintetis,train
+SYN-0046,"Halo, saya tertarik les keyboard untuk saya sendiri, bisa daftar untuk dewasa?",daftar,daftar-05,sintetis,train
+SYN-0047,"Pagi kak, Ayu sudah cocok sama gurunya, kami mau lanjut reguler gitar",daftar,daftar-06,sintetis,train
+SYN-0048,pagi kak tari sudah cocok sama gurunya kami mau lanjut reguler gitar,daftar,daftar-06,sintetis,train
+SYN-0049,"Pagi kak, Putu sudah cocok sama gurunya, kami mau lanjut reguler rindik",daftar,daftar-06,sintetis,train
+SYN-0050,Pak Kadek sudah cocok sama gurunya kami mau lanjut reguler piano,daftar,daftar-06,sintetis,train
+SYN-0051,"Min, Citra sudah cocok sama gurunya, kami mau lanjut reguler vokal",daftar,daftar-06,sintetis,train
+SYN-0052,"Halo kak, Gede sudah cocok sama gurunya, kami mau lanjut reguler gitar",daftar,daftar-06,sintetis,train
+SYN-0053,"Selamat sore kak, Gede sudah cocok sama gurunya, kami mau lanjut reguler gitar",daftar,daftar-06,sintetis,train
+SYN-0054,Kak Aulia sudah cocok sama gurunya kami mau lanjut reguler biola,daftar,daftar-06,sintetis,train
+SYN-0055,"Min, mau booking trial vokal untuk Sekar minggu ini bisa?",daftar,daftar-07,sintetis,train
+SYN-0056,"Pak, mau booking trial keyboard untuk Aulia minggu ini bisa?",daftar,daftar-07,sintetis,train
+SYN-0057,"Pagi kak, mau booking trial vokal untuk Ketut minggu ini bs?",daftar,daftar-07,sintetis,train
+SYN-0058,pagi kak mau booking trial vokal untuk ayu minggu ini bisa,daftar,daftar-07,sintetis,train
+SYN-0059,"Min, mau booking trial rindik untuk Nanda minggu ini bs?",daftar,daftar-07,sintetis,train
+SYN-0060,Selamat sore kak mau booking trial drum untuk Sekar minggu ini bisa,daftar,daftar-07,sintetis,train
+SYN-0061,"Pagi kak, mau booking trial rindik untuk Made minggu ini bisa?",daftar,daftar-07,sintetis,train
+SYN-0062,"Halo kak, mau booking trial rindik untuk Ayu minggu ini bisa?",daftar,daftar-07,sintetis,train
+SYN-0063,"Halo kak, saya mau daftar paket les rindik mulai bulan depan",daftar,daftar-08,sintetis,train
+SYN-0064,"Selamat sore kak, saya mau daftar paket les drum mulai bulan depan",daftar,daftar-08,sintetis,train
+SYN-0065,selamat sore kak saya mau daftar paket les gitar mulai bulan depan,daftar,daftar-08,sintetis,train
+SYN-0066,"Halo kak, saya mau daftar paket les keyboard mulai bulan depan",daftar,daftar-08,sintetis,train
+SYN-0067,"min, saya mau daftar paket les biola mulai bulan depan",daftar,daftar-08,sintetis,train
+SYN-0068,"halo kak, saya mau daftar paket les rindik mulai bulan depan",daftar,daftar-08,sintetis,train
+SYN-0069,Pagi kak saya mau daftar paket les biola mulai bulan depan,daftar,daftar-08,sintetis,train
+SYN-0070,"Min, saya mau daftar paket les piano mulai bulan depan",daftar,daftar-08,sintetis,train
+SYN-0071,"Min, masih terima murid baru untuk biola? anak saya Nyoman pengen ikut",daftar,daftar-09,sintetis,train
+SYN-0072,"min, masih terima murid baru untuk rindik? anak saya nyoman pengen ikut",daftar,daftar-09,sintetis,train
+SYN-0073,"Pak, masih terima murid baru untuk gitar? anak saya Sekar pengen ikut",daftar,daftar-09,sintetis,train
+SYN-0074,Kak masih terima murid baru untuk keyboard anak saya Citra pengen ikut,daftar,daftar-09,sintetis,train
+SYN-0075,"bu, masih terima murid baru untuk rindik? anak saya gede pengen ikut",daftar,daftar-09,sintetis,train
+SYN-0076,"Bu, masih terima murid baru untuk vokal? anak saya Tari pengen ikut",daftar,daftar-09,sintetis,train
+SYN-0077,"Pagi kak, masih terima murid baru untuk gitar? anak saya Ketut pengen ikut",daftar,daftar-09,sintetis,train
+SYN-0078,"Selamat sore kak, masih terima murid baru untuk piano? anak saya Gede pengen ikut",daftar,daftar-09,sintetis,train
+SYN-0079,"Pak, les Jaya hari Sabtu bisa dipindah ke jam 16.00?",jadwal_ulang,jadwal_ulang-00,sintetis,test
+SYN-0080,"Pagi kak, les Hana hari Kamis bs dipindah ke jam 16.00?",jadwal_ulang,jadwal_ulang-00,sintetis,test
+SYN-0081,"Bu, les Indra hari Rabu bisa dipindah ke jam 19.00?",jadwal_ulang,jadwal_ulang-00,sintetis,test
+SYN-0082,Pak les Bima hari Selasa bisa dipindah ke jam 1000,jadwal_ulang,jadwal_ulang-00,sintetis,test
+SYN-0083,"Halo kak, les Sekar hari Senin bisa dipindah ke jam 18.00?",jadwal_ulang,jadwal_ulang-00,sintetis,test
+SYN-0084,"pak, les bima hari jumat bs dipindah ke jam 15.00?",jadwal_ulang,jadwal_ulang-00,sintetis,test
+SYN-0085,"Selamat sore kak, les Fajar hari Jumat bisa dipindah ke jam 14.00?",jadwal_ulang,jadwal_ulang-00,sintetis,test
+SYN-0086,"kak, les putu hari selasa bisa dipindah ke jam 17.00?",jadwal_ulang,jadwal_ulang-00,sintetis,test
+SYN-0087,"Halo kak, minggu ini Indra bisa reschedule ke hari Kamis? soalnya ada ujian sekolah",jadwal_ulang,jadwal_ulang-01,sintetis,test
+SYN-0088,"Bu, minggu ini Made bisa reschedule ke hari Selasa? soalnya sakit",jadwal_ulang,jadwal_ulang-01,sintetis,test
+SYN-0089,"Bu, minggu ini Gede bisa reschedule ke hari Kamis? soalnya ibunya baru melahirkan",jadwal_ulang,jadwal_ulang-01,sintetis,test
+SYN-0090,"Kak, minggu ini Gede bs reschedule ke hari Selasa? soalnya ada acara keluarga",jadwal_ulang,jadwal_ulang-01,sintetis,test
+SYN-0091,"Kak, minggu ini Komang bisa reschedule ke hari Rabu? soalnya ibunya baru melahirkan",jadwal_ulang,jadwal_ulang-01,sintetis,test
+SYN-0092,halo kak minggu ini aulia bisa reschedule ke hari kamis soalnya ada ujian sekolah,jadwal_ulang,jadwal_ulang-01,sintetis,test
+SYN-0093,"min, minggu ini made bs reschedule ke hari senin? soalnya pulang kampung",jadwal_ulang,jadwal_ulang-01,sintetis,test
+SYN-0094,"Bu, minggu ini Laras bisa reschedule ke hari Senin? soalnya sakit",jadwal_ulang,jadwal_ulang-01,sintetis,test
+SYN-0095,Halo kak jadwal rindik Ayu tolong dimajukan ke jam 1700 ya,jadwal_ulang,jadwal_ulang-02,sintetis,train
+SYN-0096,Min jadwal biola Aulia tolong dimajukan ke jam 0900 ya,jadwal_ulang,jadwal_ulang-02,sintetis,train
+SYN-0097,"selamat sore kak, jadwal gitar gede tolong dimajukan ke jam 10.00 ya",jadwal_ulang,jadwal_ulang-02,sintetis,train
+SYN-0098,min jadwal vokal tari tolong dimajukan ke jam 1800 ya,jadwal_ulang,jadwal_ulang-02,sintetis,train
+SYN-0099,"Pagi kak, jadwal piano Tari tolong dimajukan ke jam 14.00 ya",jadwal_ulang,jadwal_ulang-02,sintetis,train
+SYN-0100,bu jadwal piano fajar tolong dimajukan ke jam 1400 ya,jadwal_ulang,jadwal_ulang-02,sintetis,train
+SYN-0101,"kak, jadwal rindik ketut tolong dimajukan ke jam 15.00 ya",jadwal_ulang,jadwal_ulang-02,sintetis,train
+SYN-0102,"Pak, jadwal biola Indra tolong dimajukan ke jam 18.00 ya",jadwal_ulang,jadwal_ulang-02,sintetis,train
+SYN-0103,"Halo kak, bisa tukar jadwal les Rizky dari Senin ke hari lain?",jadwal_ulang,jadwal_ulang-03,sintetis,train
+SYN-0104,"Pagi kak, bisa tukar jadwal les Rizky dari Senin ke hari lain?",jadwal_ulang,jadwal_ulang-03,sintetis,train
+SYN-0105,"Halo kak, bisa tukar jadwal les Fajar dari Minggu ke hari lain?",jadwal_ulang,jadwal_ulang-03,sintetis,train
+SYN-0106,"Kak, bisa tukar jadwal les Ketut dari Kamis ke hari lain?",jadwal_ulang,jadwal_ulang-03,sintetis,train
+SYN-0107,"kak, bisa tukar jadwal les tari dari rabu ke hari lain?",jadwal_ulang,jadwal_ulang-03,sintetis,train
+SYN-0108,Pagi kak bisa tukar jadwal les Kadek dari Minggu ke hari lain,jadwal_ulang,jadwal_ulang-03,sintetis,train
+SYN-0109,pagi kak bisa tukar jadwal les hana dari kamis ke hari lain,jadwal_ulang,jadwal_ulang-03,sintetis,train
+SYN-0110,"selamat sore kak, bisa tukar jadwal les hana dari senin ke hari lain?",jadwal_ulang,jadwal_ulang-03,sintetis,train
+SYN-0111,Kak mulai bulan depan Ayu mau ganti jadwal jadi Senin jam 1800,jadwal_ulang,jadwal_ulang-04,sintetis,train
+SYN-0112,"Pak, mulai bulan depan Indra mau ganti jadwal jadi Rabu jam 17.00",jadwal_ulang,jadwal_ulang-04,sintetis,train
+SYN-0113,"Bu, mulai bulan depan Sekar mau ganti jadwal jadi Jumat jam 19.00",jadwal_ulang,jadwal_ulang-04,sintetis,train
+SYN-0114,Pagi kak mulai bulan depan Fajar mau ganti jadwal jadi Minggu jam 1900,jadwal_ulang,jadwal_ulang-04,sintetis,train
+SYN-0115,"Halo kak, mulai bulan depan Laras mau ganti jadwal jadi Kamis jam 13.00",jadwal_ulang,jadwal_ulang-04,sintetis,train
+SYN-0116,"halo kak, mulai bulan depan sekar mau ganti jadwal jadi rabu jam 14.00",jadwal_ulang,jadwal_ulang-04,sintetis,train
+SYN-0117,"Min, mulai bulan depan Komang mau ganti jadwal jadi Sabtu jam 18.00",jadwal_ulang,jadwal_ulang-04,sintetis,train
+SYN-0118,"Pagi kak, mulai bulan depan Nyoman mau ganti jadwal jadi Senin jam 13.00",jadwal_ulang,jadwal_ulang-04,sintetis,train
+SYN-0119,"Pagi kak, les Tari jam 18.00 bisa dimundurkan sedikit? masih di jalan",jadwal_ulang,jadwal_ulang-05,sintetis,train
+SYN-0120,"Bu, les Putu jam 15.00 bs dimundurkan sedikit? masih di jalan",jadwal_ulang,jadwal_ulang-05,sintetis,train
+SYN-0121,"Pak, les Jaya jam 18.00 bisa dimundurkan sedikit? masih di jalan",jadwal_ulang,jadwal_ulang-05,sintetis,train
+SYN-0122,"Selamat sore kak, les Aulia jam 10.00 bisa dimundurkan sedikit? masih di jalan",jadwal_ulang,jadwal_ulang-05,sintetis,train
+SYN-0123,"kak, les tari jam 15.00 bisa dimundurkan sedikit? masih di jalan",jadwal_ulang,jadwal_ulang-05,sintetis,train
+SYN-0124,"Pak, les Fajar jam 19.00 bs dimundurkan sedikit? masih di jalan",jadwal_ulang,jadwal_ulang-05,sintetis,train
+SYN-0125,Kak les Nanda jam 1400 bisa dimundurkan sedikit masih di jalan,jadwal_ulang,jadwal_ulang-05,sintetis,train
+SYN-0126,Pak les Tari jam 0900 bisa dimundurkan sedikit masih di jalan,jadwal_ulang,jadwal_ulang-05,sintetis,train
+SYN-0127,"Kak, kalau les Tari dipindah ke sore bisa? pagi ibunya baru melahirkan",jadwal_ulang,jadwal_ulang-06,sintetis,train
+SYN-0128,"pak, kalau les gede dipindah ke sore bisa? pagi sakit",jadwal_ulang,jadwal_ulang-06,sintetis,train
+SYN-0129,"selamat sore kak, kalau les aulia dipindah ke sore bisa? pagi ada ujian sekolah",jadwal_ulang,jadwal_ulang-06,sintetis,train
+SYN-0130,"Kak, kalau les Nanda dipindah ke sore bisa? pagi les tambahan di sekolah",jadwal_ulang,jadwal_ulang-06,sintetis,train
+SYN-0131,"selamat sore kak, kalau les gede dipindah ke sore bs? pagi ibunya baru melahirkan",jadwal_ulang,jadwal_ulang-06,sintetis,train
+SYN-0132,"pagi kak, kalau les tari dipindah ke sore bisa? pagi ibunya baru melahirkan",jadwal_ulang,jadwal_ulang-06,sintetis,train
+SYN-0133,"Min, kalau les Ketut dipindah ke sore bisa? pagi ada ujian sekolah",jadwal_ulang,jadwal_ulang-06,sintetis,train
+SYN-0134,"pak, kalau les hana dipindah ke sore bs? pagi les tambahan di sekolah",jadwal_ulang,jadwal_ulang-06,sintetis,train
+SYN-0135,bu jadwal les rindik hari minggu mau saya geser ke minggu depan bisa?,jadwal_ulang,jadwal_ulang-07,sintetis,train
+SYN-0136,Kak jadwal les gitar hari Sabtu mau saya geser ke minggu depan bisa?,jadwal_ulang,jadwal_ulang-07,sintetis,train
+SYN-0137,Selamat sore kak jadwal les drum hari Senin mau saya geser ke minggu depan bs,jadwal_ulang,jadwal_ulang-07,sintetis,train
+SYN-0138,pagi kak jadwal les vokal hari rabu mau saya geser ke minggu depan bisa?,jadwal_ulang,jadwal_ulang-07,sintetis,train
+SYN-0139,Min jadwal les piano hari Selasa mau saya geser ke minggu depan bisa?,jadwal_ulang,jadwal_ulang-07,sintetis,train
+SYN-0140,Selamat sore kak jadwal les drum hari Jumat mau saya geser ke minggu depan bisa?,jadwal_ulang,jadwal_ulang-07,sintetis,train
+SYN-0141,Pak jadwal les vokal hari Rabu mau saya geser ke minggu depan bisa,jadwal_ulang,jadwal_ulang-07,sintetis,train
+SYN-0142,Selamat sore kak jadwal les biola hari Sabtu mau saya geser ke minggu depan bs,jadwal_ulang,jadwal_ulang-07,sintetis,train
+SYN-0143,"Pagi kak, minta tolong jadwal pengganti untuk les Tari yg kemarin",jadwal_ulang,jadwal_ulang-08,sintetis,train
+SYN-0144,"Pak, minta tolong jadwal pengganti untuk les Ayu yang kemarin",jadwal_ulang,jadwal_ulang-08,sintetis,train
+SYN-0145,Pagi kak minta tolong jadwal pengganti untuk les Ayu yang kemarin,jadwal_ulang,jadwal_ulang-08,sintetis,train
+SYN-0146,Bu minta tolong jadwal pengganti untuk les Nyoman yg kemarin,jadwal_ulang,jadwal_ulang-08,sintetis,train
+SYN-0147,pagi kak minta tolong jadwal pengganti untuk les ayu yang kemarin,jadwal_ulang,jadwal_ulang-08,sintetis,train
+SYN-0148,"Kak, minta tolong jadwal pengganti untuk les Putu yang kemarin",jadwal_ulang,jadwal_ulang-08,sintetis,train
+SYN-0149,"Halo kak, minta tolong jadwal pengganti untuk les Komang yg kemarin",jadwal_ulang,jadwal_ulang-08,sintetis,train
+SYN-0150,"Min, minta tolong jadwal pengganti untuk les Sekar yang kemarin",jadwal_ulang,jadwal_ulang-08,sintetis,train
+SYN-0151,"Pak, Nanda bisanya hari Senin jam 13.00, tolong diatur ulang ya",jadwal_ulang,jadwal_ulang-09,sintetis,train
+SYN-0152,Min Nanda bisanya hari Rabu jam 1800 tolong diatur ulang ya,jadwal_ulang,jadwal_ulang-09,sintetis,train
+SYN-0153,Pagi kak Jaya bisanya hari Minggu jam 1400 tolong diatur ulang ya,jadwal_ulang,jadwal_ulang-09,sintetis,train
+SYN-0154,"Min, Sekar bisanya hari Sabtu jam 10.00, tolong diatur ulang ya",jadwal_ulang,jadwal_ulang-09,sintetis,train
+SYN-0155,"Bu, Hana bisanya hari Senin jam 10.00, tolong diatur ulang ya",jadwal_ulang,jadwal_ulang-09,sintetis,train
+SYN-0156,Bu Jaya bisanya hari Jumat jam 1900 tolong diatur ulang ya,jadwal_ulang,jadwal_ulang-09,sintetis,train
+SYN-0157,"Selamat sore kak, Fajar bisanya hari Sabtu jam 09.00, tolong diatur ulang ya",jadwal_ulang,jadwal_ulang-09,sintetis,train
+SYN-0158,"bu, nyoman bisanya hari kamis jam 14.00, tolong diatur ulang ya",jadwal_ulang,jadwal_ulang-09,sintetis,train
+SYN-0159,"Pagi kak, hari ini Fajar izin tidak les dulu, sakit",izin_batal,izin_batal-00,sintetis,train
+SYN-0160,Kak hari ini Ketut izin gak les dulu ada ujian sekolah,izin_batal,izin_batal-00,sintetis,train
+SYN-0161,Selamat sore kak hari ini Sekar izin tidak les dulu sakit,izin_batal,izin_batal-00,sintetis,train
+SYN-0162,"Pak, hari ini Ketut izin tidak les dulu, les tambahan di sekolah",izin_batal,izin_batal-00,sintetis,train
+SYN-0163,"bu, hari ini ketut izin tidak les dulu, ibunya baru melahirkan",izin_batal,izin_batal-00,sintetis,train
+SYN-0164,"Halo kak, hari ini Tari izin gak les dulu, les tambahan di sekolah",izin_batal,izin_batal-00,sintetis,train
+SYN-0165,"selamat sore kak, hari ini laras izin gak les dulu, sakit",izin_batal,izin_batal-00,sintetis,train
+SYN-0166,"bu, hari ini aulia izin gak les dulu, les tambahan di sekolah",izin_batal,izin_batal-00,sintetis,train
+SYN-0167,"Selamat sore kak, Fajar izin les keyboard hari Selasa karena ada upacara adat",izin_batal,izin_batal-01,sintetis,train
+SYN-0168,"pagi kak, citra izin les piano hari kamis karena pulang kampung",izin_batal,izin_batal-01,sintetis,train
+SYN-0169,halo kak fajar izin les biola hari kamis karena ada ujian sekolah,izin_batal,izin_batal-01,sintetis,train
+SYN-0170,Pagi kak Nanda izin les drum hari Minggu karena sakit,izin_batal,izin_batal-01,sintetis,train
+SYN-0171,"Min, Indra izin les piano hari Kamis karena ibunya baru melahirkan",izin_batal,izin_batal-01,sintetis,train
+SYN-0172,"Halo kak, Made izin les biola hari Jumat karena les tambahan di sekolah",izin_batal,izin_batal-01,sintetis,train
+SYN-0173,"pagi kak, nyoman izin les keyboard hari senin karena ada ujian sekolah",izin_batal,izin_batal-01,sintetis,train
+SYN-0174,"Selamat sore kak, Putu izin les keyboard hari Minggu karena pulang kampung",izin_batal,izin_batal-01,sintetis,train
+SYN-0175,"Halo kak, mohon maaf Nanda cuti dulu 2 minggu ya, ada acara keluarga",izin_batal,izin_batal-02,sintetis,train
+SYN-0176,"pagi kak, mohon maaf rizky cuti dulu 2 minggu ya, ada upacara adat",izin_batal,izin_batal-02,sintetis,train
+SYN-0177,"Pak, mohon maaf Aulia cuti dulu 2 minggu ya, ada upacara adat",izin_batal,izin_batal-02,sintetis,train
+SYN-0178,"Pagi kak, mohon maaf Komang cuti dulu 2 minggu ya, ada ujian sekolah",izin_batal,izin_batal-02,sintetis,train
+SYN-0179,"min, mohon maaf made cuti dulu 2 minggu ya, ibunya baru melahirkan",izin_batal,izin_batal-02,sintetis,train
+SYN-0180,"selamat sore kak, mohon maaf tari cuti dulu 2 minggu ya, ada upacara adat",izin_batal,izin_batal-02,sintetis,train
+SYN-0181,"Min, mohon maaf Bima cuti dulu 2 minggu ya, les tambahan di sekolah",izin_batal,izin_batal-02,sintetis,train
+SYN-0182,"halo kak, mohon maaf sekar cuti dulu 2 minggu ya, ada ujian sekolah",izin_batal,izin_batal-02,sintetis,train
+SYN-0183,"Pak, les Sekar besok dibatalkan dulu ya, ada ujian sekolah",izin_batal,izin_batal-03,sintetis,test
+SYN-0184,"Bu, les Indra besok dibatalkan dulu ya, ada upacara adat",izin_batal,izin_batal-03,sintetis,test
+SYN-0185,Bu les Bima besok dibatalkan dulu ya ada acara keluarga,izin_batal,izin_batal-03,sintetis,test
+SYN-0186,"Pagi kak, les Made besok dibatalkan dulu ya, les tambahan di sekolah",izin_batal,izin_batal-03,sintetis,test
+SYN-0187,"pagi kak, les nanda besok dibatalkan dulu ya, ada acara keluarga",izin_batal,izin_batal-03,sintetis,test
+SYN-0188,"Pagi kak, les Ketut besok dibatalkan dulu ya, pulang kampung",izin_batal,izin_batal-03,sintetis,test
+SYN-0189,"Halo kak, les Aulia besok dibatalkan dulu ya, ada acara keluarga",izin_batal,izin_batal-03,sintetis,test
+SYN-0190,"Min, les Gede besok dibatalkan dulu ya, pulang kampung",izin_batal,izin_batal-03,sintetis,test
+SYN-0191,"min, kami mau berhenti les dulu untuk sementara",izin_batal,izin_batal-04,sintetis,test
+SYN-0192,halo kak kami mau berhenti les dulu untuk sementara,izin_batal,izin_batal-04,sintetis,test
+SYN-0193,Min kami mau berhenti les dulu untuk sementara,izin_batal,izin_batal-04,sintetis,test
+SYN-0194,"Pak, kami mau berhenti les dulu untuk sementara",izin_batal,izin_batal-04,sintetis,test
+SYN-0195,bu kami mau berhenti les dulu untuk sementara,izin_batal,izin_batal-04,sintetis,test
+SYN-0196,"Min, kami mau berhenti les dulu untuk sementara",izin_batal,izin_batal-04,sintetis,test
+SYN-0197,"kak, kami mau berhenti les dulu untuk sementara",izin_batal,izin_batal-04,sintetis,test
+SYN-0198,"Kak, Indra off dulu bulan ini, nanti kami kabari lagi",izin_batal,izin_batal-05,sintetis,train
+SYN-0199,Min Ketut off dulu bulan ini nanti kami kabari lagi,izin_batal,izin_batal-05,sintetis,train
+SYN-0200,"Halo kak, Indra off dulu bulan ini, nanti kami kabari lagi",izin_batal,izin_batal-05,sintetis,train
+SYN-0201,"pak, kadek off dulu bulan ini, nanti kami kabari lagi",izin_batal,izin_batal-05,sintetis,train
+SYN-0202,"Halo kak, Bima off dulu bulan ini, nanti kami kabari lagi",izin_batal,izin_batal-05,sintetis,train
+SYN-0203,"selamat sore kak, tari off dulu bulan ini, nanti kami kabari lagi",izin_batal,izin_batal-05,sintetis,train
+SYN-0204,"Kak, Aulia off dulu bulan ini, nanti kami kabari lagi",izin_batal,izin_batal-05,sintetis,train
+SYN-0205,Pagi kak Jaya off dulu bulan ini nanti kami kabari lagi,izin_batal,izin_batal-05,sintetis,train
+SYN-0206,"Kak, maaf mendadak, Bima tidak bisa datang les jam 16.00",izin_batal,izin_batal-06,sintetis,train
+SYN-0207,"Min, maaf mendadak, Bima tidak bisa datang les jam 18.00",izin_batal,izin_batal-06,sintetis,train
+SYN-0208,selamat sore kak maaf mendadak fajar tidak bisa datang les jam 1300,izin_batal,izin_batal-06,sintetis,train
+SYN-0209,"Pak, maaf mendadak, Aulia gak bs datang les jam 17.00",izin_batal,izin_batal-06,sintetis,train
+SYN-0210,"Pagi kak, maaf mendadak, Citra gak bs datang les jam 15.00",izin_batal,izin_batal-06,sintetis,train
+SYN-0211,"selamat sore kak, maaf mendadak, sekar tidak bisa datang les jam 13.00",izin_batal,izin_batal-06,sintetis,train
+SYN-0212,"Kak, maaf mendadak, Nyoman tidak bisa datang les jam 16.00",izin_batal,izin_batal-06,sintetis,train
+SYN-0213,selamat sore kak maaf mendadak tari tidak bisa datang les jam 1800,izin_batal,izin_batal-06,sintetis,train
+SYN-0214,"pak, minggu ini rizky libur les dulu ya, ibunya baru melahirkan",izin_batal,izin_batal-07,sintetis,train
+SYN-0215,Kak minggu ini Rizky libur les dulu ya ada acara keluarga,izin_batal,izin_batal-07,sintetis,train
+SYN-0216,"min, minggu ini gede libur les dulu ya, pulang kampung",izin_batal,izin_batal-07,sintetis,train
+SYN-0217,"Pagi kak, minggu ini Bima libur les dulu ya, ada upacara adat",izin_batal,izin_batal-07,sintetis,train
+SYN-0218,selamat sore kak minggu ini ketut libur les dulu ya ada acara keluarga,izin_batal,izin_batal-07,sintetis,train
+SYN-0219,"Pagi kak, minggu ini Hana libur les dulu ya, ada upacara adat",izin_batal,izin_batal-07,sintetis,train
+SYN-0220,"Halo kak, minggu ini Putu libur les dulu ya, ibunya baru melahirkan",izin_batal,izin_batal-07,sintetis,train
+SYN-0221,"pagi kak, minggu ini laras libur les dulu ya, ibunya baru melahirkan",izin_batal,izin_batal-07,sintetis,train
+SYN-0222,"Bu, sampaikan ke gurunya Jaya absen hari Jumat",izin_batal,izin_batal-08,sintetis,train
+SYN-0223,"kak, sampaikan ke gurunya made absen hari selasa",izin_batal,izin_batal-08,sintetis,train
+SYN-0224,"Halo kak, sampaikan ke gurunya Aulia absen hari Senin",izin_batal,izin_batal-08,sintetis,train
+SYN-0225,"pak, sampaikan ke gurunya nanda absen hari senin",izin_batal,izin_batal-08,sintetis,train
+SYN-0226,Selamat sore kak sampaikan ke gurunya Nanda absen hari Jumat,izin_batal,izin_batal-08,sintetis,train
+SYN-0227,"kak, sampaikan ke gurunya komang absen hari minggu",izin_batal,izin_batal-08,sintetis,train
+SYN-0228,"Kak, sampaikan ke gurunya Hana absen hari Jumat",izin_batal,izin_batal-08,sintetis,train
+SYN-0229,"selamat sore kak, sampaikan ke gurunya sekar absen hari kamis",izin_batal,izin_batal-08,sintetis,train
+SYN-0230,"Bu, Bima berhenti les biola mulai bulan depan",izin_batal,izin_batal-09,sintetis,train
+SYN-0231,min nyoman berhenti les rindik mulai bulan depan,izin_batal,izin_batal-09,sintetis,train
+SYN-0232,"Min, Ayu berhenti les keyboard mulai bulan depan",izin_batal,izin_batal-09,sintetis,train
+SYN-0233,"Pagi kak, Ketut berhenti les rindik mulai bulan depan",izin_batal,izin_batal-09,sintetis,train
+SYN-0234,"Min, Aulia berhenti les drum mulai bulan depan",izin_batal,izin_batal-09,sintetis,train
+SYN-0235,"Pak, Komang berhenti les piano mulai bulan depan",izin_batal,izin_batal-09,sintetis,train
+SYN-0236,"Halo kak, Kadek berhenti les rindik mulai bulan depan",izin_batal,izin_batal-09,sintetis,train
+SYN-0237,Pak Komang berhenti les drum mulai bulan depan,izin_batal,izin_batal-09,sintetis,train
+SYN-0238,"Pak, les Nanda minggu ini jam berapa ya?",tanya_jadwal,tanya_jadwal-00,sintetis,train
+SYN-0239,"Pak, les Jaya minggu ini jam berapa ya?",tanya_jadwal,tanya_jadwal-00,sintetis,train
+SYN-0240,"Kak, les Nyoman minggu ini jam berapa ya?",tanya_jadwal,tanya_jadwal-00,sintetis,train
+SYN-0241,Pak les Nanda minggu ini jam berapa ya,tanya_jadwal,tanya_jadwal-00,sintetis,train
+SYN-0242,"Pagi kak, les Indra minggu ini jam berapa ya?",tanya_jadwal,tanya_jadwal-00,sintetis,train
+SYN-0243,"Min, les Laras minggu ini jam berapa ya?",tanya_jadwal,tanya_jadwal-00,sintetis,train
+SYN-0244,"Pagi kak, les Laras minggu ini jam berapa ya?",tanya_jadwal,tanya_jadwal-00,sintetis,train
+SYN-0245,"Pagi kak, les Sekar minggu ini jam berapa ya?",tanya_jadwal,tanya_jadwal-00,sintetis,train
+SYN-0246,"min, besok bima jadi les drum kan?",tanya_jadwal,tanya_jadwal-01,sintetis,train
+SYN-0247,"Min, besok Komang jadi les vokal kan?",tanya_jadwal,tanya_jadwal-01,sintetis,train
+SYN-0248,"Min, besok Bima jadi les keyboard kan?",tanya_jadwal,tanya_jadwal-01,sintetis,train
+SYN-0249,selamat sore kak besok rizky jadi les biola kan,tanya_jadwal,tanya_jadwal-01,sintetis,train
+SYN-0250,"Pak, besok Aulia jadi les vokal kan?",tanya_jadwal,tanya_jadwal-01,sintetis,train
+SYN-0251,"Selamat sore kak, besok Rizky jadi les gitar kan?",tanya_jadwal,tanya_jadwal-01,sintetis,train
+SYN-0252,"pagi kak, besok nyoman jadi les gitar kan?",tanya_jadwal,tanya_jadwal-01,sintetis,train
+SYN-0253,"Selamat sore kak, besok Hana jadi les keyboard kan?",tanya_jadwal,tanya_jadwal-01,sintetis,train
+SYN-0254,Halo kak jadwal les Laras hari Selasa masih sama,tanya_jadwal,tanya_jadwal-02,sintetis,train
+SYN-0255,Kak jadwal les Fajar hari Sabtu masih sama,tanya_jadwal,tanya_jadwal-02,sintetis,train
+SYN-0256,"bu, jadwal les fajar hari kamis masih sama?",tanya_jadwal,tanya_jadwal-02,sintetis,train
+SYN-0257,"Selamat sore kak, jadwal les Komang hari Senin masih sama?",tanya_jadwal,tanya_jadwal-02,sintetis,train
+SYN-0258,"Bu, jadwal les Fajar hari Selasa masih sama?",tanya_jadwal,tanya_jadwal-02,sintetis,train
+SYN-0259,"Pagi kak, jadwal les Aulia hari Senin masih sama?",tanya_jadwal,tanya_jadwal-02,sintetis,train
+SYN-0260,Min jadwal les Jaya hari Kamis masih sama,tanya_jadwal,tanya_jadwal-02,sintetis,train
+SYN-0261,"pak, jadwal les ketut hari kamis masih sama?",tanya_jadwal,tanya_jadwal-02,sintetis,train
+SYN-0262,"Halo kak, mau konfirmasi les Gede hari Jumat jam 17.00 ya",tanya_jadwal,tanya_jadwal-03,sintetis,train
+SYN-0263,"kak, mau konfirmasi les ketut hari kamis jam 16.00 ya",tanya_jadwal,tanya_jadwal-03,sintetis,train
+SYN-0264,"Pak, mau konfirmasi les Bima hari Jumat jam 09.00 ya",tanya_jadwal,tanya_jadwal-03,sintetis,train
+SYN-0265,"Kak, mau konfirmasi les Tari hari Selasa jam 17.00 ya",tanya_jadwal,tanya_jadwal-03,sintetis,train
+SYN-0266,"pak, mau konfirmasi les made hari rabu jam 16.00 ya",tanya_jadwal,tanya_jadwal-03,sintetis,train
+SYN-0267,"Min, mau konfirmasi les Nanda hari Kamis jam 19.00 ya",tanya_jadwal,tanya_jadwal-03,sintetis,train
+SYN-0268,"Pagi kak, mau konfirmasi les Ayu hari Minggu jam 10.00 ya",tanya_jadwal,tanya_jadwal-03,sintetis,train
+SYN-0269,"halo kak, mau konfirmasi les made hari minggu jam 19.00 ya",tanya_jadwal,tanya_jadwal-03,sintetis,train
+SYN-0270,Pagi kak gurunya Indra hari ini masuk,tanya_jadwal,tanya_jadwal-04,sintetis,train
+SYN-0271,Pagi kak gurunya Komang hari ini masuk,tanya_jadwal,tanya_jadwal-04,sintetis,train
+SYN-0272,"Pagi kak, gurunya Aulia hari ini masuk?",tanya_jadwal,tanya_jadwal-04,sintetis,train
+SYN-0273,"Kak, gurunya Fajar hari ini masuk?",tanya_jadwal,tanya_jadwal-04,sintetis,train
+SYN-0274,"min, gurunya komang hari ini masuk?",tanya_jadwal,tanya_jadwal-04,sintetis,train
+SYN-0275,"min, gurunya citra hari ini masuk?",tanya_jadwal,tanya_jadwal-04,sintetis,train
+SYN-0276,"Bu, gurunya Citra hari ini masuk?",tanya_jadwal,tanya_jadwal-04,sintetis,train
+SYN-0277,"Kak, gurunya Kadek hari ini masuk?",tanya_jadwal,tanya_jadwal-04,sintetis,train
+SYN-0278,"Pak, les gitar Nyoman di studio mana ya?",tanya_jadwal,tanya_jadwal-05,sintetis,train
+SYN-0279,"kak, les keyboard ayu di studio mana ya?",tanya_jadwal,tanya_jadwal-05,sintetis,train
+SYN-0280,kak les vokal ayu di studio mana ya,tanya_jadwal,tanya_jadwal-05,sintetis,train
+SYN-0281,"Kak, les biola Nyoman di studio mana ya?",tanya_jadwal,tanya_jadwal-05,sintetis,train
+SYN-0282,"Pagi kak, les keyboard Bima di studio mana ya?",tanya_jadwal,tanya_jadwal-05,sintetis,train
+SYN-0283,"Halo kak, les vokal Laras di studio mana ya?",tanya_jadwal,tanya_jadwal-05,sintetis,train
+SYN-0284,Selamat sore kak les rindik Sekar di studio mana ya,tanya_jadwal,tanya_jadwal-05,sintetis,train
+SYN-0285,Pagi kak les drum Jaya di studio mana ya,tanya_jadwal,tanya_jadwal-05,sintetis,train
+SYN-0286,kak sisa jadwal les jaya bulan ini kapan saja,tanya_jadwal,tanya_jadwal-06,sintetis,train
+SYN-0287,"Selamat sore kak, sisa jadwal les Putu bulan ini kapan saja?",tanya_jadwal,tanya_jadwal-06,sintetis,train
+SYN-0288,"Min, sisa jadwal les Nanda bulan ini kapan saja?",tanya_jadwal,tanya_jadwal-06,sintetis,train
+SYN-0289,Bu sisa jadwal les Hana bulan ini kapan saja,tanya_jadwal,tanya_jadwal-06,sintetis,train
+SYN-0290,"Selamat sore kak, sisa jadwal les Made bulan ini kapan saja?",tanya_jadwal,tanya_jadwal-06,sintetis,train
+SYN-0291,"Bu, sisa jadwal les Jaya bulan ini kapan saja?",tanya_jadwal,tanya_jadwal-06,sintetis,train
+SYN-0292,"Pak, sisa jadwal les Indra bulan ini kapan saja?",tanya_jadwal,tanya_jadwal-06,sintetis,train
+SYN-0293,"Bu, sisa jadwal les Citra bulan ini kapan saja?",tanya_jadwal,tanya_jadwal-06,sintetis,train
+SYN-0294,"halo kak, hari sabtu studio buka sampai jam berapa?",tanya_jadwal,tanya_jadwal-07,sintetis,test
+SYN-0295,"Pagi kak, hari Jumat studio buka sampai jam berapa?",tanya_jadwal,tanya_jadwal-07,sintetis,test
+SYN-0296,"selamat sore kak, hari selasa studio buka sampai jam berapa?",tanya_jadwal,tanya_jadwal-07,sintetis,test
+SYN-0297,"Halo kak, hari Senin studio buka sampai jam berapa?",tanya_jadwal,tanya_jadwal-07,sintetis,test
+SYN-0298,"pagi kak, hari sabtu studio buka sampai jam berapa?",tanya_jadwal,tanya_jadwal-07,sintetis,test
+SYN-0299,"selamat sore kak, hari sabtu studio buka sampai jam berapa?",tanya_jadwal,tanya_jadwal-07,sintetis,test
+SYN-0300,"Halo kak, hari Rabu studio buka sampai jam berapa?",tanya_jadwal,tanya_jadwal-07,sintetis,test
+SYN-0301,"bu, hari jumat studio buka sampai jam berapa?",tanya_jadwal,tanya_jadwal-07,sintetis,test
+SYN-0302,"Pak, jadwal pengganti Sekar jadinya kapan ya?",tanya_jadwal,tanya_jadwal-08,sintetis,test
+SYN-0303,"Selamat sore kak, jadwal pengganti Putu jadinya kapan ya?",tanya_jadwal,tanya_jadwal-08,sintetis,test
+SYN-0304,"Selamat sore kak, jadwal pengganti Kadek jadinya kapan ya?",tanya_jadwal,tanya_jadwal-08,sintetis,test
+SYN-0305,"Pagi kak, jadwal pengganti Made jadinya kapan ya?",tanya_jadwal,tanya_jadwal-08,sintetis,test
+SYN-0306,Pak jadwal pengganti Komang jadinya kapan ya,tanya_jadwal,tanya_jadwal-08,sintetis,test
+SYN-0307,"Pak, jadwal pengganti Kadek jadinya kapan ya?",tanya_jadwal,tanya_jadwal-08,sintetis,test
+SYN-0308,"Pak, jadwal pengganti Ketut jadinya kapan ya?",tanya_jadwal,tanya_jadwal-08,sintetis,test
+SYN-0309,bu jadwal pengganti putu jadinya kapan ya,tanya_jadwal,tanya_jadwal-08,sintetis,test
+SYN-0310,"Halo kak, minggu depan ada les biola tidak?",tanya_jadwal,tanya_jadwal-09,sintetis,train
+SYN-0311,"Bu, minggu depan ada les biola gak?",tanya_jadwal,tanya_jadwal-09,sintetis,train
+SYN-0312,"halo kak, minggu depan ada les rindik tidak?",tanya_jadwal,tanya_jadwal-09,sintetis,train
+SYN-0313,"bu, minggu depan ada les gitar tidak?",tanya_jadwal,tanya_jadwal-09,sintetis,train
+SYN-0314,"Pak, minggu depan ada les keyboard tidak?",tanya_jadwal,tanya_jadwal-09,sintetis,train
+SYN-0315,"Kak, minggu depan ada les gitar tidak?",tanya_jadwal,tanya_jadwal-09,sintetis,train
+SYN-0316,"Pak, minggu depan ada les drum tidak?",tanya_jadwal,tanya_jadwal-09,sintetis,train
+SYN-0317,"halo kak, minggu depan ada les keyboard tidak?",tanya_jadwal,tanya_jadwal-09,sintetis,train
+SYN-0318,min terima kasih ya untuk lesnya hari ini,lainnya,lainnya-00,sintetis,test
+SYN-0319,"selamat sore kak, terima kasih ya untuk lesnya hari ini",lainnya,lainnya-00,sintetis,test
+SYN-0320,"Pak, terima kasih ya untuk lesnya hari ini",lainnya,lainnya-00,sintetis,test
+SYN-0321,"Halo kak, terima kasih ya untuk lesnya hari ini",lainnya,lainnya-00,sintetis,test
+SYN-0322,"Kak, terima kasih ya untuk lesnya hari ini",lainnya,lainnya-00,sintetis,test
+SYN-0323,"Min, terima kasih ya untuk lesnya hari ini",lainnya,lainnya-00,sintetis,test
+SYN-0324,"Min, pembayaran bisa transfer ke rekening mana?",lainnya,lainnya-01,sintetis,test
+SYN-0325,"Selamat sore kak, pembayaran bisa transfer ke rekening mana?",lainnya,lainnya-01,sintetis,test
+SYN-0326,Kak pembayaran bisa transfer ke rekening mana,lainnya,lainnya-01,sintetis,test
+SYN-0327,selamat sore kak pembayaran bisa transfer ke rekening mana,lainnya,lainnya-01,sintetis,test
+SYN-0328,"Halo kak, pembayaran bisa transfer ke rekening mana?",lainnya,lainnya-01,sintetis,test
+SYN-0329,"selamat sore kak, pembayaran bisa transfer ke rekening mana?",lainnya,lainnya-01,sintetis,test
+SYN-0330,"Kak, pembayaran bisa transfer ke rekening mana?",lainnya,lainnya-01,sintetis,test
+SYN-0331,kak pembayaran bisa transfer ke rekening mana,lainnya,lainnya-01,sintetis,test
+SYN-0332,kak gitar bima senarnya putus bs beli di studio,lainnya,lainnya-02,sintetis,train
+SYN-0333,"halo kak, gitar fajar senarnya putus, bisa beli di studio?",lainnya,lainnya-02,sintetis,train
+SYN-0334,kak gitar nanda senarnya putus bisa beli di studio,lainnya,lainnya-02,sintetis,train
+SYN-0335,Selamat sore kak gitar Putu senarnya putus bs beli di studio,lainnya,lainnya-02,sintetis,train
+SYN-0336,"Selamat sore kak, gitar Hana senarnya putus, bs beli di studio?",lainnya,lainnya-02,sintetis,train
+SYN-0337,"Pak, gitar Tari senarnya putus, bisa beli di studio?",lainnya,lainnya-02,sintetis,train
+SYN-0338,"bu, gitar aulia senarnya putus, bisa beli di studio?",lainnya,lainnya-02,sintetis,train
+SYN-0339,"Halo kak, gitar Sekar senarnya putus, bisa beli di studio?",lainnya,lainnya-02,sintetis,train
+SYN-0340,"bu, rekomendasi lagu buat latihan di rumah apa ya?",lainnya,lainnya-03,sintetis,train
+SYN-0341,"Pagi kak, rekomendasi lagu buat latihan di rumah apa ya?",lainnya,lainnya-03,sintetis,train
+SYN-0342,"Min, rekomendasi lagu buat latihan di rumah apa ya?",lainnya,lainnya-03,sintetis,train
+SYN-0343,Kak rekomendasi lagu buat latihan di rumah apa ya,lainnya,lainnya-03,sintetis,train
+SYN-0344,"selamat sore kak, rekomendasi lagu buat latihan di rumah apa ya?",lainnya,lainnya-03,sintetis,train
+SYN-0345,"Pak, rekomendasi lagu buat latihan di rumah apa ya?",lainnya,lainnya-03,sintetis,train
+SYN-0346,"kak, rekomendasi lagu buat latihan di rumah apa ya?",lainnya,lainnya-03,sintetis,train
+SYN-0347,selamat sore kak apakah ada lomba musik bulan ini,lainnya,lainnya-04,sintetis,train
+SYN-0348,"Kak, apakah ada lomba musik bulan ini?",lainnya,lainnya-04,sintetis,train
+SYN-0349,Pak apakah ada lomba musik bulan ini,lainnya,lainnya-04,sintetis,train
+SYN-0350,Min apakah ada lomba musik bulan ini,lainnya,lainnya-04,sintetis,train
+SYN-0351,"pagi kak, apakah ada lomba musik bulan ini?",lainnya,lainnya-04,sintetis,train
+SYN-0352,"Pak, apakah ada lomba musik bulan ini?",lainnya,lainnya-04,sintetis,train
+SYN-0353,"min, apakah ada lomba musik bulan ini?",lainnya,lainnya-04,sintetis,train
+SYN-0354,"Selamat hari raya Pak, semoga sehat selalu",lainnya,lainnya-05,sintetis,train
+SYN-0355,"selamat hari raya pak, semoga sehat selalu",lainnya,lainnya-05,sintetis,train
+SYN-0356,"Selamat hari raya Kak, semoga sehat selalu",lainnya,lainnya-05,sintetis,train
+SYN-0357,Selamat hari raya Kak semoga sehat selalu,lainnya,lainnya-05,sintetis,train
+SYN-0358,selamat hari raya pak semoga sehat selalu,lainnya,lainnya-05,sintetis,train
+SYN-0359,"selamat hari raya halo kak, semoga sehat selalu",lainnya,lainnya-05,sintetis,train
+SYN-0360,selamat hari raya pagi kak semoga sehat selalu,lainnya,lainnya-05,sintetis,train

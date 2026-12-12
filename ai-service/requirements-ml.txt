@@ -1,0 +1,8 @@
+# Dependensi tambahan khusus modul ML Intent Classification.
+# Dipisahkan dari requirements.txt utama milik layanan LLM summary.
+scikit-learn==1.9.1
+joblib==1.6.0
+pandas>=3.1.2,<4.0.0
+numpy>=2.5.5,<3.0.0
+scipy>=1.18.1,<2.0.0
+python-dotenv>=1.2.4,<2.0.0
