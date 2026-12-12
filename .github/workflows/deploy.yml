@@ -37,7 +37,7 @@ jobs:
 
       # migrate must exit 0 before api is recreated, so a failed migration keeps the old api running.
       - name: Start stack
-        run: docker compose up -d --remove-orphans
+        run: docker compose up -d --remove-orphans --force-recreate api web
 
       - name: Wait for api to be healthy
         run: |
