@@ -1,9 +1,8 @@
-.confirmation-scheduled { --confirmation-bg: #eef0fc; --confirmation-border: #a5a6ff; --confirmation-text: #5145ef; --confirmation-icon: #5666f1; }
-.reminder-toolbar { justify-content: flex-start; }
-.reminder-toolbar .confirmation-search { margin-left: auto; }
-.reminder-period > svg:first-child { position: absolute; left: 12px; right: auto; top: 10px; color: #5666f1; pointer-events: none; }
-.reminder-period select { padding-left: 40px; }
 .reminder-table { table-layout: fixed; }
-.reminder-table tbody th, .reminder-table td:nth-child(2), .reminder-table td:nth-child(3) { width: auto; }
-.reminder-table th, .reminder-table td { overflow-wrap: anywhere; }
-@media (max-width: 700px) { .reminder-toolbar { flex-wrap: wrap; } .reminder-toolbar .confirmation-search { margin-left: 0; } }
+@media (min-width: 768px) {
+  .reminder-table tbody th { width: 18%; }
+  .reminder-table td:nth-child(2) { width: 17%; }
+  .reminder-table td:nth-child(3) { width: 28%; }
+  .reminder-table td:nth-child(4) { width: 23%; }
+  .reminder-table td:nth-child(5) { width: 14%; }
+}
