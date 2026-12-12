@@ -30,6 +30,9 @@ const schema = Joi.object({
   WAHA_API_KEY: Joi.string().allow("").optional(),
   WAHA_SESSION: Joi.string().trim().default("default"),
   WAHA_WEBHOOK_HMAC_KEY: Joi.string().allow("").optional(),
+  AI_SERVICE_BASE_URL: Joi.string().uri().allow("").optional(),
+  AI_SERVICE_TOKEN: Joi.string().allow("").optional(),
+  AI_SERVICE_CLASSIFY_PATH: Joi.string().trim().default("/predict/intent"),
 }).unknown(true);
 
 const { value, error } = schema.validate(process.env, { abortEarly: false });
@@ -52,4 +55,7 @@ export const env = {
   wahaApiKey: String(value.WAHA_API_KEY ?? ""),
   wahaSession: value.WAHA_SESSION as string,
   wahaWebhookHmacKey: String(value.WAHA_WEBHOOK_HMAC_KEY ?? ""),
+  aiServiceBaseUrl: String(value.AI_SERVICE_BASE_URL ?? "").replace(/\/$/, ""),
+  aiServiceToken: String(value.AI_SERVICE_TOKEN ?? ""),
+  aiServiceClassifyPath: `/${String(value.AI_SERVICE_CLASSIFY_PATH ?? "/predict/intent").replace(/^\/+/, "")}`,
 };

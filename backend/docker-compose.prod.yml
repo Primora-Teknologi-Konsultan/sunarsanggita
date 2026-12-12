@@ -18,6 +18,9 @@ services:
       WAHA_API_KEY: ${WAHA_API_KEY}
       WAHA_SESSION: ${WAHA_SESSION:-default}
       WAHA_WEBHOOK_HMAC_KEY: ${WAHA_WEBHOOK_HMAC_KEY}
+      AI_SERVICE_BASE_URL: ${AI_SERVICE_BASE_URL:-}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
+      AI_SERVICE_CLASSIFY_PATH: ${AI_SERVICE_CLASSIFY_PATH:-/predict/intent}
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     depends_on:
