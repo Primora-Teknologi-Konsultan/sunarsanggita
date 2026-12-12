@@ -1,0 +1,55 @@
+student_id,family_id,instrumen,pengajar,cabang,hasil_tercatat,terdaftar_reguler
+S51179db3d2,Fb775c58b37,Keyboard,Dede,Subita,LANJUT,True
+Sd07b09a5ce,Ff79bae317c,Keyboard,Aris,Kerobokan,LANJUT,False
+Sc47cdda610,Ff79bae317c,Keyboard,Aris,Kerobokan,LANJUT,False
+S66ffbbd611,F795921c0af,Gitar,Rai,Subita,LANJUT,True
+S1b4fcdb1bd,Fb01b34c942,Biola,Yopi,Soka,BELUM_KONFIRMASI,False
+Sbbd4e8bb6f,F282fb33f51,Keyboard,Wiguna,Soka,BELUM_KONFIRMASI,False
+Scf46fdc391,Fb2fbf8f3e4,Keyboard,Dede,Soka,BELUM_KONFIRMASI,False
+S60e749a1b6,Ff70e7a64b5,Gitar,Rai,Tidak diketahui,MASIH_TRIAL,False
+S67ba2cf1b4,Fab1e4bb526,Gitar,Rai,Soka,MASIH_TRIAL,False
+S991c93c59b,Fd03f29dd9f,Drum,Andi,Soka,MASIH_TRIAL,False
+S2f5fb64c75,Fbbe1c4ba2f,Keyboard,Wiguna,Soka,LANJUT,False
+Scf961cce32,F643a6ebbd2,Gitar,Rai,Soka,MASIH_TRIAL,False
+S4bf12f26c7,Fdccbed26c6,Drum,Andi,Soka,MASIH_TRIAL,False
+Se73e0e974d,Fd6e51a23e6,Drum,Agung,Soka,MASIH_TRIAL,False
+Sab2d7d9eb4,F9cfe438ee6,Drum,Agung,Soka,MASIH_TRIAL,False
+Sbf87f8bf77,F5b4b06e0ca,Drum,Andi,Soka,TIDAK_LANJUT,False
+Sa4b2b0038c,F42c6804e4c,Drum,Agung,Soka,MASIH_TRIAL,False
+S725b51c857,F1f4e0edcd0,Drum,Andi,Soka,MASIH_TRIAL,False
+S0f9152adc9,Fbaf80048c5,Piano,Aris,Kerobokan,MASIH_TRIAL,True
+Sdb4ae4f465,F819d413221,Piano,Aris,Soka,MASIH_TRIAL,False
+Sd21de66bf4,,Gitar,Aris,Tidak diketahui,KOSONG,False
+S57ecf2eb1f,F2261fc89b4,Piano,Aris,Kerobokan,MASIH_TRIAL,False
+S7cd98da829,F36480aa85f,Drum,Agung,Soka,MASIH_TRIAL,False
+S7cd98da829,F36480aa85f,Piano,Wiguna,Soka,MASIH_TRIAL,False
+S467d58dbc9,Fe488e7caa2,Piano,Wiguna,Soka,MASIH_TRIAL,False
+Sd8dcc4333e,Fe488e7caa2,Gitar,Rai,Soka,MASIH_TRIAL,False
+Sd8dcc4333e,Fe488e7caa2,Piano,Wiguna,Soka,MASIH_TRIAL,False
+S467d58dbc9,Fe488e7caa2,Gitar,Rai,Soka,MASIH_TRIAL,False
+Sd8dcc4333e,Fe488e7caa2,Drum,Agung,Soka,MASIH_TRIAL,False
+S467d58dbc9,Fe488e7caa2,Drum,Agung,Soka,MASIH_TRIAL,False
+S95dc188abb,F3e66d046c6,Keyboard,Nada,Tidak diketahui,KOSONG,True
+S0cca7487c1,F3e66d046c6,Keyboard,Nada,Tidak diketahui,KOSONG,False
+S4cc066705d,F083479dfa6,Keyboard,Rudi,Tidak diketahui,KOSONG,False
+S38b1536af6,F20d7bcfa99,Keyboard,Aris,Kerobokan,KOSONG,False
+S28de3f828f,F0aa1cba795,Keyboard,Aris,Kerobokan,KOSONG,True
+S3663d6f9af,Ff81680acf5,Keyboard,Rudi,Soka,KOSONG,True
+S38d3f6316f,Faf2b1c8679,Keyboard,Rudi,Soka,KOSONG,False
+Se2270934a9,F4bf60466da,Keyboard,Wiguna,Soka,LANJUT,True
+S95f5ae360e,Fa82e606af2,Drum,Andi,Soka,TIDAK_LANJUT,False
+S98e52b3add,F16132dba45,Vokal,Rudi,Soka,KOSONG,True
+Sb965321087,F10994a5981,Keyboard,Aris,Kerobokan,TIDAK_LANJUT,False
+S888eeadaf3,F1c06c21c0d,Gitar,Rai,Soka,LANJUT,False
+S66b315c4a3,F839d352f3f,Keyboard,Wiguna,Soka,KOSONG,False
+S032561ebc5,F579b2bef8a,Vokal,Rudi,Soka,KOSONG,False
+Sa18589b942,Fc96d9107ed,Keyboard,Rudi,Soka,KOSONG,False
+S232efbbe5f,F03e0d0b229,Gitar,Wawan,Tabanan,KOSONG,False
+Sfbc42197e6,Fbf39ae3b8e,Vokal,Rudi,Soka,KOSONG,False
+Sa0f1263194,F95b7fb5015,Keyboard,Nada,Visit,KOSONG,False
+S30c62d9156,Fce517d3013,Vokal,Rudi,Tidak diketahui,KOSONG,False
+S2d01c13378,F67e0077f16,Drum,Agung/Andi,Soka,KOSONG,False
+S8d11f38b9d,F2bc3d5b081,Tidak diketahui,Tidak diketahui,Soka,KOSONG,False
+S98e52b3add,F16132dba45,Vokal,Rudi,Soka,KOSONG,True
+S4b098c1e53,F054089921b,Keyboard,Rudi,Soka,KOSONG,True
+S39a7366e4a,Ffbb6170dc6,Vokal,Rudi,Soka,KOSONG,False

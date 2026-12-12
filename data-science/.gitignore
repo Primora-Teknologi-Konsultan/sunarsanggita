@@ -1,0 +1,11 @@
+# Excel mentah berisi data pribadi siswa: jangan simpan atau commit di repo (sumber: SSG_SOURCE di .env).
+*.xlsx
+.env
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.Rhistory
+.RData
+.Rproj.user/
+*_files/
+*_cache/
