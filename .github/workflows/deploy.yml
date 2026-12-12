@@ -1,0 +1,57 @@
+# Deploy to VPS primo: every push to main (after CI passes), or manually from the Actions tab.
+# The self-hosted runner talks to the host Docker daemon through /var/run/docker.sock.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits instead of killing a half-finished deploy.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: [self-hosted, docker]
+    environment:
+      name: production
+      url: https://${{ vars.APP_DOMAIN }}
+    env:
+      APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      WAHA_API_KEY: ${{ secrets.WAHA_API_KEY }}
+      WAHA_WEBHOOK_HMAC_KEY: ${{ secrets.WAHA_WEBHOOK_HMAC_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # Build first: if it fails, the running containers stay untouched.
+      - name: Build images
+        run: docker compose build --pull
+
+      # migrate must exit 0 before api is recreated, so a failed migration keeps the old api running.
+      - name: Start stack
+        run: docker compose up -d --remove-orphans
+
+      - name: Wait for api to be healthy
+        run: |
+          for i in $(seq 1 24); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q api)")
+            echo "api: $status"
+            [ "$status" = healthy ] && exit 0
+            sleep 5
+          done
+          docker compose logs --tail 80 migrate api
+          exit 1
+
+      - name: Clean up old images
+        if: always()
+        run: |
+          docker image prune -f
+          docker builder prune -f --filter until=168h

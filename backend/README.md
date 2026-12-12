@@ -13,10 +13,10 @@ Backend MVP penjadwalan les Sunar Sanggita. Schema database mengikuti rancangan 
 
 Login data dummy:
 
-- Admin: `admin.demo@sunar.test` / `DemoPassword123!`
-- Pengajar: `pengajar.demo@sunar.test` / `DemoPassword123!`
+- Admin: username `admin` / password `DemoPassword123!`
+- Pengajar: ID `PGJ-DEMO` / PIN `123456`
 
-Kedua peran login dengan email dan password melalui endpoint yang sama. Frontend membaca nilai `role` dari respons untuk mengarahkan admin atau pengajar.
+Kedua peran memakai endpoint login yang sama dengan payload berbeda. Frontend membaca nilai `role` dari respons untuk mengarahkan admin atau pengajar.
 
 Ganti seluruh password dan `JWT_SECRET` sebelum deployment produksi.
 
@@ -46,6 +46,21 @@ npm run build
 ```bash
 docker compose up -d --build
 ```
+
+## Integrasi WAHA
+
+Isi konfigurasi berikut melalui `.env`/secret deployment, jangan commit nilai aslinya:
+
+```env
+WAHA_BASE_URL=http://nama-service-waha:3000
+WAHA_API_KEY=session-api-key-send-only
+WAHA_SESSION=default
+WAHA_WEBHOOK_HMAC_KEY=random-secret-yang-sama-dengan-konfigurasi-waha
+```
+
+Backend dan WAHA harus bergabung pada Docker network yang sama. Gunakan hostname service/container WAHA untuk `WAHA_BASE_URL`, bukan `localhost` dan bukan URL Swagger publik. Arahkan webhook WAHA ke `http://nama-service-backend:3000/api/webhooks/waha` dengan event minimal `message.ack` dan HMAC key yang sama. Worker memproses antrean setiap menit; endpoint `POST /api/notifications/process` tersedia untuk proses manual.
+
+WAHA merupakan klien WhatsApp tidak resmi dan tetap memiliki risiko pemblokiran akun. Gunakan nomor khusus, session key dengan izin kirim minimum, dan hindari pengiriman massal.
 
 Service API menjalankan migration otomatis sebelum server dimulai. Gunakan `docker compose logs -f api` untuk melihat log dan `docker compose down` untuk menghentikan layanan tanpa menghapus volume database.
 
@@ -81,7 +96,12 @@ Semua primary key menggunakan UUID. Nama tabel dan kolom database menggunakan ba
 | --- | --- | --- |
 | GET | `/api/schedules` | Daftar/filter jadwal |
 | GET | `/api/schedules/:id` | Detail jadwal dan murid |
+| GET | `/api/schedules/:id/history` | Riwayat perubahan jadwal dan pelakunya |
 | POST | `/api/schedules` | Membuat jadwal |
+| POST | `/api/schedules/with-enrollment` | Membuat jadwal dan mendaftarkan satu siswa secara atomik |
+| GET | `/api/schedules/recurring` | Daftar pola jadwal reguler |
+| POST | `/api/schedules/recurring-with-enrollment` | Membuat pola dan sesi mingguan siswa |
+| POST | `/api/schedules/:id/replacement` | Membuat sesi pengganti dari sesi asal |
 | PATCH | `/api/schedules/:id` | Memperbarui/status jadwal |
 | DELETE | `/api/schedules/:id` | Menghapus jadwal tanpa pendaftaran |
 | POST | `/api/schedules/:id/enrollments` | Mendaftarkan murid |
@@ -116,12 +136,13 @@ Contoh pendaftaran:
 
 - Kapasitas harus positif dan tidak boleh melebihi kapasitas studio.
 - Jadwal studio wajib menggunakan studio aktif; jadwal visit menggunakan alamat kunjungan dan tidak memengaruhi kapasitas studio.
-- Waktu berada pada interval 30 menit dengan durasi 60, 90, atau 120 menit.
+- Waktu berada pada interval 30 menit dengan durasi 30, 60, 90, atau 120 menit.
 - Beberapa jadwal boleh overlap di studio yang sama selama total siswa pada setiap interval tidak melebihi kapasitas studio.
 - Pengajar hanya dapat mengajar instrumen yang terdaftar padanya.
 - Jadwal pengajar dan pemakaian studio tidak boleh bertabrakan.
 - Satu siswa hanya dapat terdaftar sekali pada satu slot.
 - Pendaftaran ditolak ketika kuota penuh atau jadwal tidak berstatus `DIBUKA`.
 - Jadwal yang sudah memiliki pendaftaran tidak dapat dihapus; gunakan status `DIBATALKAN`.
+- Pengingat dibuat pada 24, 12, 6, 4, dan 2 jam sebelum sesi serta dilindungi dari duplikasi.
 - Proses pendaftaran menggunakan transaksi serializable untuk mencegah kelebihan kuota akibat request bersamaan.
 - Data pribadi asli tidak digunakan pada seed; seluruh data seed merupakan data dummy.

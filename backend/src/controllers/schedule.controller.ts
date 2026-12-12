@@ -21,8 +21,31 @@ export const scheduleController = {
     const data = await scheduleService.create({ ...req.body, createdById: req.auth!.userId });
     res.status(201).json({ success: true, message: "Jadwal berhasil dibuat", data });
   },
+  async createWithEnrollment(req: Request, res: Response) {
+    const data = await scheduleService.createWithEnrollment({ ...req.body, createdById: req.auth!.userId });
+    res.status(201).json({ success: true, message: "Jadwal dan pendaftaran siswa berhasil dibuat", data });
+  },
+  async listRecurring(_req: Request, res: Response) {
+    const data = await scheduleService.listRecurring();
+    res.json({ success: true, data });
+  },
+  async createRecurring(req: Request, res: Response) {
+    const data = await scheduleService.createRecurringWithEnrollment({ ...req.body, createdById: req.auth!.userId });
+    res.status(201).json({ success: true, message: "Jadwal reguler dan seluruh sesi berhasil dibuat", data });
+  },
+  async createReplacement(req: Request, res: Response) {
+    const data = await scheduleService.createReplacement(req.params.id as string, req.body, req.auth!.userId);
+    res.status(201).json({ success: true, message: "Sesi pengganti berhasil dibuat", data });
+  },
+  async history(req: Request, res: Response) {
+    const data = await scheduleService.history(req.params.id as string);
+    if (req.auth?.role === UserRole.PENGAJAR && data.teacherId !== req.auth.teacherId) {
+      throw new AppError(403, "Pengajar hanya dapat melihat riwayat jadwal miliknya");
+    }
+    res.json({ success: true, data: data.auditLogs });
+  },
   async update(req: Request, res: Response) {
-    const data = await scheduleService.update(req.params.id as string, req.body);
+    const data = await scheduleService.update(req.params.id as string, req.body, req.auth!.userId);
     res.json({ success: true, message: "Jadwal berhasil diperbarui", data });
   },
   async remove(req: Request, res: Response) {

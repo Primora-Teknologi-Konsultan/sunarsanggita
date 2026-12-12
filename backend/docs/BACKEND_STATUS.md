@@ -1,11 +1,11 @@
 # Status Backend Sunar Sanggita
 
-Pembaruan: 2 Desember 2026 (WIB)
+Pembaruan: 4 Desember 2026 (WITA)
 
 ## Selesai dan Terverifikasi
 
 - PostgreSQL dalam Docker dengan volume persisten.
-- Prisma schema dan lima migration.
+- Prisma schema dan migration terkelola.
 - Seed idempotent untuk akun dan master data demo.
 - Autentikasi JWT dan pembatasan peran admin/pengajar.
 - CRUD pengajar, instrumen, studio, wali, dan siswa.
@@ -14,9 +14,11 @@ Pembaruan: 2 Desember 2026 (WIB)
 - Pendaftaran dengan transaksi serializable dan pembatasan kuota.
 - Status hadir, tidak hadir, dan pembatalan.
 - Perhitungan sisa kuota.
-- Antrean konfirmasi, pengingat H-1, dan pembatalan.
+- Antrean konfirmasi, pengingat 24/12/6/4/2 jam, dan pembatalan.
+- Riwayat perubahan jadwal mencatat pelaku, waktu, alasan, serta data lama/baru; edit tanpa perubahan tidak membuat log.
 - Mock sender sebagai fallback WhatsApp.
-- Automated test autentikasi, otorisasi, studio/visit, overlap studio, kuota agregat, pembatalan, dan notifikasi: 8/8 lulus.
+- Sender WAHA, worker antrean otomatis, retry pesan gagal, dan webhook ber-HMAC sudah tersedia; aktivasi menunggu secret serta nama Docker network/service dari server tim.
+- Automated test autentikasi, otorisasi, studio/visit, jadwal reguler/pengganti, audit, kuota agregat, pembatalan, dan notifikasi: 12/12 lulus.
 - TypeScript typecheck dan production build lulus.
 - Final Docker image berhasil dibangun.
 - Container API dan PostgreSQL berstatus healthy.
