@@ -59,6 +59,22 @@ try {
   await assert.rejects(auth.login({ username: 'test-admin', password: 'fixture' }), /Waktu koneksi habis/)
   console.log('PASS 400/401/403/429/5xx, teacher credentials, network and timeout failures; no dummy fallback')
 
+  for (const status of [404, 405, 422]) {
+    api.defaults.adapter = async config => { throw { response: { status, data: '<html>Not found</html>' }, config } }
+    await assert.rejects(auth.login({ username: 'test-admin', password: 'fixture' }), /Respons server tidak valid/)
+  }
+  api.defaults.adapter = async config => { throw { code: 'ERR_BAD_RESPONSE', config } }
+  await assert.rejects(auth.login({ username: 'test-admin', password: 'fixture' }), /Respons server tidak valid/)
+  for (const data of ['<html>Login</html>', null, { success: false }, { success: true, data: { tokenType: 'Bearer' } }]) {
+    api.defaults.adapter = async config => ({ config, status: 200, headers: {}, data })
+    await assert.rejects(auth.login({ username: 'test-admin', password: 'fixture' }), /Respons autentikasi server tidak valid/)
+  }
+  setup()
+  const validLogin = api.defaults.adapter
+  api.defaults.adapter = config => config.url === '/auth/login' ? validLogin(config) : Promise.resolve({ config, status: 200, headers: {}, data: '<html>Profile</html>' })
+  await assert.rejects(auth.login({ username: 'test-admin', password: 'fixture' }), /Respons profil pengguna tidak valid/)
+  console.log('PASS wrong credentials, connection errors, unexpected HTTP/HTML/JSON and malformed profiles remain distinct')
+
   setup('UNKNOWN')
   await assert.rejects(auth.login({ username: 'test-admin', password: 'fixture' }), /tidak valid/)
   setup('PENGAJAR', { profile: { id: 'user-uuid', role: 'PENGAJAR', isActive: true, teacher: { id: 'different-uuid' } } })

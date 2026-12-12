@@ -10,8 +10,9 @@ export function authenticationError(error, teacherLogin = false, profileRequest 
   else if (status === 403) message = 'Akses akun ditolak. Silakan hubungi admin.'
   else if (status === 429) message = 'Terlalu banyak percobaan masuk. Silakan coba kembali dalam 15 menit.'
   else if (status >= 500) message = 'Server sedang mengalami gangguan. Silakan coba kembali.'
+  else if (status || error.code === 'ERR_BAD_RESPONSE') message = 'Respons server tidak valid. Silakan hubungi admin.'
   else if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') message = 'Waktu koneksi habis. Periksa koneksi Anda dan coba kembali.'
-  else message = 'Tidak dapat terhubung ke server. Periksa koneksi Anda dan pastikan backend lokal berjalan.'
+  else message = 'Tidak dapat terhubung ke server. Periksa koneksi Anda dan coba kembali.'
   return Object.assign(new Error(message), { status })
 }
 
@@ -52,7 +53,7 @@ async function authenticate(payload) {
     setAccessToken(data.accessToken)
     receivedToken = true
     const result = await api.get('/auth/me', { skipSessionInvalidation: true })
-    if (result.data?.success !== true) throw new Error('Profil pengguna belum dapat diverifikasi.')
+    if (result.data?.success !== true) throw new Error('Respons profil pengguna tidak valid. Silakan hubungi admin.')
     return sessionFromProfile(data, result.data.data)
   } catch (error) {
     clearAccessToken()

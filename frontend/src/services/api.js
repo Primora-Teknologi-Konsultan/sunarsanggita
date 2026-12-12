@@ -5,7 +5,7 @@ let accessToken = null
 let sessionExpiredHandler = null
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || undefined,
+  baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 15000,
   headers: { Accept: 'application/json' },
 })
