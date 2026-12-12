@@ -6,7 +6,7 @@ import { studentStatusLabel } from '@/services/students'
 
 export default function StudentTable({ pagination, onPageChange, onAction, emptyMessage }) {
   const { rows, total, currentPage, pageCount, start, end } = pagination
-  return <section className="student-table-card" aria-label="Daftar siswa">
+  return <>
     <p className="sr-only" role="status">{total} siswa ditemukan. Menampilkan {start} sampai {end}. Halaman {currentPage} dari {pageCount}.</p>
     <div className="student-table-scroll" role="region" aria-label="Tabel siswa, geser untuk kolom lainnya" tabIndex={0}>
       <ResponsiveTable labels={["No.","Nama Siswa","Instrumen Utama","Kontak Siswa/Wali","Aksi"]} className="student-table"><caption className="sr-only">Data siswa, instrumen utama, kontak dan status</caption>
@@ -24,5 +24,5 @@ export default function StudentTable({ pagination, onPageChange, onAction, empty
     <footer className="student-table-footer"><p>Menampilkan {rows.length} dari {total} Siswa</p>
       <Pagination page={currentPage} pageCount={pageCount} onChange={onPageChange} label="Pagination data siswa" />
     </footer>
-  </section>
+  </>
 }

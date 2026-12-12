@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Users } from 'lucide-react'
 import AdminHeader from '@/components/admin/AdminHeader'
+import AdminListHeader from '@/components/admin/AdminListHeader'
 import StatCard from '@/components/admin/StatCard'
 import StudentToolbar from '@/components/admin/students/StudentToolbar'
 import StudentTable from '@/components/admin/students/StudentTable'
@@ -53,10 +54,14 @@ export default function Students() {
   return <div className="students-page">
     <AdminHeader today={today} title="Data Siswa" breadcrumb="Data Siswa" subtitle="Kelola Informasi Siswa Sunar Sanggita Melodi Nusantara" />
     <div className="student-stat"><StatCard icon={Users} value={list.data ? students.length : '—'} label="Total Siswa" tone="indigo" /></div>
-    <StudentToolbar search={search} onSearchChange={(value) => { setSearch(value); setPage(1) }} addButtonRef={addButtonRef} onAdd={() => { setPendingAction(null); setAddOpen(true) }} />
-    <StudioRequestState request={list} label="daftar siswa" onRetry={() => list.load({ keepData: Boolean(list.data) })} />
-    {!list.data && list.status === 'loading' && <SkeletonTable columns={5} rows={6} />}
-    {list.data && <StudentTable pagination={pagination} onPageChange={setPage} onAction={handleAction} emptyMessage={!students.length ? 'Belum ada siswa yang terdaftar.' : undefined} />}
+    <section className="student-table-card" aria-labelledby="student-list-title" aria-busy={list.status === 'loading'}>
+      <AdminListHeader id="student-list-title" title="Daftar Siswa">
+      <StudentToolbar search={search} onSearchChange={(value) => { setSearch(value); setPage(1) }} addButtonRef={addButtonRef} onAdd={() => { setPendingAction(null); setAddOpen(true) }} />
+      </AdminListHeader>
+      <StudioRequestState request={list} label="daftar siswa" onRetry={() => list.load({ keepData: Boolean(list.data) })} />
+      {!list.data && list.status === 'loading' && <SkeletonTable columns={5} rows={6} />}
+      {list.data && <StudentTable pagination={pagination} onPageChange={setPage} onAction={handleAction} emptyMessage={!students.length ? 'Belum ada siswa yang terdaftar.' : undefined} />}
+    </section>
     {addOpen && <AddStudentDialog {...catalogs} onOpenChange={setAddOpen} onSave={(form, onGuardianCreated) => save(form, onGuardianCreated)} returnFocusRef={addButtonRef} />}
     {pendingAction && <StudentRecordDialog key={pendingAction.studentId} {...pendingAction} {...catalogs} onSave={(original, form, onGuardianCreated) => save(form, onGuardianCreated, original)}
       returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { MapPin, Plus, Search } from 'lucide-react'
 import AdminHeader from '@/components/admin/AdminHeader'
+import AdminListHeader from '@/components/admin/AdminListHeader'
 import StatCard from '@/components/admin/StatCard'
 import StudioTable from '@/components/admin/studios/StudioTable'
 import AddStudioDialog from '@/components/admin/studios/AddStudioDialog'
@@ -92,18 +93,19 @@ export default function Studios() {
   return <div className="students-page studios-page">
     <AdminHeader today={today} breadcrumb="Data Studio" title="Data Studio" subtitle="Kelola informasi dan kapasitas ruangan Sunar Sanggita." />
     <div className="student-stat"><StatCard icon={MapPin} label="Total Studio" value={list.data ? studios.length : '—'} tone="indigo" /></div>
-    <div className="student-toolbar">
-      <div className="student-search"><label className="sr-only" htmlFor="studio-search">Cari nama studio</label><Search size={18} aria-hidden="true" />
-        <Input id="studio-search" type="search" placeholder="Cari nama studio..." value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} />
-      </div>
-      <Button ref={addButtonRef} className="student-add" aria-haspopup="dialog" onClick={() => { setPendingAction(null); setAddOpen(true) }}><Plus size={19} aria-hidden="true" />Tambah Studio</Button>
-    </div>
     <StudioRequestState request={branches} label="cabang" />
     {branches.status === 'success' && policy.reason && <p className="student-placeholder" role="status">{policy.reason}</p>}
     <StudioRequestState request={instruments} label="instrumen" />
     {instruments.status === 'success' && !instruments.data.length && <p className="student-placeholder" role="status">Belum ada instrumen dari API. Data Studio tetap dapat digunakan.</p>}
     <section className="student-table-card" aria-labelledby="studio-list-title" aria-busy={list.status === 'loading'}>
-      <h2 id="studio-list-title" className="studio-list-title">Daftar Studio</h2>
+      <AdminListHeader id="studio-list-title" title="Daftar Studio">
+        <div className="student-toolbar">
+          <div className="student-search"><label className="sr-only" htmlFor="studio-search">Cari nama studio</label><Search size={18} aria-hidden="true" />
+            <Input id="studio-search" type="search" placeholder="Cari nama studio..." value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} />
+          </div>
+          <Button ref={addButtonRef} className="student-add" aria-haspopup="dialog" onClick={() => { setPendingAction(null); setAddOpen(true) }}><Plus size={19} aria-hidden="true" />Tambah Studio</Button>
+        </div>
+      </AdminListHeader>
       <StudioRequestState request={list} label="daftar studio" onRetry={() => list.load({ keepData: Boolean(list.data) })} />
       {!list.data && list.status === 'loading' && <SkeletonTable columns={5} rows={6} />}
       {list.data && <StudioTable pagination={pagination} onPageChange={setPage} onAction={handleAction} emptyMessage={!studios.length ? 'Belum ada studio yang terdaftar.' : undefined} />}

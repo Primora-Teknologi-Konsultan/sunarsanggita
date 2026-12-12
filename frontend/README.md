@@ -24,9 +24,10 @@ Versi dependensi dikunci melalui [package-lock.json](package-lock.json).
 2. Pantau jadwal hari ini dan mendatang, jumlah siswa unik hari ini, kalender, status pengiriman pesan, pengingat, dan kapasitas fisik Studio melalui Dashboard.
 3. Kelola daftar, tambah, detail, dan edit Studio, Pengajar, serta Siswa. Form Pengajar mendukung beberapa instrumen dan studio; form Siswa mengelola kontak sendiri atau relasi Wali tanpa halaman Wali terpisah.
 4. Setelah menambah Pengajar, terima Kode Pengajar dan PIN awal dalam dialog khusus. Kredensial dapat disalin dan harus diberikan secara aman sebelum dialog ditutup; PIN tidak ditampilkan pada daftar maupun detail Pengajar.
-5. Buat jadwal satu kali atau berulang mingguan, di Studio atau lokasi Visit. Instrumen utama mengikuti siswa, pilihan Pengajar dan Studio mengikuti relasi aktual, serta jam selesai dihitung otomatis.
-6. Kelola sesi bersama: tambah siswa melalui Detail Jadwal, edit sesi untuk seluruh peserta, pindahkan satu siswa ke sesi lain, atau batalkan seluruh sesi dengan alasan. Edit dan pembatalan pertemuan berulang hanya memengaruhi pertemuan yang dipilih.
-7. Telusuri peserta aktif, Riwayat Peserta, dan Riwayat Perubahan Jadwal. Pencarian, filter, pemilihan tanggal, tab hari, dan pagination membantu menemukan sesi.
+5. Lihat riwayat konfirmasi, perubahan jadwal, dan pengingat dari API: cari nama siswa, filter jenis/status/penerima dan periode, serta bedakan kanal pesan dengan jawaban siswa.
+6. Buat jadwal satu kali atau berulang mingguan, di Studio atau lokasi Visit. Instrumen utama mengikuti siswa, pilihan Pengajar dan Studio mengikuti relasi aktual, serta jam selesai dihitung otomatis.
+7. Kelola sesi bersama: tambah siswa melalui Detail Jadwal, edit sesi untuk seluruh peserta, pindahkan satu siswa ke sesi lain, atau batalkan seluruh sesi dengan alasan. Edit dan pembatalan pertemuan berulang hanya memengaruhi pertemuan yang dipilih.
+8. Telusuri peserta aktif, Riwayat Peserta, dan Riwayat Perubahan Jadwal. Pencarian, filter, pemilihan tanggal, tab hari, dan pagination membantu menemukan sesi.
 
 ### Pengajar
 
@@ -52,6 +53,7 @@ WCAG 2.2 Level AA menjadi acuan, bukan klaim sertifikasi. Pengujian keyboard dan
 
 ```text
 frontend/
+├── config/               # Resolusi URL API untuk konfigurasi Vite
 ├── public/               # Aset publik
 ├── src/
 │   ├── assets/           # Gambar, font lokal, dan lisensi font
@@ -100,6 +102,8 @@ Isi konfigurasi frontend:
 VITE_API_BASE_URL=http://localhost:3000/api
 ```
 
+Development memakai nilai di atas atau default yang sama jika belum dikonfigurasi. Production build selalu memakai alamat relatif `/api` pada domain aplikasi; alamat API dari file `.env*` (termasuk `.env.local` development) tidak digunakan saat build. Override melalui environment proses atau Docker build argument `VITE_API_BASE_URL=/api` tetap didukung. Nilai production lain ditolak agar URL localhost atau alamat tanpa prefix tidak masuk bundle. Aturan terpusat berada di [config/api.js](config/api.js) dan `vite.config.js`; endpoint service tidak perlu ditambah prefix.
+
 Backend harus mengizinkan origin frontend `http://localhost:5173` melalui CORS; pada konfigurasi backend lokal, sesuaikan `FRONTEND_URL`. Periksa kesehatan lokal dengan `http://localhost:3000/api/health`. Database, migration, akun development, dan secret backend dikelola terpisah; README ini tidak memuat kredensial.
 
 Variabel `VITE_*` tersedia di browser. Jangan mengisinya dengan token, password, PIN, API key, atau kredensial database. `.env.local`, `node_modules/`, dan `dist/` diabaikan Git. Restart Vite setelah mengubah environment.
@@ -144,11 +148,13 @@ Endpoint di bawah relatif terhadap `VITE_API_BASE_URL`.
 - **Siswa dan Wali:** kontak dinormalisasi sebagai string `62…`. Wali existing dipilih secara eksplisit, tanpa mengubah kontak bersama. Pembuatan Wali lalu Siswa memakai dua request; UUID Wali yang berhasil dibuat dipertahankan jika simpan Siswa gagal. Instrumen tambahan pada data existing tidak dihapus ketika field lain diedit.
 - **Studio dan katalog:** Cabang hanya untuk relasi internal. Tambah Studio menggunakan cabang otomatis hanya jika tepat satu cabang aktif; nol/beberapa cabang membatasi penyimpanan Tambah sampai aturan disepakati. Edit mempertahankan relasi dan status yang tidak diubah.
 - **Notifikasi:** Dashboard Admin membaca `GET /notifications` berdasarkan `scheduledAt` hari ini WITA dan `meta.summary`, bukan panjang daftar. Daftar dibatasi 100 record paling awal sehingga bukan riwayat terbaru global. Status pengiriman pesan berbeda dari jawaban konfirmasi peserta. Frontend tidak memproses antrean atau mengirim WhatsApp.
+- **Riwayat konfirmasi:** halaman membaca KONFIRMASI dan PERUBAHAN_JADWAL melalui GET /notifications. Ringkasan memakai meta.summary untuk semua status pada pencarian/periode/penerima terpilih; filter status hanya menyaring daftar. Batas 100 baris per jenis membuat pagination hanya mencakup data dimuat, bukan seluruh database; persempit periode/search untuk pesan lainnya. Periode memakai scheduledAt WITA. Kanal WHATSAPP/IN_APP/EMAIL adalah metadata, bukan bukti persetujuan atau transport aktual; worker backend dapat memproses IN_APP melalui WAHA jika dikonfigurasi, sehingga kanal bukan pengaman pengiriman. Filter SISWA belum diterima validator backend; semua penerima tetap dapat dibaca tanpa filter. Nama Pengajar diambil sekali dari katalog karena join notifikasi tidak memuat user; kegagalan nama tidak diganti data dummy. Sesi dibatalkan dan pendaftaran nonaktif tidak menyembunyikan pesan historis; relasi menampilkan data terkini, bukan snapshot immutable. Halaman ini tidak memanggil retry/process/worker notifikasi. Halaman Pengingat membaca PENGINGAT melalui reader dan komponen tabel yang sama.
+- **Pengingat:** GET /notifications?type=PENGINGAT menggunakan scheduledAt/sentAt aktual, tanpa perhitungan H-1 di frontend. Filter Hari Ini, Besok, 7 Hari ke Depan, Bulan Ini dan tanggal khusus memakai batas WITA untuk waktu pengingat, bukan tanggal les. Statistik meta.summary mencakup semua status pada periode/pencarian/penerima; pagination hanya atas maksimal 100 baris dimuat. Ringkasan Terjadwal & Diproses menampilkan rincian keduanya. Refresh dan retry hanya GET; tidak ada pemrosesan, pengiriman, penjadwalan ulang atau pembersihan antrean dari halaman ini. Kanal dan data penerima mengikuti batasan notifikasi di atas.
 - **Pembatalan individual:** aksi ini tidak tersedia pada MVP karena alasan, history, dan pembersihan pengingat belum didukung lengkap. Pembatalan seluruh sesi membersihkan pengingat terjadwal, tetapi sebagian pesan konfirmasi/perubahan lama dapat tersisa; penanganan antrean perlu ditinjau sebelum pengiriman diaktifkan.
 
 ## Pengujian
 
-Tersedia 17 suite `tests/*.test.mjs` yang memakai assertion Node.js dan mock adapter. Jalankan dari folder `frontend/`.
+Tersedia 20 suite `tests/*.test.mjs` yang memakai assertion Node.js dan mock adapter. Jalankan dari folder `frontend/`.
 
 PowerShell:
 
@@ -172,7 +178,7 @@ Suite mencakup autentikasi, master data, jadwal, recurring, kapasitas, sesi bers
 
 ### Fixture browser
 
-Tujuh fixture berada di [tests/browser/](tests/browser/). Gunakan sesi Vite khusus pengujian pada `http://localhost:5173` dan profil Chromium/Edge terisolasi pada port debugging 9234. Jangan menjalankan server kedua pada port yang sedang dipakai.
+Sepuluh fixture berada di [tests/browser/](tests/browser/). Gunakan sesi Vite khusus pengujian pada `http://localhost:5173` dan profil Chromium/Edge terisolasi pada port debugging 9234. Jangan menjalankan server kedua pada port yang sedang dipakai.
 
 Pada terminal Vite pengujian PowerShell, atur environment terminal tanpa mengubah `.env.local`:
 
