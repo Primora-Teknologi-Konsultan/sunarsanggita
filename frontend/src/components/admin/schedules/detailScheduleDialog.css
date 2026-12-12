@@ -1,20 +1,49 @@
 .detail-schedule-dialog .schedule-detail-header { padding-bottom: 22px; border-bottom: 1px solid #e2e6ee; margin-bottom: 18px; }
 .detail-schedule-dialog .schedule-dialog-header-icon { color: #5145ef; }
+.schedule-detail-tools { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
 .schedule-detail-list { margin: 0; display: grid; gap: 15px; padding: 0 12px; font-size: 17px; line-height: 1.45; }
-.schedule-detail-row { display: grid; grid-template-columns: minmax(120px, .9fr) 18px minmax(0, 1fr); gap: 0; align-items: baseline; }
+.schedule-detail-row { display: grid; grid-template-columns: minmax(120px, .9fr) 18px minmax(0, 1fr); align-items: baseline; }
 .schedule-detail-row dt { font-weight: 400; }
 .schedule-detail-row dd { margin: 0; grid-column: 2 / 4; display: grid; grid-template-columns: 18px minmax(0, 1fr); font-weight: 600; overflow-wrap: anywhere; }
-.schedule-detail-info { margin-top: 48px; padding: 16px; background: #eceefc; border: 1px solid #e2e3eb; border-radius: 16px; }
-.schedule-detail-info h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #5666f1; }
-.schedule-detail-info ul { list-style: disc; margin: 0; padding-left: 21px; font-size: 14px; line-height: 1.6; }
-.detail-schedule-dialog .schedule-detail-footer { margin-top: 44px; }
-@media (max-height: 740px) {
-  .schedule-detail-list { gap: 12px; }
-  .schedule-detail-info { margin-top: 28px; }
-  .detail-schedule-dialog .schedule-detail-footer { margin-top: 28px; }
-}
+.detail-schedule-dialog .schedule-session-roster { margin-top: 1.5rem; padding: 1rem; border-radius: 1rem; }
+.schedule-roster-capacity { margin: .5rem 0; font-variant-numeric: tabular-nums; }
+.schedule-roster-help { margin: .5rem 0; font-size: .875rem; color: #4a5568; }
+.schedule-participant-list { display: grid; gap: .75rem; list-style: none !important; margin: 1rem 0; padding: 0 !important; }
+.schedule-participant-list > li { min-width: 0; padding: .875rem 1rem; border: 1px solid #e2e6ee; border-radius: .875rem; background: white; overflow-wrap: anywhere; }
+.schedule-participant-list > li[data-selected] { border-color: #5666f1; }
+.schedule-participant-name { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.schedule-participant-name h4 { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.5; color: #182235; }
+.schedule-participant-selected { border-radius: .5rem; padding: .125rem .5rem; font-size: .75rem; font-weight: 600; background: #f2f2ff; color: #3d369b; }
+.schedule-participant-status { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1rem; margin: .5rem 0 0; font-size: .875rem; line-height: 1.6; }
+.schedule-participant-status dt { color: #4a5568; font-weight: 400; }
+.schedule-participant-status dd { margin: 0; color: #182235; font-weight: 600; }
+.schedule-disclosure, .schedule-inactive-participants { min-width: 0; margin-top: 1rem; border: 1px solid #e2e6ee; border-radius: .875rem; padding: 0 1rem; background: white; }
+.schedule-disclosure > summary, .schedule-inactive-participants > summary { display: flex; align-items: center; gap: .75rem; min-height: 48px; padding: .75rem 0; list-style: none; cursor: pointer; font-weight: 600; color: #182235; }
+.schedule-disclosure > summary::-webkit-details-marker, .schedule-inactive-participants > summary::-webkit-details-marker { display: none; }
+.schedule-disclosure > summary h3, .schedule-inactive-participants > summary h4 { display: inline; margin: 0; font-size: 1rem; font-weight: 600; }
+.schedule-disclosure > summary > svg, .schedule-inactive-participants > summary > svg { margin-left: auto; flex-shrink: 0; transition: transform 180ms ease; }
+.schedule-disclosure[open] > summary > svg, .schedule-inactive-participants[open] > summary > svg { transform: rotate(180deg); }
+.schedule-disclosure > summary:focus-visible, .schedule-inactive-participants > summary:focus-visible { outline: 3px solid #323b8b; outline-offset: 2px; border-radius: .4rem; }
+.schedule-history-status { color: #4a5568; font-size: .8125rem; font-weight: 400; }
+.schedule-api-history ol { padding-left: 1.25rem; margin: 0 0 1rem; }
+.schedule-api-history li { padding-block: .5rem; overflow-wrap: anywhere; }
+.schedule-api-history p { margin: .25rem 0; }
+.schedule-detail-info { margin-top: 1.5rem; padding: 1rem; background: #eceefc; border: 1px solid #e2e3eb; border-radius: 1rem; }
+.schedule-detail-info h3 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .75rem; font-size: 1rem; font-weight: 600; color: #3d369b; }
+.schedule-detail-info p { margin: .5rem 0; }
+.detail-schedule-dialog .schedule-physical-capacity .schedule-api-secondary, .detail-schedule-dialog .lesson-capacity-meta, .detail-schedule-dialog .lesson-capacity-status { font-size: .875rem; line-height: 1.5; color: #4a5568; }
+.detail-schedule-dialog .schedule-api-history { padding: 0 1rem; margin-top: 1rem; }
+.schedule-detail-info ul { list-style: disc; margin: 0; padding-left: 1.25rem; font-size: .875rem; line-height: 1.6; }
+.detail-schedule-dialog .schedule-detail-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #e2e6ee; }
+.schedule-footer-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.detail-schedule-dialog .schedule-enrollment-form { margin-top: 1rem; border-radius: 1rem; }
+@media (max-height: 740px) { .schedule-detail-list { gap: 12px; } }
 @media (max-width: 550px) {
-  .schedule-detail-list { padding: 0; font-size: 14px; }
+  .schedule-detail-list { padding: 0; font-size: .9375rem; }
   .schedule-detail-row { grid-template-columns: minmax(95px, .8fr) 12px minmax(0, 1fr); }
   .schedule-detail-row dd { grid-template-columns: 12px minmax(0, 1fr); }
+  .schedule-participant-status { grid-template-columns: minmax(0, 1fr); }
+  .detail-schedule-dialog .schedule-detail-footer, .schedule-footer-actions { flex-direction: column; align-items: stretch; width: 100%; }
+  .detail-schedule-dialog .schedule-detail-footer button { width: 100%; min-width: 0; }
 }
+@media (prefers-reduced-motion: reduce) { .schedule-disclosure > summary > svg, .schedule-inactive-participants > summary > svg { transition: none; } }

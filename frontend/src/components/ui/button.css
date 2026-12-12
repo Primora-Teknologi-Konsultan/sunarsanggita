@@ -1,0 +1,17 @@
+.ui-button.ui-button-default, .ui-button.ui-button-outline, .ui-button.ui-button-destructive {
+  min-height: 44px; max-width: 100%; gap: .5rem; padding: .625rem 1rem;
+  border: 1.5px solid transparent; border-radius: .875rem; font: inherit;
+  font-size: .9375rem; font-weight: 600; line-height: 1.4; white-space: normal;
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+}
+.ui-button.ui-button-default { background: #5145ef; border-color: #5145ef; color: white; }
+.ui-button.ui-button-default:hover { background: #4338ca; border-color: #4338ca; }
+.ui-button.ui-button-outline { background: white; border-color: #5145ef; color: #5145ef; }
+.ui-button.ui-button-outline:hover { background: #f2f2ff; }
+.ui-button.ui-button-destructive { background: #b42336; border-color: #b42336; color: white; }
+.ui-button.ui-button-destructive:hover { background: #931c2b; border-color: #931c2b; }
+.ui-button:focus-visible { outline: 3px solid #323b8b; outline-offset: 3px; }
+.ui-button svg { flex-shrink: 0; width: 1.125rem; height: 1.125rem; }
+.ui-button:disabled { cursor: not-allowed; }
+.ui-button[aria-busy=true] { cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .ui-button { transition: none; } }

@@ -3,6 +3,7 @@ button, input, select, textarea { font-family: inherit; }
 button { font-weight: 600; }
 .admin-nav-link { font-weight: 500; }
 .admin-nav-link.is-active { font-weight: 600; }
+.admin-nav-content { display: inline-flex; align-items: center; gap: 12px; min-width: 0; transform: translateX(0); transition: transform 225ms ease-out; }
 .admin-stat strong, .confirmation-stat strong, .lesson-time, .lesson-capacity, .capacity-list strong, time { font-variant-numeric: tabular-nums; }
 .admin-shell, .login-page, .add-schedule-dialog { overflow-wrap: break-word; }
 
@@ -10,7 +11,7 @@ button { font-weight: 600; }
   transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease), opacity var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease);
 }
 @media (hover: hover) {
-  .admin-nav-link:hover { background-color: rgb(255 255 255 / 9%); }
+  .admin-nav-link:hover .admin-nav-content { transform: translateX(7px); }
   :is(.schedule-save, .student-add, .teacher-add, .lesson-add-button, .login-submit):not(:disabled):hover { box-shadow: 0 4px 12px rgb(50 59 139 / 20%); transform: translateY(-1px); }
   .schedule-cancel:hover { background: #f2f2ff; }
 }
@@ -76,5 +77,6 @@ button { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
   .loading-spinner, .skeleton-block { animation: none !important; }
+  .admin-nav-content, .admin-nav-link:hover .admin-nav-content { transform: none; transition: none !important; }
   :is(.schedule-save, .student-add, .teacher-add, .lesson-add-button, .login-submit):hover { transform: none; }
 }

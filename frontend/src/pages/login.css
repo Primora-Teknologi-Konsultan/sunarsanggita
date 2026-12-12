@@ -162,7 +162,7 @@
 .login-roles legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
 .login-role-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding: 5px; border-radius: 16px; background: #eceefc; }
 .login-role-options label { position: relative; min-width: 0; cursor: pointer; }
-.login-role-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.login-role-options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
 .login-role-options span { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 7px; border-radius: 12px; color: #354393; font-size: 16px; }
 .login-role-options input:checked + span { background: #5666f1; color: white; font-weight: 700; }
 .login-role-options input:focus-visible + span { outline: 3px solid #24307b; outline-offset: 2px; }

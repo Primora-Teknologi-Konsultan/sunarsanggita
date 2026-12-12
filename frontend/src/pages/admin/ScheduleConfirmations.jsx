@@ -1,43 +1,57 @@
 import { useSearchParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import { ChevronDown, CircleAlert, CircleCheck, Clock, Search } from 'lucide-react'
 import AdminHeader from '@/components/admin/AdminHeader'
 import ConfirmationTable from '@/components/admin/confirmations/ConfirmationTable'
-import { Input } from '@/components/ui/input'
-import { useAdminData } from '@/hooks/useAdminData'
-import { confirmationCounts, confirmationStatuses, filterConfirmations } from '@/utils/confirmations'
+import NotificationStats from '@/components/admin/confirmations/NotificationStats'
+import NotificationFilters from '@/components/admin/confirmations/NotificationFilters'
+import { reminderFilters } from '@/services/reminders'
+import { Button } from '@/components/ui/button'
+import LoadingSpinner from '@/components/common/LoadingSpinner'
+import { SkeletonTable } from '@/components/common/DataLoadingBoundary'
+import { useConfirmationNotifications } from '@/hooks/useConfirmationNotifications'
+import { notificationStatusLabels } from '@/services/notifications'
+import { scheduleDate } from '@/utils/scheduleDates'
 import { paginateItems } from '@/utils/pagination'
 import './scheduleConfirmations.css'
 
-const cards = [
-  { status: 'Terkirim', tone: 'sent', icon: CircleCheck },
-  { status: 'Menunggu', tone: 'waiting', icon: Clock },
-  { status: 'Gagal', tone: 'failed', icon: CircleAlert },
-]
-
 export default function ScheduleConfirmations() {
-  const { today, confirmations } = useAdminData()
   const [routeFilters] = useSearchParams()
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState(() => routeFilters.get('status') === 'Gagal' ? 'Gagal' : '')
+  const [period, setPeriod] = useState('')
+  const [filters, setFilters] = useState(() => ({
+    status: Object.keys(notificationStatusLabels).find(key => key === routeFilters.get('status') || notificationStatusLabels[key] === routeFilters.get('status')) || '',
+    type: '', recipient: '', first: '', last: '',
+  }))
   const [page, setPage] = useState(1)
+  const request = useConfirmationNotifications(filters, search)
+  const { data, status } = request
+  const pagination = paginateItems(data?.rows || [], page, 10)
   useEffect(() => { document.title = 'Konfirmasi Jadwal | Sunar Sanggita Music' }, [])
-  const counts = confirmationCounts(confirmations)
-  const pagination = paginateItems(filterConfirmations(confirmations, search, status), page, 10)
+  function change(key, value) { setFilters(previous => ({ ...previous, [key]: value })); setPage(1) }
+  function changePeriod(value) {
+    setPeriod(value)
+    if (value !== 'custom') {
+      const { first, last } = reminderFilters({ period: value }, scheduleDate())
+      setFilters(previous => ({ ...previous, first, last }))
+    }
+    setPage(1)
+  }
   return <div className="confirmation-page">
-    <AdminHeader today={today} title="Konfirmasi Jadwal" breadcrumb="Konfirmasi Jadwal" subtitle="Riwayat pemberitahuan jadwal baru dan perubahan jadwal" />
-    <div className="confirmation-stats">{cards.map(({ status: label, tone, icon: Icon }) => <article className={`confirmation-stat confirmation-${tone}`} key={label} aria-label={`${label}: ${counts[label]} pesan`}>
-      <Icon size={52} strokeWidth={1.6} aria-hidden="true" /><div><h2>{label}</h2><strong>{counts[label]}</strong></div>
-    </article>)}</div>
-    <p className="confirmation-simulation">Status pengiriman masih merupakan simulasi frontend. Tidak ada pesan yang dikirim.</p>
-    <div className="confirmation-toolbar">
-      <div className="confirmation-search"><label className="sr-only" htmlFor="confirmation-search">Cari nama siswa</label><Search size={18} aria-hidden="true" />
-        <Input type="search" id="confirmation-search" placeholder="Cari nama siswa..." value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} />
+    <AdminHeader today={scheduleDate()} title="Konfirmasi Jadwal" breadcrumb="Konfirmasi Jadwal" subtitle="Riwayat pemberitahuan jadwal baru dan perubahan jadwal" />
+    <NotificationStats data={data} loading={status === 'loading'} />
+    <section className="confirmation-table-card" aria-labelledby="confirmation-history-title">
+      <NotificationFilters prefix="confirmation" title="Riwayat Konfirmasi Jadwal" titleId="confirmation-history-title"
+        search={search} onSearchChange={value => { setSearch(value); setPage(1) }} filters={filters} onChange={change}
+        period={period} onPeriodChange={changePeriod} first={filters.first} last={filters.last} loading={status === 'loading'} onRefresh={request.retry} />
+      <div aria-busy={status === 'loading'}>
+        {status === 'loading' ? <><p className="confirmation-state" role="status"><LoadingSpinner />Memuat pemberitahuan...</p><SkeletonTable columns={6} /></> :
+          status === 'error' ? <div className="data-load-error" role="alert"><p>{request.error}</p><Button variant="outline" onClick={request.retry}>Coba Lagi</Button></div> : <>
+            {data.truncated && <p className="confirmation-state" role="status">Menampilkan {data.rows.length} dari {data.matching} pesan. Persempit periode atau pencarian untuk melihat pesan lainnya.</p>}
+            {data.namesIncomplete && <p className="confirmation-state" role="status">Sebagian nama pengajar belum dimuat. Gunakan Muat Ulang untuk mencoba lagi.</p>}
+            <ConfirmationTable embedded pagination={pagination} matching={data.matching} onPageChange={setPage} />
+            <details className="confirmation-help"><summary>Tentang riwayat pesan</summary><p>Daftar dibatasi 100 pesan per jenis. Ringkasan menghitung seluruh pesan yang sesuai. Persempit periode atau pencarian untuk melihat lainnya.</p><p>Kanal Internal atau WhatsApp mengikuti catatan pesan, bukan jawaban siswa. Rincian memakai data terkini; pesan lama tetap tersedia meskipun sesi dibatalkan.</p></details>
+          </>}
       </div>
-      <div className="confirmation-filter"><label className="sr-only" htmlFor="confirmation-status">Filter status pengiriman</label>
-        <select id="confirmation-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}><option value="">Semua Status</option>{confirmationStatuses.map((label) => <option key={label}>{label}</option>)}</select><ChevronDown size={18} aria-hidden="true" />
-      </div>
-    </div>
-    <ConfirmationTable pagination={pagination} hasHistory={confirmations.length > 0} onPageChange={setPage} />
+    </section>
   </div>
 }

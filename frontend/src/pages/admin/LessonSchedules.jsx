@@ -1,141 +1,139 @@
+import DatePicker from '@/components/ui/date-picker'
 import { useSearchParams } from 'react-router-dom'
-import { operationalDate } from '@/utils/reminders'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { CalendarArrowUp, CalendarCheck, CalendarClock, Users } from 'lucide-react'
+import { CalendarArrowUp, CalendarCheck, CalendarClock, ChevronLeft, ChevronRight, Users } from 'lucide-react'
 import AdminHeader from '@/components/admin/AdminHeader'
 import StatCard from '@/components/admin/StatCard'
 import ScheduleFilters from '@/components/admin/schedules/ScheduleFilters'
 import LessonScheduleTable from '@/components/admin/schedules/LessonScheduleTable'
-import AddScheduleDialog from '@/components/admin/schedules/AddScheduleDialog'
 import DetailScheduleDialog from '@/components/admin/schedules/DetailScheduleDialog'
 import EditScheduleDialog from '@/components/admin/schedules/EditScheduleDialog'
-import { editLessonSchedule } from '@/utils/editLessonSchedule'
-import { createScheduleFormOptions } from '@/data/scheduleForm'
-import { addLessonSchedule, updatedScheduleStatistics } from '@/utils/addLessonSchedule'
-import { scheduleStatistics } from '@/data/lessonSchedules'
-import { parseDate } from '@/utils/dates'
-import { useAdminData } from '@/hooks/useAdminData'
-import { filterLessonSchedules, paginateSchedules } from '@/utils/lessonSchedules'
+import AddScheduleDialog from '@/components/admin/schedules/AddScheduleDialog'
+import StudioRequestState from '@/components/admin/studios/StudioRequestState'
+import { SkeletonTable } from '@/components/common/DataLoadingBoundary'
+import { Button } from '@/components/ui/button'
+import { useApiResource } from '@/hooks/useApiResource'
+import { getInstruments } from '@/services/catalogs'
+import { getStudios } from '@/services/studios'
+import { getTeachers } from '@/services/teachers'
+import { isApiUuid } from '@/services/guardians'
+import { createScheduleReader } from '@/services/scheduleReader'
+import { apiScheduleStatistics, filterApiScheduleRows, scheduleApiError } from '@/services/schedules'
+import { scheduleDate, scheduleRange, scheduleWeekday, shiftScheduleDate, validScheduleDate, formatScheduleDate, scheduleDateForWeekday } from '@/utils/scheduleDates'
+import { paginateItems } from '@/utils/pagination'
+import { formatSchedulePeriod } from '@/utils/schedulePresentation'
+import { scheduleFormMessage } from '@/utils/creationCapacity'
 import './lessonSchedules.css'
+import './scheduleApi.css'
+import './scheduleCreation.css'
 
-const icons = { total: CalendarCheck, today: CalendarClock, upcoming: CalendarArrowUp, visit: Users }
+const statisticsConfig = [{ id: 'total', label: 'Total Jadwal', icon: CalendarCheck, tone: 'indigo' }, { id: 'today', label: 'Jadwal Hari Ini', icon: CalendarClock, tone: 'green' }, { id: 'upcoming', label: 'Jadwal Mendatang', icon: CalendarArrowUp, tone: 'orange' }, { id: 'visit', label: 'Jadwal Visit', icon: Users, tone: 'blue' }]
+function catalogOptions(records, slots, idKey, nameKey) {
+  const options = new Map((records || []).map((row) => [row.id, row.name]))
+  for (const slot of slots) if (slot[idKey] && !options.has(slot[idKey])) options.set(slot[idKey], slot[nameKey])
+  return [...options].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'id-ID'))
+}
 
 export default function LessonSchedules() {
-  const { today, data, commitScheduleChange, students, teachers, studios } = useAdminData()
   const [routeFilters, setRouteFilters] = useSearchParams()
-  const formOptions = createScheduleFormOptions(data.schedules, students, teachers, studios)
-  const [addOpen, setAddOpen] = useState(false)
-  const [savedScheduleId, setSavedScheduleId] = useState(null)
-  const addButtonRef = useRef(null)
-  const detailTriggerRef = useRef(null)
-  const queuedEditRef = useRef(null)
-  const [updateNotice, setUpdateNotice] = useState(null)
-  const [filters, setFilters] = useState(() => ({ day: parseDate(today).getUTCDay(), studio: routeFilters.get('studio') || '', instrument: '', teacher: '', search: '' }))
-  const [page, setPage] = useState(1)
-  const [pendingAction, setPendingAction] = useState(null)
-  useEffect(() => { document.title = 'Manajemen Jadwal Les | Sunar Sanggita Music' }, [])
-  // Efek berjalan setelah state tabel/statistik dan penutupan modal dikomit React.
-  // Saat memakai API, set ID ini hanya setelah response sukses dari backend.
-  useEffect(() => {
-    if (savedScheduleId) toast.success('Jadwal berhasil ditambahkan!', {
-      id: `schedule-saved-${savedScheduleId}`,
-      description: 'Jadwal les baru telah berhasil disimpan.',
-    })
-  }, [savedScheduleId])
-  useEffect(() => {
-    if (updateNotice) toast.success('Jadwal berhasil diperbarui!', { description: 'Perubahan jadwal les berhasil disimpan.' })
-  }, [updateNotice])
-  const routeDate = routeFilters.get('date')
-  const upcoming = routeFilters.get('period') === 'upcoming'
-  const source = routeDate ? data.schedules.filter((row) => row.date === routeDate) : upcoming ? data.schedules.filter((row) => row.date > operationalDate()) : data.schedules
-  const filtered = routeDate || upcoming ? source.filter((row) => filterLessonSchedules([row], { ...filters, day: row.day }).length).sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)) : filterLessonSchedules(source, filters)
-  const pagination = paginateSchedules(filtered, page)
-  const statistics = updatedScheduleStatistics(scheduleStatistics, data.schedules, today)
-
-  function saveSchedule(form) {
-    let result
-    try {
-      result = addLessonSchedule(data, form, formOptions, today, `local-${crypto.randomUUID()}`)
-      if (!result.errors && !result.error) commitScheduleChange(result, 'Jadwal Baru')
-    } catch {
-      const error = 'Jadwal gagal disimpan. Silakan coba lagi.'
-      toast.error('Gagal menyimpan jadwal', { description: error, id: 'schedule-save-error' })
-      return { error }
+  const today = scheduleDate()
+  const dateParameter = routeFilters.get('date'), studioParameter = routeFilters.get('studio')
+  const routeDate = validScheduleDate(dateParameter) ? dateParameter : null
+  const upcoming = !routeDate && routeFilters.get('period') === 'upcoming'
+  const [anchor, setAnchor] = useState(() => routeDate || today)
+  const [reader] = useState(createScheduleReader)
+  const [filters, setFilters] = useState(() => ({ day: upcoming ? null : scheduleWeekday(routeDate || today), studio: isApiUuid(studioParameter) ? studioParameter : studioParameter === 'Visit' ? 'Visit' : '', instrument: '', teacher: '', search: '' }))
+  const [page, setPage] = useState(1), [pendingAction, setPendingAction] = useState(null)
+  const [savedSchedule, setSavedSchedule] = useState(null)
+  const addButtonRef = useRef(null), detailTriggerRef = useRef(null), queuedEditRef = useRef(null)
+  useEffect(() => { document.title = 'Manajemen Jadwal Les | Sunar Sanggita Music'; return () => reader.clear() }, [reader])
+  const rangeAnchor = routeDate || (upcoming ? today : anchor)
+  const rangeMode = routeDate ? 'day' : upcoming ? 'upcoming' : 'week'
+  const range = useMemo(() => scheduleRange(rangeAnchor, rangeMode), [rangeAnchor, rangeMode])
+  const serverStudio = isApiUuid(filters.studio) ? filters.studio : ''
+  const fetcher = useCallback((options) => reader.load({ from: range.from, to: range.to, teacherId: filters.teacher, studioId: serverStudio }, options), [reader, range, filters.teacher, serverStudio])
+  const list = useApiResource(fetcher, scheduleApiError)
+  const teachers = useApiResource(getTeachers, scheduleApiError), studios = useApiResource(getStudios, scheduleApiError), instruments = useApiResource(getInstruments, scheduleApiError)
+  const slots = list.data?.slots || []
+  const visibleFilters = { ...filters, day: routeDate ? scheduleWeekday(routeDate) : upcoming ? null : filters.day }
+  const selectedDate = routeDate || (upcoming ? today : filters.day == null ? anchor : scheduleDateForWeekday(anchor, filters.day))
+  const rows = filterApiScheduleRows(list.data?.rows || [], visibleFilters)
+  const pagination = paginateItems(rows, page, 6)
+  const statistics = apiScheduleStatistics(slots, today)
+  function changeFilter(key, value) {
+    if (key === 'day') {
+      setAnchor(scheduleDateForWeekday(rangeAnchor, value))
+      if (routeDate || upcoming) setRouteFilters(previous => { const next = new URLSearchParams(previous); next.delete('date'); next.delete('period'); return next })
     }
-    if (result.errors) {
-      if (result.reason === 'capacity') toast.warning('Kapasitas studio penuh', {
-        description: 'Pilih studio atau jam lain untuk melanjutkan.', id: 'schedule-capacity-warning',
-      })
-      if (result.reason === 'conflict') toast.warning('Jadwal pengajar bentrok', { description: 'Pengajar memiliki jadwal lain pada waktu tersebut.' })
-      return result
-    }
-    setRouteFilters({})
-    setFilters({ day: result.schedule.day, studio: '', instrument: '', teacher: '', search: result.schedule.student })
-    setPage(1)
-    setPendingAction(null)
-    setAddOpen(false)
-    setSavedScheduleId(result.schedule.id)
-    toast.dismiss('schedule-capacity-warning')
-    toast.dismiss('schedule-save-error')
-    return result
+    setFilters((previous) => ({ ...previous, [key]: value })); setPage(1)
   }
-
-  function updateFilter(key, value) {
-    if (key === 'day') setRouteFilters({})
-    setFilters((previous) => ({ ...previous, [key]: value }))
-    setPage(1)
+  function changePeriod(date) {
+    if (!validScheduleDate(date)) return
+    setAnchor(date); setRouteFilters({}); setFilters((previous) => ({ ...previous, day: scheduleWeekday(date) })); setPage(1)
   }
-
-  function updateSchedule(id, form) {
-    let result
-    try {
-      result = editLessonSchedule(data, id, form, formOptions, today)
-      if (!result.errors && !result.error) commitScheduleChange(result, 'Perubahan Jadwal', data.schedules.find((row) => row.id === id))
-    }
-    catch {
-      const error = 'Perubahan gagal disimpan. Silakan coba lagi.'
-      toast.error('Gagal memperbarui jadwal', { description: error })
-      return { error }
-    }
-    if (result.errors || result.error) {
-      if (result.reason === 'capacity') toast.warning('Kapasitas studio penuh', { description: 'Silakan pilih studio atau slot waktu lainnya.' })
-      if (result.reason === 'conflict') toast.warning('Jadwal pengajar bentrok', { description: 'Pengajar memiliki jadwal lain pada waktu tersebut.' })
-      if (result.error) toast.error('Gagal memperbarui jadwal', { description: result.error })
-      return result
-    }
-    setRouteFilters({})
-    setFilters({ day: result.schedule.day, studio: '', instrument: '', teacher: '', search: result.schedule.student })
-    setPage(1)
-    setPendingAction(null)
-    setUpdateNotice({ id })
-    return result
-  }
-
-  function handleAction(type, scheduleId = null, trigger = null) {
+  function action(type, row, trigger) {
     if (trigger) detailTriggerRef.current = trigger
-    // Titik integrasi form/modal berikutnya; ID disimpan, belum mengubah data.
-    setPendingAction({ type, scheduleId })
+    setPendingAction({ type, scheduleId: row?.scheduleId, enrollmentId: row?.enrollmentId })
   }
-
-  const selected = data.schedules.find((row) => row.id === pendingAction?.scheduleId)
+  const refresh = () => { reader.clear(); void list.load() }
+  function showSavedSchedule(record) {
+    reader.clear()
+    setPendingAction(null); setAnchor(record.date); setRouteFilters({ date: record.date })
+    setFilters({ day: scheduleWeekday(record.date), studio: '', instrument: '', teacher: '', search: '' }); setPage(1)
+    void list.load({ keepData: true })
+  }
+  async function editedSchedule(record) {
+    reader.clear()
+    const results = await Promise.allSettled([reader.detail(record.scheduleId, { fresh: true }), reader.history(record.scheduleId, { fresh: true })])
+    const refreshError = results.some(result => result.status === 'rejected') ? 'Sebagian informasi terbaru belum berhasil dimuat. Muat ulang daftar atau Detail; jangan menyimpan perubahan ulang.' : ''
+    setPendingAction(null); setSavedSchedule({ ...record, refreshError })
+    if (record.observed) {
+      toast.info('Data jadwal sudah diperiksa.', { description: 'Periksa Detail dan riwayat sebelum membuat perubahan lain.' })
+      showSavedSchedule(record)
+    } else toast.success('Perubahan jadwal berhasil disimpan.', { description: 'Berlaku untuk seluruh siswa pada pertemuan ini.' })
+    if (refreshError) toast.warning(record.observed ? 'Sebagian data terbaru belum berhasil dimuat.' : 'Jadwal tersimpan, sebagian data belum dimuat.', { description: refreshError })
+    await list.load({ keepData: true })
+  }
+  async function createdSchedule(record) {
+    // Never use the create response's stale _count; read the committed detail.
+    reader.clear()
+    let refreshError = ''
+    try { await reader.detail(record.scheduleId) } catch (error) { refreshError = scheduleApiError(error).error }
+    setPendingAction(null); setSavedSchedule({ ...record, refreshError })
+    toast.success(record.generatedSessions ? `Jadwal berulang berhasil dibuat untuk ${record.generatedSessions} pertemuan.` : 'Jadwal berhasil ditambahkan!', { description: 'Jadwal dan siswa berhasil disimpan. Pengiriman pesan belum dipastikan.' })
+    if (refreshError) toast.warning('Jadwal tersimpan, detail belum berhasil dimuat.', { description: 'Muat ulang daftar atau buka tanggal jadwal. Jangan membuat ulang sesi yang sama.' })
+    await list.load({ keepData: true })
+  }
   return <div className="lesson-management">
     <AdminHeader today={today} breadcrumb="Jadwal Les" title="Manajemen Jadwal Les" subtitle="Kelola jadwal sesi les, pengajar, murid, dan kapasitas studio" />
-    <div className="admin-stat-grid lesson-stat-grid">{statistics.map((stat) => <StatCard key={stat.id} {...stat} icon={icons[stat.id]} />)}</div>
-    <ScheduleFilters filters={filters} studioNames={studios.map((studio) => studio.name)} teachers={teachers.map((teacher) => ({ value: teacher.id, label: teacher.name }))} onChange={updateFilter} addButtonRef={addButtonRef} onAdd={() => { setPendingAction(null); setAddOpen(true) }} />
-    <LessonScheduleTable pagination={pagination} slots={data.capacitySlots} onPageChange={setPage} onAction={handleAction} />
-    {addOpen && <AddScheduleDialog open={addOpen} onOpenChange={setAddOpen} returnFocusRef={addButtonRef} options={formOptions} onSave={saveSchedule} />}
-    {pendingAction?.type === 'detail' && selected && <DetailScheduleDialog
-      schedule={selected} slot={data.capacitySlots.find((slot) => slot.id === selected.slotId)} returnFocusRef={detailTriggerRef}
-      onOpenChange={(open) => { if (!open) setPendingAction(null) }}
-      onEdit={(id) => { queuedEditRef.current = id; setPendingAction(null) }}
-      onAfterClose={() => {
-        const id = queuedEditRef.current
-        queuedEditRef.current = null
-        if (id) handleAction('edit', id)
-      }} />}
-    {pendingAction?.type === 'edit' && selected && <EditScheduleDialog key={selected.id} schedule={selected} options={formOptions}
-      returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onSave={updateSchedule}
-      onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
+    <div className="admin-stat-grid lesson-stat-grid">{statisticsConfig.map(({ id, ...stat }) => <StatCard key={id} {...stat} value={list.data ? statistics[id] : '—'} />)}</div>
+    {slots.some(slot => slot.status === 'DIBATALKAN') && <p className="schedule-field-help">Sesi dibatalkan tidak dihitung pada ringkasan.</p>}
+    <p className="schedule-api-scope">{formatSchedulePeriod(range.first, range.last)} (WITA)</p>
+    <div className="schedule-period-controls"><label htmlFor="schedule-period-date">Pilih Tanggal</label><Button aria-label="Minggu sebelumnya" onClick={() => changePeriod(shiftScheduleDate(selectedDate, -7))}><ChevronLeft size={18} aria-hidden="true" /></Button>
+      <DatePicker id="schedule-period-date" value={selectedDate} onChange={(event) => changePeriod(event.target.value)} />
+      <Button aria-label="Minggu berikutnya" onClick={() => changePeriod(shiftScheduleDate(selectedDate, 7))}><ChevronRight size={18} aria-hidden="true" /></Button><Button onClick={refresh}>Muat Ulang</Button>
+    </div>
+    {(dateParameter && !routeDate || studioParameter && !isApiUuid(studioParameter) && studioParameter !== 'Visit') && <p className="schedule-api-notice" role="status">Sebagian pilihan pada tautan tidak tersedia. Silakan pilih tanggal atau Studio kembali.</p>}
+    <ScheduleFilters filters={visibleFilters} teachers={catalogOptions(teachers.data, slots, 'teacherId', 'teacher')} studios={catalogOptions(studios.data, slots, 'studioId', 'studio')} instruments={catalogOptions(instruments.data, slots, 'instrumentId', 'instrument')}
+      onChange={changeFilter} addButtonRef={addButtonRef} onAdd={() => setPendingAction({ type: 'add' })} />
+
+    {savedSchedule && <div className="schedule-saved-notice" role="status"><p>{savedSchedule.observed ? 'Data jadwal sudah diperiksa pada' : 'Jadwal tersimpan pada'} {formatScheduleDate(savedSchedule.date)} (WITA). {savedSchedule.observed ? 'Buka Detail untuk memeriksa riwayatnya.' : 'Buka tanggal tersebut untuk melihatnya.'}</p>
+      {savedSchedule.refreshError && <p className="schedule-api-error">{scheduleFormMessage(savedSchedule.refreshError)}</p>}<Button className="schedule-cancel" onClick={() => showSavedSchedule(savedSchedule)}>Lihat Jadwal {formatScheduleDate(savedSchedule.date)}</Button></div>}
+    {[['pengajar', teachers], ['studio', studios], ['instrumen', instruments]].map(([label, request]) => request.status === 'error' && <StudioRequestState key={label} request={{ ...request, error: scheduleFormMessage(request.error) }} label={`pilihan ${label}`} />)}
+    <div aria-busy={list.status === 'loading'}>
+      <StudioRequestState request={{ ...list, error: scheduleFormMessage(list.error) }} label="daftar jadwal" />
+      {!list.data && list.status === 'loading' && <SkeletonTable columns={7} rows={6} />}
+      {list.data && <>
+        {!!list.data.failed && <p className="schedule-api-error" role="status">Data siswa pada {list.data.failed} jadwal belum berhasil dimuat. Coba muat ulang.</p>}
+        {!!list.data.limited && <p className="schedule-api-notice" role="status">Nama siswa pada {list.data.limited} jadwal belum ditampilkan. Buka Detail atau pilih rentang tanggal yang lebih pendek.</p>}
+        <LessonScheduleTable pagination={pagination} reader={reader} onPageChange={setPage} onAction={action} onRetry={() => list.load({ keepData: true })} emptyMessage={!slots.length ? filters.search || filters.instrument || filters.teacher || filters.studio ? 'Tidak ada jadwal yang sesuai.' : 'Belum ada jadwal pada periode ini.' : undefined} />
+      </>}
+    </div>
+    {pendingAction?.type === 'detail' && <DetailScheduleDialog key={`${pendingAction.scheduleId}:${pendingAction.enrollmentId}`} {...pendingAction} reader={reader} returnFocusRef={detailTriggerRef}
+      onEnrollmentChange={() => list.load({ keepData: true })} onOpenChange={(open) => { if (!open) setPendingAction(null) }} onEdit={() => { queuedEditRef.current = { ...pendingAction, type: 'edit' }; setPendingAction(null) }}
+      onAfterClose={() => { const queued = queuedEditRef.current; queuedEditRef.current = null; if (queued) setPendingAction(queued) }} />}
+    {pendingAction?.type === 'add' && <AddScheduleDialog reader={reader} teachers={teachers} studios={studios} instruments={instruments} onCreated={createdSchedule} onFound={(record) => { showSavedSchedule(record); toast.info('Jadwal ditemukan. Tidak ada jadwal baru yang dibuat.') }} returnFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
+    {pendingAction?.type === 'edit' && <EditScheduleDialog scheduleId={pendingAction.scheduleId} reader={reader} teachers={teachers} studios={studios} instruments={instruments} onSaved={editedSchedule} returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
   </div>
 }

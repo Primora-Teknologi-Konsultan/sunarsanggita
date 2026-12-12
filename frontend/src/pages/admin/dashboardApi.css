@@ -1,0 +1,18 @@
+.dashboard-meta { margin:.5rem 0 .75rem; color:#526177; font-size:.75rem; line-height:1.6; overflow-wrap:anywhere; }
+.dashboard-request-state { margin:.5rem 0; color:#374151; font-size:.8125rem; line-height:1.6; overflow-wrap:anywhere; }
+.dashboard-request-state p { margin:0 0 .5rem; }
+.dashboard-request-state .loading-spinner { display:inline-block; vertical-align:middle; }
+.dashboard-request-error { color:#9f1635; }
+.dashboard-retry { min-height:44px; max-width:100%; padding:.5rem .75rem; border:1px solid #cdd3ed; border-radius:9px; background:#f2f2ff; color:#354393; font:inherit; font-weight:600; white-space:normal; }
+.dashboard-retry:focus-visible { outline:3px solid #323b8b; outline-offset:2px; }
+.dashboard-notification-summary { margin:.5rem 0 .75rem; font-size:.75rem; line-height:1.6; color:#374151; overflow-wrap:anywhere; }
+.dashboard-notification-summary p { margin:.25rem 0; }
+.dashboard-capacity-caption { grid-column:1 / -1; font-size:.75rem; line-height:1.6; color:#526177; overflow-wrap:anywhere; }
+.schedule-card .skeleton-table { max-width:100%; }
+.capacity-slot .app-control { margin-top:.25rem; }
+.schedule-card .instrument-filters button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.capacity-list li > a { min-width:0; overflow-wrap:anywhere; }
+
+.dashboard-help { margin:.5rem 0; font-size:.75rem; line-height:1.6; color:#526177; }
+.dashboard-help summary { cursor:pointer; }
+.dashboard-help summary:focus-visible { outline:3px solid #323b8b; outline-offset:3px; border-radius:4px; }

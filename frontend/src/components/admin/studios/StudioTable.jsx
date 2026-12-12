@@ -3,7 +3,7 @@ import { Eye, SquarePen, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Pagination from '@/components/admin/Pagination'
 
-export default function StudioTable({ pagination, onPageChange, onAction }) {
+export default function StudioTable({ pagination, onPageChange, onAction, emptyMessage = 'Tidak ada studio yang sesuai dengan pencarian.' }) {
   const { rows, total, start, end, currentPage, pageCount } = pagination
   return <>
     <p className="sr-only" role="status">{total} studio ditemukan. Menampilkan {start} sampai {end}. Halaman {currentPage} dari {pageCount}.</p>
@@ -16,7 +16,7 @@ export default function StudioTable({ pagination, onPageChange, onAction }) {
           <td><div className="student-row-actions">{[{ type: 'detail', label: 'Detail Studio', icon: Eye }, { type: 'edit', label: 'Edit Studio', icon: SquarePen }].map(({ type, label, icon: Icon }) => <Button key={type} className="student-icon-button" aria-label={`${label}: ${studio.name}`} aria-haspopup="dialog" onClick={(event) => onAction(type, studio.id, event.currentTarget)}>
             <Icon size={21} aria-hidden="true" /><span className="student-tooltip" role="tooltip">{label}</span>
           </Button>)}</div></td>
-        </tr>) : <tr><td className="student-empty" colSpan={5}>Tidak ada studio yang sesuai dengan pencarian.</td></tr>}</tbody>
+        </tr>) : <tr><td className="student-empty" colSpan={5}>{emptyMessage}</td></tr>}</tbody>
       </ResponsiveTable>
     </div>
     <footer className="student-table-footer"><p>Menampilkan {rows.length} dari {total} studio</p><Pagination page={currentPage} pageCount={pageCount} onChange={onPageChange} label="Pagination data studio" /></footer>

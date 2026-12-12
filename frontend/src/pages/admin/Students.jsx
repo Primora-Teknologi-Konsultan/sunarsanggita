@@ -2,92 +2,68 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Users } from 'lucide-react'
 import AdminHeader from '@/components/admin/AdminHeader'
+import AdminListHeader from '@/components/admin/AdminListHeader'
 import StatCard from '@/components/admin/StatCard'
 import StudentToolbar from '@/components/admin/students/StudentToolbar'
 import StudentTable from '@/components/admin/students/StudentTable'
 import AddStudentDialog from '@/components/admin/students/AddStudentDialog'
-import DetailStudentDialog from '@/components/admin/students/DetailStudentDialog'
-import EditStudentDialog from '@/components/admin/students/EditStudentDialog'
-import { editStudent } from '@/utils/editStudent'
-import { prepareStudent } from '@/utils/addStudent'
+import StudentRecordDialog from '@/components/admin/students/StudentRecordDialog'
+import StudioRequestState from '@/components/admin/studios/StudioRequestState'
+import { SkeletonTable } from '@/components/common/DataLoadingBoundary'
 import { useAdminData } from '@/hooks/useAdminData'
-import { filterStudents } from '@/utils/students'
+import { useApiResource } from '@/hooks/useApiResource'
+import { getInstruments } from '@/services/catalogs'
+import { getGuardians } from '@/services/guardians'
+import { getStudents, saveStudentWithGuardian, studentApiError } from '@/services/students'
 import { paginateItems } from '@/utils/pagination'
+import { filterStudents } from '@/utils/students'
 import './students.css'
+import '@/components/admin/students/studentApi.css'
 
 export default function Students() {
-  const { students, setStudents, today, data } = useAdminData()
-  const [updateNotice, setUpdateNotice] = useState(null)
-  const [addOpen, setAddOpen] = useState(false)
-  const [savedId, setSavedId] = useState(null)
-  const addButtonRef = useRef(null)
-  const detailTriggerRef = useRef(null)
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
-  const [pendingAction, setPendingAction] = useState(null)
+  const { today } = useAdminData()
+  const list = useApiResource(getStudents, studentApiError)
+  const instruments = useApiResource(getInstruments, studentApiError)
+  const guardians = useApiResource(getGuardians, studentApiError)
+  const [addOpen, setAddOpen] = useState(false), [pendingAction, setPendingAction] = useState(null)
+  const [search, setSearch] = useState(''), [page, setPage] = useState(1)
+  const addButtonRef = useRef(null), detailTriggerRef = useRef(null)
   useEffect(() => { document.title = 'Data Siswa | Sunar Sanggita Music' }, [])
-  useEffect(() => {
-    if (savedId) toast.success('Siswa berhasil ditambahkan!', { id: `student-saved-${savedId}`, description: 'Data siswa baru telah berhasil disimpan.' })
-  }, [savedId])
-  useEffect(() => {
-    if (!updateNotice) return
-    toast.success('Data siswa berhasil diperbarui!', { description: 'Perubahan informasi siswa berhasil disimpan.' })
-    if (updateNotice.warningCount) toast.warning('Instrumen berbeda dengan jadwal terkait', {
-      description: `${updateNotice.warningCount} jadwal perlu diperiksa. Instrumen dan pengajar jadwal tetap seperti sebelumnya.`,
-    })
-  }, [updateNotice])
-  function updateStudent(id, form) {
-    let result
-    try {
-      result = editStudent(students, id, form, data.schedules)
-      if (result.errors) return result
-      if (result.error) throw new Error(result.error)
-      setStudents((previous) => previous.map((row) => row.id === id ? { ...row, ...result.student } : row))
-    } catch {
-      const error = 'Terjadi kesalahan. Silakan coba kembali.'
-      toast.error('Gagal memperbarui data siswa', { description: error })
-      return { error }
-    }
-    setSearch(result.student.name)
-    const visible = filterStudents(result.students, result.student.name)
-    setPage(Math.floor(visible.findIndex((row) => row.id === id) / 10) + 1)
-    setPendingAction(null)
-    setUpdateNotice({ id, warningCount: result.warningCount })
+  const students = list.data || []
+  const filtered = filterStudents(students, search)
+  const pagination = paginateItems(filtered, page, 10)
+  function acceptGuardian(guardian) {
+    guardians.accept((previous) => [...(previous || []).filter((row) => row.id !== guardian.id), guardian].sort((a, b) => a.name.localeCompare(b.name, 'id-ID')))
+  }
+  async function save(form, onGuardianCreated, original = null) {
+    const result = await saveStudentWithGuardian({ form, original, instruments: instruments.data || [], guardians: guardians.data || [], onGuardianCreated })
+    if (result.student) {
+      if (result.unchanged) toast.info('Tidak ada perubahan data siswa.')
+      else {
+        list.accept((previous) => [...(previous || []).filter((row) => row.id !== result.student.id), result.student].sort((a, b) => a.name.localeCompare(b.name, 'id-ID')))
+        setSearch(result.student.name); setPage(1)
+        toast.success(original ? 'Data siswa berhasil diperbarui!' : 'Siswa berhasil ditambahkan!', { description: original ? 'Perubahan informasi siswa berhasil disimpan.' : 'Data siswa baru telah berhasil disimpan.' })
+        void list.load({ keepData: true })
+      }
+      setAddOpen(false); setPendingAction(null)
+    } else if (result.error) toast.error(original ? 'Gagal memperbarui data siswa' : 'Gagal menambahkan siswa', { description: result.error })
     return result
   }
-  function saveStudent(form) {
-    let result
-    try {
-      result = prepareStudent(form, `student-local-${crypto.randomUUID()}`)
-      if (result.errors) return result
-      setStudents((previous) => [...previous, result.student])
-    } catch {
-      const error = 'Terjadi kesalahan. Silakan coba kembali.'
-      toast.error('Gagal menambahkan siswa', { description: error })
-      return { error }
-    }
-    setSearch(result.student.name)
-    setPage(Math.ceil((filterStudents(students, result.student.name).length + 1) / 10))
-    setAddOpen(false)
-    setSavedId(result.student.id)
-    return result
-  }
-  const pagination = paginateItems(filterStudents(students, search), page, 10)
-  const selected = students.find((student) => student.id === pendingAction?.studentId)
-  function handleAction(type, studentId = null, trigger = null) {
-    if (trigger) detailTriggerRef.current = trigger
-    setPendingAction({ type, studentId })
-  }
+  function handleAction(type, studentId, trigger) { detailTriggerRef.current = trigger; setPendingAction({ type, studentId }) }
+  const catalogs = { instruments, guardians, onGuardianAvailable: acceptGuardian }
   return <div className="students-page">
     <AdminHeader today={today} title="Data Siswa" breadcrumb="Data Siswa" subtitle="Kelola Informasi Siswa Sunar Sanggita Melodi Nusantara" />
-    <div className="student-stat"><StatCard icon={Users} value={students.length} label="Total Siswa" tone="indigo" /></div>
-    <StudentToolbar search={search} onSearchChange={(value) => { setSearch(value); setPage(1) }} addButtonRef={addButtonRef} onAdd={() => { setPendingAction(null); setAddOpen(true) }} />
-    <StudentTable pagination={pagination} onPageChange={setPage} onAction={handleAction} />
-    {addOpen && <AddStudentDialog onOpenChange={setAddOpen} onSave={saveStudent} returnFocusRef={addButtonRef} />}
-    {pendingAction?.type === 'detail' && selected && <DetailStudentDialog student={selected} returnFocusRef={detailTriggerRef}
-      onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
-    {pendingAction?.type === 'edit' && selected && <EditStudentDialog key={selected.id} student={selected} schedules={data.schedules}
-      onSave={updateStudent} returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef}
-      onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
+    <div className="student-stat"><StatCard icon={Users} value={list.data ? students.length : '—'} label="Total Siswa" tone="indigo" /></div>
+    <section className="student-table-card" aria-labelledby="student-list-title" aria-busy={list.status === 'loading'}>
+      <AdminListHeader id="student-list-title" title="Daftar Siswa">
+      <StudentToolbar search={search} onSearchChange={(value) => { setSearch(value); setPage(1) }} addButtonRef={addButtonRef} onAdd={() => { setPendingAction(null); setAddOpen(true) }} />
+      </AdminListHeader>
+      <StudioRequestState request={list} label="daftar siswa" onRetry={() => list.load({ keepData: Boolean(list.data) })} />
+      {!list.data && list.status === 'loading' && <SkeletonTable columns={5} rows={6} />}
+      {list.data && <StudentTable pagination={pagination} onPageChange={setPage} onAction={handleAction} emptyMessage={!students.length ? 'Belum ada siswa yang terdaftar.' : undefined} />}
+    </section>
+    {addOpen && <AddStudentDialog {...catalogs} onOpenChange={setAddOpen} onSave={(form, onGuardianCreated) => save(form, onGuardianCreated)} returnFocusRef={addButtonRef} />}
+    {pendingAction && <StudentRecordDialog key={pendingAction.studentId} {...pendingAction} {...catalogs} onSave={(original, form, onGuardianCreated) => save(form, onGuardianCreated, original)}
+      returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
   </div>
 }
