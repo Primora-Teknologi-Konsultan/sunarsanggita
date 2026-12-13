@@ -5,3 +5,5 @@
 .studio-max-capacity > svg { color: #5666f1; flex-shrink: 0; }
 .studio-max-capacity strong { display: block; font-size: 14px; font-weight: 600; }
 .studio-max-capacity span { display: block; font-size: 12px; font-weight: 400; color: #718096; }
+
+.studio-status-label { display: block; margin-top: .3rem; color: #4a5568; font-size: .8125rem; font-weight: 400; }

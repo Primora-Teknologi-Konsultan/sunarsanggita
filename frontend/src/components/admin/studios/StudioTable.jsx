@@ -11,7 +11,7 @@ export default function StudioTable({ pagination, onPageChange, onAction, emptyM
       <ResponsiveTable labels={["No.","Nama Studio","Lokasi","Kapasitas Maksimal","Aksi"]} className="student-table studio-table"><caption className="sr-only">Studio fisik, lokasi dan kapasitas maksimal per slot</caption>
         <thead><tr>{['No.', 'NAMA STUDIO', 'LOKASI', 'KAPASITAS MAKSIMAL', 'AKSI'].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{rows.length ? rows.map((studio, index) => <tr key={studio.id}>
-          <td>{start + index}.</td><th scope="row">{studio.name}</th><td>{studio.location}</td>
+          <td>{start + index}.</td><th scope="row">{studio.name}<span className="studio-status-label">Status: {studio.isActive ? 'Aktif' : 'Nonaktif'}</span></th><td>{studio.location}</td>
           <td><div className="studio-max-capacity"><Users size={23} aria-hidden="true" /><div><strong>{studio.maxCapacity} Siswa</strong><span>Per slot</span></div></div></td>
           <td><div className="student-row-actions">{[{ type: 'detail', label: 'Detail Studio', icon: Eye }, { type: 'edit', label: 'Edit Studio', icon: SquarePen }].map(({ type, label, icon: Icon }) => <Button key={type} className="student-icon-button" aria-label={`${label}: ${studio.name}`} aria-haspopup="dialog" onClick={(event) => onAction(type, studio.id, event.currentTarget)}>
             <Icon size={21} aria-hidden="true" /><span className="student-tooltip" role="tooltip">{label}</span>
