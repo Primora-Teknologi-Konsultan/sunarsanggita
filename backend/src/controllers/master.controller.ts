@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { randomInt, randomUUID } from "node:crypto";
+import { randomInt } from "node:crypto";
 import type { Request, Response } from "express";
 import { Prisma, StudentStatus, UserRole } from "@prisma/client";
 import { AppError } from "../errors/app-error.js";
@@ -253,21 +253,33 @@ export const teacherController = {
     const studios = await prisma.studio.count({ where: { id: { in: studioIds }, isActive: true } });
     if (studios !== studioIds.length) throw new AppError(400, "Satu atau lebih studio penempatan tidak valid atau tidak aktif");
     const initialPin = randomInt(0, 1_000_000).toString().padStart(6, "0");
-    const data = await prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: { name, passwordHash: await bcrypt.hash(initialPin, 12), role: UserRole.PENGAJAR },
-      });
-      return tx.teacher.create({
-        data: {
-          userId: user.id,
-          teacherCode: `PGJ-${randomUUID().slice(0, 8).toUpperCase()}`,
-          whatsapp,
-          instruments: { create: instrumentIds.map((instrumentId: string) => ({ instrumentId })) },
-          studios: { create: studioIds.map((studioId: string) => ({ studioId })) },
-        },
-        include: teacherInclude,
-      });
-    });
+    const passwordHash = await bcrypt.hash(initialPin, 12);
+    const createTeacher = async (attempt = 0): Promise<Prisma.TeacherGetPayload<{ include: typeof teacherInclude }>> => {
+      const teacherCode = `PGJ${randomInt(0, 10_000).toString().padStart(4, "0")}`;
+      try {
+        return await prisma.$transaction(async (tx) => {
+          const user = await tx.user.create({
+            data: { name, passwordHash, role: UserRole.PENGAJAR },
+          });
+          return tx.teacher.create({
+            data: {
+              userId: user.id,
+              teacherCode,
+              whatsapp,
+              instruments: { create: instrumentIds.map((instrumentId: string) => ({ instrumentId })) },
+              studios: { create: studioIds.map((studioId: string) => ({ studioId })) },
+            },
+            include: teacherInclude,
+          });
+        });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002" && attempt < 5) {
+          return createTeacher(attempt + 1);
+        }
+        throw error;
+      }
+    };
+    const data = await createTeacher();
     return created(res, "Pengajar berhasil dibuat. Simpan PIN awal karena hanya ditampilkan sekali.", { ...data, initialPin });
   },
   async update(req: Request, res: Response) {
