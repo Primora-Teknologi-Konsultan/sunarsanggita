@@ -18,10 +18,10 @@ try {
   await p.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false })
   await p.send('Emulation.setTimezoneOverride', { timezoneId: 'America/Los_Angeles' })
   await ev(`(async()=>{
-    const {api}=await import('/src/services/api.js'),{scheduleDate}=await import('/src/utils/scheduleDates.js')
+    const {api}=await import('/src/services/api.js'),{scheduleDate,shiftScheduleDate}=await import('/src/utils/scheduleDates.js')
     const id=n=>'b8000000-0000-4000-8000-'+String(n).padStart(12,'0'),today=scheduleDate()
     const teacher={id:id(900),user:{id:id(901),name:'Pengajar Fixture',isActive:true},teacherCode:'PGJ-FIXTURE',whatsapp:'6281200000001',isActive:true,instruments:[],studios:[]}
-    const a=window.confirmationFixture={api,original:api.defaults.adapter,originalBase:api.defaults.baseURL,today,mode:'normal',fail:'',holdType:'',holdSearch:'',releases:[],calls:[],active:0,peak:0}
+    const a=window.confirmationFixture={api,original:api.defaults.adapter,originalBase:api.defaults.baseURL,today,shiftScheduleDate,mode:'normal',fail:'',holdType:'',holdSearch:'',releases:[],calls:[],active:0,peak:0}
     api.defaults.baseURL='https://sunar-fixture.invalid/api'
     api.defaults.adapter=async config=>{
       a.calls.push({url:config.url,method:config.method,params:config.params})
@@ -47,6 +47,7 @@ try {
             schedule:{id:id(700+n),teacherId:teacher.id,teacher:{id:teacher.id,teacherCode:teacher.teacherCode},startsAt:today+'T10:00:00+08:00',endsAt:today+'T11:00:00+08:00',status:n===0?'DIBATALKAN':'DIBUKA',locationType:n===1?'VISIT':'STUDIO',visitAddress:'Alamat Visit Fixture',instrument:{name:'Piano'},studio:{name:'Studio Fixture'}},
             enrollment:{confirmationStatus:n===1?'DIBATALKAN':'MENUNGGU',student:{name:'Siswa Fixture '+n,guardian:{name:'Wali Fixture'}}},message:'NOT_RETAINED',targetPhone:'NOT_RETAINED'}
         })
+        if(a.mode==='old-failure'&&type==='KONFIRMASI')rows.unshift({...rows[0],id:id(9999),status:'GAGAL',scheduledAt:shiftScheduleDate(today,-14)+'T08:00:00+08:00',enrollment:{student:{name:'Siswa Gagal Lama'}}})
         if(a.mode==='empty')rows=[]
         if(search)rows=rows.filter(row=>row.enrollment.student.name.toLowerCase().includes(search.toLowerCase()))
         if(recipient)rows=rows.filter(row=>row.recipient===recipient)
@@ -70,7 +71,21 @@ try {
   await fill('#confirmation-search', 'tidak ada'); await until('document.querySelector(".confirmation-empty")')
   assert.ok(await ev('document.querySelector(".confirmation-empty").textContent.includes("Belum ada")'))
   await fill('#confirmation-search', ''); await until('document.querySelector(".confirmation-footer")?.textContent.includes("dari 24 pesan")')
-  console.log('PASS mock Login, both types, API names/channels, separate answers/delivery, canceled messages, search and loaded-row pagination')
+  assert.ok(await ev('document.querySelector("#confirmation-period").textContent.includes("7 Hari Terakhir")'))
+  assert.ok(await ev('window.confirmationFixture.calls.some(c=>c.params?.type==="KONFIRMASI"&&c.params.from===window.confirmationFixture.shiftScheduleDate(window.confirmationFixture.today,-6)+"T00:00:00+08:00"&&c.params.to===window.confirmationFixture.today+"T23:59:59.999+08:00")'))
+  await set('{mode:"old-failure"}')
+  await choose('#confirmation-status', 'GAGAL')
+  await until('document.querySelector(".confirmation-table")?.textContent.includes("Siswa Gagal Lama")')
+  assert.ok(await ev('document.querySelector("#confirmation-period").textContent.includes("Semua Periode")'))
+  assert.ok(await ev('window.confirmationFixture.calls.some(c=>c.params?.status==="GAGAL"&&!c.params.from&&!c.params.to)'))
+  await choose('#confirmation-period', 'today')
+  await until('document.querySelector(".confirmation-footer")?.textContent.includes("dari 6 pesan")')
+  assert.ok(await ev('!document.querySelector(".confirmation-table").textContent.includes("Siswa Gagal Lama")'))
+  await choose('#confirmation-status', '')
+  await until('document.querySelector(".confirmation-footer")?.textContent.includes("dari 24 pesan")')
+  assert.ok(await ev('document.querySelector("#confirmation-period").textContent.includes("7 Hari Terakhir")'))
+  await set('{mode:"normal"}')
+  console.log('PASS default WITA period, GAGAL includes older messages, explicit period narrowing, filter reset and loaded-row pagination')
 
   await set('{mode:"large"}'); await refresh()
   await until('document.querySelector(".confirmation-state")?.textContent.includes("200 dari 258")')

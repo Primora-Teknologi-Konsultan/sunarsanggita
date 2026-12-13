@@ -144,6 +144,18 @@ try {
  await close();assert.ok(await ev('document.activeElement.getAttribute("aria-label")?.startsWith("Edit Jadwal")'))
  for(const detailMode of ['past','finished']){await set('{detailMode:'+JSON.stringify(detailMode)+'}');await click('.lesson-row-actions button[aria-label^="Edit Jadwal"]');await until('document.querySelector(".edit-schedule-dialog form")');assert.equal(await ev('document.querySelector(".edit-schedule-dialog button[type=submit]").disabled'),true);assert.equal(await ev('!!document.querySelector("#new-schedule-startTime")'),false);await close()}
  await set('{detailMode:"success"}')
+ // Existing slots may retain their stored duration even if it is outside the create choices.
+ await ev('window.editFixture.slot={...window.editFixture.slot,endsAt:"2035-01-01T11:30:00+08:00"}')
+ await edit()
+ assert.ok(await ev('document.querySelector("#new-schedule-durationMinutes").textContent.includes("150 menit")'))
+ await choose('#new-schedule-startTime','10:00')
+ await until('!document.querySelector("#new-schedule-capacityChoice").disabled')
+ assert.equal(await ev('document.querySelector("#new-schedule-endTime").value'),'12:30 WITA')
+ assert.equal(await ev('document.querySelectorAll(".schedule-edit-capacity-details li").length'),5)
+ await click('.edit-schedule-dialog button[type=submit]')
+ await until('!document.querySelector(".edit-schedule-dialog")')
+ assert.equal(await ev('window.editFixture.slot.endsAt'),'2035-01-01T12:30:00+08:00')
+ console.log('PASS stored 150-minute option, WITA end time, five capacity intervals and PATCH after changing the start time')
  assert.ok(await ev('window.editFixture.calls.every(c=>c.method==="get"||c.url==="/auth/login"||c.method==="patch"&&c.url==="/schedules/"+window.editFixture.id(1))'))
  console.log('PASS capacity full/error/retry, backend conflict retains input, timeout GET-only inspection and locked retry, past/finished restrictions, keyboard focus trap/restoration, AX and responsive layouts; no transfer/cancel/delete or real API mutations')
 }finally{await p.send('Emulation.setTimezoneOverride',{timezoneId:'Asia/Jakarta'}).catch(()=>{});await ev('if(window.editFixture){window.editFixture.api.defaults.adapter=window.editFixture.original;window.editFixture.api.defaults.baseURL=window.editFixture.originalBase;delete window.editFixture}').catch(()=>{});p.close()}
