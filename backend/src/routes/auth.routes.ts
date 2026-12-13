@@ -20,5 +20,5 @@ const loginSchema = Joi.object({
 });
 
 export const authRouter = Router();
-authRouter.post("/login", loginRateLimit, validate(loginSchema), asyncHandler(authController.login));
+authRouter.post("/login", validate(loginSchema), loginRateLimit, asyncHandler(authController.login));
 authRouter.get("/me", requireAuth, asyncHandler(authController.me));
