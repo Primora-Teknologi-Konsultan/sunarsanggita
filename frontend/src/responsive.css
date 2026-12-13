@@ -3,7 +3,7 @@
 .admin-desktop-navigation { position: sticky; top: 20px; }
 .admin-mobile-navigation { display: none; }
 .admin-navigation-drawer {
-  left: 0; top: 0; transform: none; translate: none; width: min(310px, calc(100vw - 32px));
+  left: 0; top: 0; width: min(310px, calc(100vw - 32px));
   height: 100dvh; max-height: 100dvh; padding: 0; border-radius: 0 22px 22px 0;
   background: #5666f1; color: white; border: 0; overflow-y: auto;
 }

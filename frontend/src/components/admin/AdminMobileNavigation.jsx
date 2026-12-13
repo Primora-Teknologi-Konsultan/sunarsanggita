@@ -15,7 +15,7 @@ export default function AdminMobileNavigation({ onLogout }) {
   return <div className="admin-mobile-navigation flex min-w-0 items-center gap-3 lg:hidden">
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button className="mobile-menu-button shrink-0" aria-label="Buka navigasi admin"><Menu aria-hidden="true" /></Button></DialogTrigger>
-      <DialogContent className="admin-navigation-drawer" inert={!open ? true : undefined} aria-hidden={!open ? true : undefined} closeLabel="Tutup navigasi admin">
+      <DialogContent variant="drawer" className="admin-navigation-drawer" inert={!open ? true : undefined} aria-hidden={!open ? true : undefined} closeLabel="Tutup navigasi admin">
         <DialogTitle className="sr-only">Navigasi Admin Sunar Sanggita</DialogTitle>
         <DialogDescription className="sr-only">Pilih halaman admin atau keluar dari sesi.</DialogDescription>
         <AdminSidebar onNavigate={() => setOpen(false)} onLogout={() => { setOpen(false); onLogout() }} />
