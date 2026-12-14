@@ -12,8 +12,8 @@ export function recurringDates(form) {
   if (days < 0 || days > 366) return []
   return Array.from({ length: Math.floor(days / 7) + 1 }, (_, n) => shiftScheduleDate(form.date, n * 7))
 }
-export async function getRecurringSchedules() {
-  const rows = responseData(await api.get('/schedules/recurring'))
+export async function getRecurringSchedules(options = {}) {
+  const rows = responseData(await api.get('/schedules/recurring', options))
   if (!Array.isArray(rows) || rows.some(row => !isApiUuid(row.id) || !Array.isArray(row.sessions))) throw new Error('Daftar jadwal berulang belum dapat diperiksa.')
   return rows
 }

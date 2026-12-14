@@ -12,7 +12,17 @@ try {
   const { paginateItems } = await vite.ssrLoadModule('/src/utils/pagination.js')
   const { default: Table } = await vite.ssrLoadModule('/src/components/admin/confirmations/ConfirmationTable.jsx')
   assert.equal(reminderFilters({ period: 'tomorrow' }, '2026-12-31').first, '2027-01-01')
-  assert.equal(reminderFilters({ period: 'week' }, '2026-12-31').last, '2027-01-06')
+  assert.deepEqual(notificationHistoryQuery(reminderFilters({ period: 'week' }, '2026-12-31'), { PENGINGAT: 'Pengingat' }).params, {
+    from: '2026-12-31T00:00:00+08:00', to: '2027-01-06T23:59:59.999+08:00',
+  })
+  const { notificationPeriodDates } = await vite.ssrLoadModule('/src/services/reminders.js')
+  assert.deepEqual(confirmationQuery(notificationPeriodDates({ period: 'lastWeek' }, '2027-01-03')).params, {
+    from: '2026-12-28T00:00:00+08:00', to: '2027-01-03T23:59:59.999+08:00',
+  })
+  assert.deepEqual(confirmationQuery(notificationPeriodDates({ period: 'lastWeek' }, '2028-03-01')).params, {
+    from: '2028-02-24T00:00:00+08:00', to: '2028-03-01T23:59:59.999+08:00',
+  })
+  assert.deepEqual(notificationHistoryQuery(reminderFilters({ period: '', status: 'GAGAL' }, '2027-01-03'), { PENGINGAT: 'Pengingat' }).params, { status: 'GAGAL' })
   assert.equal(reminderFilters({ period: 'month' }, '2028-02-20').last, '2028-02-29')
   assert.equal(reminderFilters({ period: 'month' }, '2027-02-20').last, '2027-02-28')
   const dates = notificationHistoryQuery(reminderFilters({ period: 'today', status: 'DIPROSES', recipient: 'WALI', search: 'Nama' }, '2026-12-12'), { PENGINGAT: 'Pengingat' })

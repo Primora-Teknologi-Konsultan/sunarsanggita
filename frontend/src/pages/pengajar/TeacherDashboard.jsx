@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CalendarDays, LogOut, Volume2, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
@@ -30,7 +30,29 @@ function ScheduleSection({ request, group, quiet }) {
   const context = group === 'today' ? 'jadwal hari ini' : 'jadwal mendatang'
   const { data, status } = request
   const busy = status === 'loading', pending = useRef(false)
+  const retryButton = useRef(null), moreButton = useRef(null)
+  const [moreSnapshot, setMoreSnapshot] = useState(null)
+  const [moreFocused, setMoreFocused] = useState(false)
+  const hasMore = data?.limited > 0
+  // Retire the snapshot once it is no longer needed to keep the original button mounted.
+  if (moreSnapshot && !busy && (hasMore || !moreFocused)) setMoreSnapshot(null)
+  const moreData = hasMore ? data : moreSnapshot
+
   useEffect(() => { if (!busy) pending.current = false }, [busy, data])
+  useLayoutEffect(() => {
+    if (busy || hasMore || !moreSnapshot || document.activeElement !== moreButton.current) return
+    const previousIds = new Set(moreSnapshot.sessions.map(session => session.scheduleId))
+    const firstNew = data?.sessions.find(session => !previousIds.has(session.scheduleId))
+    const heading = firstNew && document.getElementById(`teacher-${group}-lesson-${firstNew.scheduleId}`)
+    if (heading) {
+      // Make only the newly revealed heading focusable, and only until focus leaves it.
+      heading.tabIndex = -1
+      heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), { once: true })
+      heading.focus()
+    } else {
+      retryButton.current?.focus()
+    }
+  }, [busy, data, group, hasMore, moreSnapshot])
   function run(action) {
     if (busy || pending.current) return
     pending.current = true
@@ -40,7 +62,7 @@ function ScheduleSection({ request, group, quiet }) {
   const announcement = busy ? 'Memuat ' + context + '.' : status === 'error' ? title + '. ' + request.error : partialMessage ? title + '. ' + partialMessage : title + ': ' + data.total + ' sesi.'
   return <section className="teacher-schedules">
     <div className="teacher-section-heading"><h2 id={`teacher-${group}-title`}>{title}</h2>
-      <Button className="teacher-retry" aria-label={status === 'error' ? 'Coba lagi memuat ' + context : 'Muat ulang ' + context}
+      <Button ref={retryButton} className="teacher-retry" aria-label={status === 'error' ? 'Coba lagi memuat ' + context : 'Muat ulang ' + context}
         aria-disabled={busy || undefined} aria-controls={`teacher-${group}-content`} onClick={() => run(request.retry)}>{status === 'error' ? 'Coba Lagi' : 'Muat Ulang'}</Button>
     </div>
     <TeacherAnnouncement message={announcement} quiet={quiet} />
@@ -48,8 +70,13 @@ function ScheduleSection({ request, group, quiet }) {
       {busy ? <p className="teacher-state"><LoadingSpinner />Memuat jadwal les...</p> : status === 'error' ? <div className="teacher-state"><p>{request.error}</p></div> : <>
         {partialMessage && <div className="teacher-state"><p>{partialMessage}</p></div>}
         {data.sessions.length ? <div className="teacher-lessons">{data.sessions.map((schedule, index) => <TeacherScheduleCard key={schedule.scheduleId} schedule={schedule} index={index} group={group} />)}</div> : <p className="teacher-state">{group === 'today' ? 'Tidak ada jadwal les hari ini.' : 'Belum ada jadwal les mendatang.'}</p>}
-        {data.limited > 0 && <div className="teacher-more"><p>Menampilkan {data.sessions.length} dari {data.total} sesi.{group === 'today' ? ' Muat seluruh jadwal untuk mendengarkan ringkasan.' : ''}</p><Button className="teacher-retry" aria-label={'Tampilkan lebih banyak ' + context} onClick={() => run(request.more)}>Tampilkan Lebih Banyak Jadwal</Button></div>}
       </>}
+      {moreData && <div className="teacher-more">
+        <p>Menampilkan {moreData.sessions.length} dari {moreData.total} sesi.{group === 'today' ? ' Muat seluruh jadwal untuk mendengarkan ringkasan.' : ''}</p>
+        <Button ref={moreButton} className="teacher-retry" aria-label={'Tampilkan lebih banyak ' + context}
+          aria-disabled={busy || !hasMore || undefined} onFocus={() => setMoreFocused(true)} onBlur={() => setMoreFocused(false)}
+          onClick={() => run(() => { setMoreSnapshot(data); request.more() })}>Tampilkan Lebih Banyak Jadwal</Button>
+      </div>}
     </div>
   </section>
 }

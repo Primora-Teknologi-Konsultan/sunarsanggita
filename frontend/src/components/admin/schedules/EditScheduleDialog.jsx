@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { useApiResource } from '@/hooks/useApiResource'
 import { useCreationCapacity } from '@/hooks/useCreationCapacity'
 import { scheduleApiError, isActiveScheduleEnrollment, confirmationLabels } from '@/services/schedules'
-import { availableScheduleStudios, creationTimeOptions, scheduleCreationRules, scheduleCreationTimes } from '@/services/scheduleCreation'
+import { availableScheduleStudios, creationTimeOptions, scheduleCreationRules, scheduleCreationTimes, scheduleDurationOptions } from '@/services/scheduleCreation'
 import { activeEditParticipants, editTeacherOptions, inspectScheduleEdit, scheduleEditEligibility, scheduleEditForm, scheduleEditError, updateSharedSchedule } from '@/services/scheduleEditing'
 import { capacityChoiceOptions, scheduleFormMessage } from '@/utils/creationCapacity'
 import { formatScheduleDate, scheduleDate } from '@/utils/scheduleDates'
@@ -32,11 +32,11 @@ function EditSessionForm({ schedule, reader, teachers, studios, instruments, onS
   const teacherOptions = editTeacherOptions(schedule, catalogs)
   const studioOptions = availableScheduleStudios(form.teacherId, catalogs)
   const studio = studioOptions.find(row => row.id === form.studioId)
-  const preview = useCreationCapacity(form, studio, reader, { excludeScheduleId: schedule.scheduleId })
+  const preview = useCreationCapacity(form, studio, reader, { excludeScheduleId: schedule.scheduleId, storedDurationMinutes: schedule.durationMinutes })
   const visit = form.locationType === 'VISIT'
   const active = activeEditParticipants(schedule)
   const eligibility = scheduleEditEligibility(schedule, now)
-  const times = scheduleCreationTimes(form)
+  const times = scheduleCreationTimes(form, schedule.durationMinutes)
   const locked = saving || checking || Boolean(uncertain) || stale
   const capacityReady = visit || preview.status === 'success'
   const fits = visit || capacityReady && active.length <= preview.data.summary.remaining
@@ -102,7 +102,7 @@ function EditSessionForm({ schedule, reader, teachers, studios, instruments, onS
         </div>
         <div className="schedule-edit-columns">
           <ScheduleDateField name="date" label="Tanggal Les" value={form.date} min={scheduleDate()} onChange={updateField} disabled={locked || !ready} error={errors.date} help="Waktu WITA." />
-          {field('durationMinutes', 'Durasi Les', Clock, 'Pilih durasi', scheduleCreationRules.durationMinutes.map(value => ({ value: String(value), label: value+' menit' })))}
+          {field('durationMinutes', 'Durasi Les', Clock, 'Pilih durasi', scheduleDurationOptions(schedule.durationMinutes).map(value => ({ value: String(value), label: value+' menit' })))}
         </div>
         <div className="schedule-edit-columns">
           {field('startTime', 'Jam Mulai', Clock, 'Pilih jam mulai', creationTimeOptions)}

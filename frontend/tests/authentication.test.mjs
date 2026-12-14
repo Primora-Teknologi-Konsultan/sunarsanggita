@@ -17,7 +17,7 @@ try {
   function setup(role = 'ADMIN', options = {}) {
     requests = []
     fixture = { id: 'user-uuid', name: 'Nama dari API', username: role === 'ADMIN' ? 'test-admin' : null, role, isActive: true,
-      teacher: role === 'PENGAJAR' ? { id: 'teacher-uuid', teacherCode: 'PGJ-TEST' } : null }
+      teacher: role === 'PENGAJAR' ? { id: 'teacher-uuid', teacherCode: options.teacherCode ?? 'PGJ-TEST' } : null }
     api.defaults.adapter = async (config) => {
       requests.push(config)
       if (config.url === '/auth/login') return ok(config, { accessToken: options.token || token(), tokenType: 'Bearer',
@@ -38,14 +38,20 @@ try {
   for (const key of ['password', 'pin', 'accessToken', 'token']) assert.equal(Object.hasOwn(admin, key), false)
   console.log('PASS Admin payload, verified profile, role normalization and memory-only session metadata')
 
-  setup('PENGAJAR')
-  const teacher = await auth.loginTeacher({ teacherCode: ' pgj-test ', pin: '000123' })
-  assert.equal(teacher.teacherId, 'teacher-uuid')
-  assert.equal(teacher.teacherCode, 'PGJ-TEST')
-  assert.equal(teacher.role, 'pengajar')
-  assert.deepEqual(JSON.parse(requests[0].data), { teacherCode: 'PGJ-TEST', pin: '000123' })
-  assert.equal(teacher.name, 'Nama dari API')
-  console.log('PASS teacher UUID, code normalization and leading-zero PIN string')
+  for (const [teacherCode, pin] of [['PGJ42', '430981'], ['PGJ00', '000123'], ['PGJ0042', '042137'], ['PGJ-ABCDEF12', '108294']]) {
+    setup('PENGAJAR', { teacherCode })
+    const input = { teacherCode: ` ${teacherCode.toLowerCase()} `, pin }
+    assert.deepEqual(validateTeacherLogin(input), {})
+    const teacher = await auth.loginTeacher(input)
+    assert.equal(teacher.teacherId, 'teacher-uuid')
+    assert.equal(teacher.teacherCode, teacherCode)
+    assert.equal(teacher.role, 'pengajar')
+    assert.deepEqual(requests.map(({ method, url }) => [method, url]), [['post', '/auth/login'], ['get', '/auth/me']])
+    assert.deepEqual(JSON.parse(requests[0].data), { teacherCode, pin })
+    assert.equal(teacher.name, 'Nama dari API')
+    assert.equal(Object.hasOwn(teacher, 'pin'), false)
+  }
+  console.log('PASS teacher login for PGJ42, PGJ00, PGJ0042 and legacy hyphenated code, including leading-zero PINs')
 
   for (const [status, text] of [[400, /tidak valid/], [401, /password tidak sesuai/], [403, /ditolak/], [429, /15 menit/], [500, /gangguan/], [503, /gangguan/]]) {
     api.defaults.adapter = async (config) => { throw { response: { status }, config } }

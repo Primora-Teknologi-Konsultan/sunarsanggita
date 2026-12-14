@@ -2,9 +2,9 @@ import { recurringDates } from '@/services/recurringSchedules'
 import { scheduleCreationIntervals, scheduleCreationRules } from '@/services/scheduleCreation'
 
 // Conservative create-form policy only; planned class size is not a reservation.
-export function creationCapacityContext(form, studio) {
+export function creationCapacityContext(form, studio, storedDurationMinutes) {
   if (form.scheduleType === 'recurring' && !recurringDates(form).length) return ''
-  if (form.locationType !== 'STUDIO' || !studio?.isActive || studio.id !== form.studioId || !scheduleCreationIntervals(form).length) return ''
+  if (form.locationType !== 'STUDIO' || !studio?.isActive || studio.id !== form.studioId || !scheduleCreationIntervals(form, storedDurationMinutes).length) return ''
   return JSON.stringify({ date: form.date, startTime: form.startTime, durationMinutes: form.durationMinutes, studioId: studio.id, maxCapacity: studio.maxCapacity, dates: form.scheduleType === 'recurring' ? recurringDates(form) : [form.date] })
 }
 export function summarizeCreationCapacity(rows, maxCapacity) {

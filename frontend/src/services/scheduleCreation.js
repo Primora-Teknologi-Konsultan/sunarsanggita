@@ -37,14 +37,21 @@ export function changeScheduleCreationForm(form, key, value, catalogs) {
   if (next.locationType === 'STUDIO') { next.visitAddress = ''; next.visitNotes = '' }
   return next
 }
-export function scheduleCreationTimes(form) {
-  if (!validScheduleDate(form.date) || !creationTimeOptions.includes(form.startTime) || !scheduleCreationRules.durationMinutes.includes(Number(form.durationMinutes))) return null
+// Editing can retain a stored duration when both endpoints still fit the 30-minute grid.
+export function scheduleDurationOptions(storedDurationMinutes) {
+  const { durationMinutes, timeStepMinutes } = scheduleCreationRules
+  if (!Number.isSafeInteger(storedDurationMinutes) || storedDurationMinutes <= 0 || storedDurationMinutes % timeStepMinutes !== 0 || durationMinutes.includes(storedDurationMinutes)) return durationMinutes
+  return [...durationMinutes, storedDurationMinutes].sort((a, b) => a - b)
+}
+
+export function scheduleCreationTimes(form, storedDurationMinutes) {
+  if (!validScheduleDate(form.date) || !creationTimeOptions.includes(form.startTime) || !scheduleDurationOptions(storedDurationMinutes).includes(Number(form.durationMinutes))) return null
   const startsAt = `${form.date}T${form.startTime}:00+08:00`
   const end = new Date(Date.parse(startsAt) + Number(form.durationMinutes) * 60000)
   return { startsAt, endsAt: `${scheduleDate(end)}T${scheduleTime(end)}:00+08:00`, endDate: scheduleDate(end), endTime: scheduleTime(end) }
 }
-export function scheduleCreationIntervals(form) {
-  const time = scheduleCreationTimes(form)
+export function scheduleCreationIntervals(form, storedDurationMinutes) {
+  const time = scheduleCreationTimes(form, storedDurationMinutes)
   if (!time) return []
   const intervals = []
   for (let start = Date.parse(time.startsAt); start < Date.parse(time.endsAt); start += 1800000) intervals.push({ date: scheduleDate(start), startTime: scheduleTime(start), endDate: scheduleDate(start + 1800000), endTime: scheduleTime(start + 1800000) })

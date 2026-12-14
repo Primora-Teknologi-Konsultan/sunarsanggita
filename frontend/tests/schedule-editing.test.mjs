@@ -4,6 +4,8 @@ const vite = await createServer({ cacheDir:'node_modules/.vite-tests',server:{mi
 try {
   const { api } = await vite.ssrLoadModule('/src/services/api.js')
   const e = await vite.ssrLoadModule('/src/services/scheduleEditing.js')
+  const { scheduleCreationTimes, scheduleCreationIntervals, scheduleDurationOptions } = await vite.ssrLoadModule('/src/services/scheduleCreation.js')
+  const { creationCapacityContext } = await vite.ssrLoadModule('/src/utils/creationCapacity.js')
   const { scheduleFromApi } = await vite.ssrLoadModule('/src/services/schedules.js')
   const { createScheduleReader } = await vite.ssrLoadModule('/src/services/scheduleReader.js')
   const id=n=>'a1000000-0000-4000-8000-'+String(n).padStart(12,'0')
@@ -24,7 +26,7 @@ try {
     if(mode==='malformed')return ok({id:base.id})
     if(mode!=='success')throw {config,response:{status:Number(mode),data:{message:'Jadwal bentrok atau kapasitas tidak tersedia'}}}
     const patch=JSON.parse(config.data);delete patch.reason
-    raw={...raw,...patch,updatedAt:date+'T00:01:00+08:00'}
+    raw={...raw,...patch,...(patch.teacherId ? {teacher:{id:patch.teacherId,user:{name:'Pengajar Pengganti'}}} : {}),updatedAt:date+'T00:01:00+08:00'}
     return ok(raw)
   }
   const original=scheduleFromApi(base,true), form=e.scheduleEditForm(original)
@@ -67,6 +69,29 @@ try {
   let inspection=await e.inspectScheduleEdit(base.id,desired);assert.equal(inspection.matches,false)
   raw={...raw,...desired};inspection=await e.inspectScheduleEdit(base.id,desired);assert.equal(inspection.matches,true)
   assert.equal(calls.filter(x=>x.method==='patch').length,before)
+  raw = { ...base, endsAt: date + 'T10:30:00+08:00' }
+  const longSlot = scheduleFromApi(raw, true), longForm = e.scheduleEditForm(longSlot)
+  assert.equal(longForm.durationMinutes, '150')
+  assert.deepEqual(scheduleDurationOptions(longSlot.durationMinutes), [30, 60, 90, 120, 150])
+  assert.deepEqual(scheduleDurationOptions(original.durationMinutes), [30, 60, 90, 120])
+  assert.deepEqual(await e.updateSharedSchedule(longForm, longSlot, catalogs), { noop: true })
+  assert.equal(scheduleCreationTimes(longForm), null)
+  assert.equal(creationCapacityContext(longForm, catalogs.studios[0]), '')
+  assert.ok(creationCapacityContext(longForm, catalogs.studios[0], longSlot.durationMinutes))
+  assert.equal(scheduleCreationIntervals(longForm, longSlot.durationMinutes).length, 5)
+  assert.ok(e.validateScheduleEdit({ ...longForm, durationMinutes: '180' }, longSlot, catalogs).durationMinutes)
+  assert.ok(e.validateScheduleEdit({ ...longForm, startTime: '08:15' }, longSlot, catalogs).startTime)
+  assert.deepEqual(scheduleDurationOptions(45), [30, 60, 90, 120])
+  assert.equal(e.scheduleEditPatch({ ...longForm, durationMinutes: '90' }, longSlot).endsAt, date + 'T09:30:00+08:00')
+  result = await e.updateSharedSchedule({ ...longForm, teacherId: id(93) }, longSlot, catalogs)
+  assert.ok(result.saved)
+  assert.deepEqual(result.patch, { teacherId: id(93) })
+  assert.equal(raw.endsAt, date + 'T10:30:00+08:00')
+  const reassignedSlot = scheduleFromApi(raw, true)
+  result = await e.updateSharedSchedule({ ...e.scheduleEditForm(reassignedSlot), startTime: '23:00' }, reassignedSlot, catalogs)
+  assert.ok(result.saved)
+  assert.deepEqual(result.patch, { startsAt: date + 'T23:00:00+08:00', endsAt: '2035-01-02T01:30:00+08:00' })
+  console.log('PASS stored 150-minute duration survives teacher and WITA time changes; standard choices, capacity intervals and creation rules remain intact')
   const reader=createScheduleReader()
   await reader.capacity(date,'08:00');await reader.capacity(date,'08:00',{excludeScheduleId:base.id});await reader.capacity(date,'08:00',{excludeScheduleId:id(2)});await reader.capacity(date,'08:00',{excludeScheduleId:base.id})
   const capacityCalls=calls.filter(x=>x.url==='/capacity/studios')

@@ -76,6 +76,46 @@ export function studentPatch(original, form, guardianId = null) {
   return patch
 }
 
+function uncertainStudentAction() {
+  return Object.assign(new Error('Hasil tindakan belum dapat dipastikan. Buka ulang Detail Siswa untuk memeriksa status sebelum mencoba lagi.'), { uncertain: true })
+}
+
+export async function deleteStudent(id) {
+  if (!isApiUuid(id)) throw new Error('Identitas siswa tidak valid. Muat ulang data.')
+  const response = await api.delete(`/students/${encodeURIComponent(id)}`)
+  if (response.status !== 204) throw uncertainStudentAction()
+}
+
+async function changeStudentStatus(id, status, reason = '') {
+  if (!isApiUuid(id)) throw new Error('Identitas siswa tidak valid. Muat ulang data.')
+  const statusReason = reason.trim()
+  if (statusReason.length > 2000) throw new Error('Alasan maksimal 2.000 karakter.')
+  const response = await api.patch(`/students/${encodeURIComponent(id)}`, {
+    status, ...(statusReason ? { statusReason } : {}),
+  })
+  let student
+  try { student = studentFromApi(responseData(response)) } catch { throw uncertainStudentAction() }
+  if (student.id !== id || student.status !== status) throw uncertainStudentAction()
+  return student
+}
+
+export const deactivateStudent = (id, reason) => changeStudentStatus(id, 'NONAKTIF', reason)
+export const reactivateStudent = id => changeStudentStatus(id, 'AKTIF')
+
+export function studentActionError(error, action) {
+  const status = error.response?.status
+  if (action === 'delete' && status === 409) {
+    const message = error.response.data?.message
+    const detail = typeof message === 'string' && message ? message + '. ' : ''
+    return { error: detail + 'Data siswa tetap tersimpan. Pilih Nonaktifkan secara terpisah jika diperlukan.' }
+  }
+  if (status === 404) return { error: 'Data siswa tidak ditemukan. Tutup detail dan periksa daftar terbaru.' }
+  if (error.uncertain || status >= 500 || !status && (error.request || error.code)) {
+    return { error: uncertainStudentAction().message, uncertain: true }
+  }
+  return studentApiError(error)
+}
+
 export function studentApiError(error, mutation = false) {
   const status = error.response?.status
   let message
