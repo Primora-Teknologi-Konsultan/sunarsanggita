@@ -11,7 +11,7 @@ export const scheduleController = {
     res.json({ success: true, data });
   },
   async getById(req: Request, res: Response) {
-    const data = await scheduleService.getById(req.params.id as string);
+    const data = await scheduleService.getById(req.params.id as string, req.auth?.role);
     if (req.auth?.role === UserRole.PENGAJAR && data.teacherId !== req.auth.teacherId) {
       throw new AppError(403, "Pengajar hanya dapat melihat jadwal miliknya");
     }
@@ -38,7 +38,7 @@ export const scheduleController = {
     res.status(201).json({ success: true, message: "Sesi pengganti berhasil dibuat", data });
   },
   async history(req: Request, res: Response) {
-    const data = await scheduleService.history(req.params.id as string);
+    const data = await scheduleService.history(req.params.id as string, req.auth?.role);
     if (req.auth?.role === UserRole.PENGAJAR && data.teacherId !== req.auth.teacherId) {
       throw new AppError(403, "Pengajar hanya dapat melihat riwayat jadwal miliknya");
     }

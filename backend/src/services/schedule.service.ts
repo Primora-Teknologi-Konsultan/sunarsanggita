@@ -9,6 +9,7 @@ import {
   ScheduleAuditAction,
   ScheduleKind,
   ScheduleStatus,
+  UserRole,
 } from "@prisma/client";
 import { env } from "../config/env.js";
 import { AppError } from "../errors/app-error.js";
@@ -17,7 +18,7 @@ import { prisma } from "../lib/prisma.js";
 const activeEnrollmentFilter = { not: ConfirmationStatus.DIBATALKAN } as const;
 const scheduledStatuses: ScheduleStatus[] = [ScheduleStatus.DIBUKA, ScheduleStatus.DITUTUP];
 const scheduleInclude = {
-  teacher: { include: { user: { select: { id: true, name: true } } } },
+  teacher: { select: { id: true, userId: true, isActive: true, user: { select: { id: true, name: true } } } },
   instrument: true,
   studio: true,
   createdBy: { select: { id: true, name: true } },
@@ -81,6 +82,64 @@ async function withSerializableRetry<T>(operation: (tx: Prisma.TransactionClient
 
 const auditSnapshot = (value: unknown): Prisma.InputJsonValue =>
   JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
+
+const scheduleAuditSnapshot = (slot: {
+  id: string;
+  startsAt: Date | string;
+  endsAt: Date | string;
+  teacherId: string;
+  instrumentId: string;
+  locationType: LocationType;
+  studioId: string | null;
+  visitAddress: string | null;
+  visitNotes: string | null;
+  capacity: number;
+  status: ScheduleStatus;
+  kind: ScheduleKind;
+  recurringScheduleId: string | null;
+  originalScheduleId: string | null;
+  createdById: string;
+}): Prisma.InputJsonValue =>
+  auditSnapshot({
+    id: slot.id,
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
+    teacherId: slot.teacherId,
+    instrumentId: slot.instrumentId,
+    locationType: slot.locationType,
+    studioId: slot.studioId,
+    visitAddress: slot.visitAddress,
+    visitNotes: slot.visitNotes,
+    capacity: slot.capacity,
+    status: slot.status,
+    kind: slot.kind,
+    recurringScheduleId: slot.recurringScheduleId,
+    originalScheduleId: slot.originalScheduleId,
+    createdById: slot.createdById,
+  });
+
+const sanitizeAuditJson = (value: Prisma.JsonValue | null, role?: UserRole): Prisma.JsonValue | null => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const record = { ...(value as Record<string, Prisma.JsonValue>) };
+  if (role === UserRole.PENGAJAR) {
+    const allowedScheduleFields = [
+      "id", "startsAt", "endsAt", "teacherId", "instrumentId", "locationType",
+      "studioId", "visitAddress", "visitNotes", "capacity", "status", "kind",
+      "recurringScheduleId", "originalScheduleId", "createdById", "operation",
+      "enrollmentId", "scheduleId", "studentId",
+    ];
+    return Object.fromEntries(
+      Object.entries(record).filter(([key]) => allowedScheduleFields.includes(key)),
+    );
+  }
+  if (record.teacher && typeof record.teacher === "object" && !Array.isArray(record.teacher)) {
+    const teacher = { ...(record.teacher as Record<string, Prisma.JsonValue>) };
+    delete teacher.teacherCode;
+    delete teacher.whatsapp;
+    record.teacher = teacher;
+  }
+  return record;
+};
 
 type RecurringScheduleInput = {
   studentId: string;
@@ -432,16 +491,35 @@ export const scheduleService = {
     }
   },
 
-  async getById(id: string) {
+  async getById(id: string, role?: UserRole) {
+    const isTeacher = role === UserRole.PENGAJAR;
+    const enrollmentsInclude = isTeacher
+      ? {
+          where: { confirmationStatus: activeEnrollmentFilter },
+          include: { student: { select: { id: true, name: true, nickname: true, status: true, address: true } } },
+        }
+      : { include: { student: { include: { guardian: true } } } };
     const schedule = await prisma.scheduleSlot.findUnique({
       where: { id },
-      include: { ...scheduleInclude, enrollments: { include: { student: { include: { guardian: true } } } } },
+      include: { ...scheduleInclude, enrollments: enrollmentsInclude },
     });
     if (!schedule) throw new AppError(404, "Jadwal tidak ditemukan");
-    return { ...schedule, remainingCapacity: schedule.capacity - schedule._count.enrollments };
+    const enrollments = isTeacher && schedule.locationType !== LocationType.VISIT
+      ? schedule.enrollments.map((enrollment) => {
+          const { address: _omitted, ...safeStudent } = enrollment.student as {
+            id: string;
+            name: string;
+            nickname: string | null;
+            status: string;
+            address?: string | null;
+          };
+          return { ...enrollment, student: safeStudent };
+        })
+      : schedule.enrollments;
+    return { ...schedule, enrollments, remainingCapacity: schedule.capacity - schedule._count.enrollments };
   },
 
-  async history(id: string) {
+  async history(id: string, role?: UserRole) {
     const schedule = await prisma.scheduleSlot.findUnique({
       where: { id },
       select: {
@@ -453,7 +531,14 @@ export const scheduleService = {
       },
     });
     if (!schedule) throw new AppError(404, "Jadwal tidak ditemukan");
-    return schedule;
+    return {
+      ...schedule,
+      auditLogs: schedule.auditLogs.map((log) => ({
+        ...log,
+        oldData: sanitizeAuditJson(log.oldData, role),
+        newData: sanitizeAuditJson(log.newData, role),
+      })),
+    };
   },
 
   async create(input: ScheduleInput) {
@@ -528,6 +613,9 @@ export const scheduleService = {
         },
         include: scheduleInclude,
       });
+      const replacementTeacher = await tx.teacher.findUniqueOrThrow({
+        where: { id: replacement.teacherId }, select: { whatsapp: true },
+      });
       for (const registration of lockedRegistrations) {
         const student = await tx.student.findUnique({
           where: { id: registration.studentId }, include: { guardian: true },
@@ -541,7 +629,7 @@ export const scheduleService = {
             confirmationStatus: registration.confirmationStatus,
           },
         });
-        await queueEnrollmentNotifications(tx, replacement, student, enrollment.id);
+        await queueEnrollmentNotifications(tx, { ...replacement, teacher: replacementTeacher }, student, enrollment.id);
         const targetPhone = student.guardian?.whatsapp ?? student.whatsapp;
         if (targetPhone) await tx.notification.create({
           data: {
@@ -565,8 +653,8 @@ export const scheduleService = {
           scheduleId: originalId,
           actorUserId: createdById,
           action: ScheduleAuditAction.PENGGANTI_DIBUAT,
-          oldData: auditSnapshot(lockedCurrent),
-          newData: auditSnapshot(replacement),
+          oldData: scheduleAuditSnapshot(lockedCurrent),
+          newData: scheduleAuditSnapshot(replacement),
           reason: changes.reason,
         },
       });
@@ -635,8 +723,8 @@ export const scheduleService = {
           action: actualChanges.status === ScheduleStatus.DIBATALKAN
             ? ScheduleAuditAction.DIBATALKAN
             : ScheduleAuditAction.DIUBAH,
-          oldData: auditSnapshot(current),
-          newData: auditSnapshot(updated),
+          oldData: scheduleAuditSnapshot(current),
+          newData: scheduleAuditSnapshot(updated),
           reason,
         },
       });
@@ -788,7 +876,10 @@ export const scheduleService = {
       const enrollment = await tx.enrollment.create({
         data: { scheduleId: schedule.id, studentId: input.studentId, type: input.enrollmentType },
       });
-      await queueEnrollmentNotifications(tx, schedule, student, enrollment.id);
+      const scheduleTeacher = await tx.teacher.findUniqueOrThrow({
+        where: { id: schedule.teacherId }, select: { whatsapp: true },
+      });
+      await queueEnrollmentNotifications(tx, { ...schedule, teacher: scheduleTeacher }, student, enrollment.id);
       return { schedule, enrollment, derivedInstrumentId: selectedInstrument.instrumentId };
     });
   },

@@ -13,12 +13,18 @@ export const enrollmentController = {
     res.json({ success: true, data });
   },
   async get(req: Request, res: Response) {
+    const isTeacher = req.auth?.role === UserRole.PENGAJAR;
     const data = await prisma.enrollment.findUnique({
       where: { id: req.params.id as string },
-      include: { student: { include: { guardian: true } }, schedule: true },
+      include: {
+        student: isTeacher
+          ? { select: { id: true, name: true, nickname: true, status: true } }
+          : { include: { guardian: true } },
+        schedule: true,
+      },
     });
     if (!data) throw new AppError(404, "Pendaftaran tidak ditemukan");
-    if (req.auth?.role === UserRole.PENGAJAR && data.schedule.teacherId !== req.auth.teacherId) {
+    if (isTeacher && data.schedule.teacherId !== req.auth?.teacherId) {
       throw new AppError(403, "Pengajar hanya dapat melihat pendaftaran pada jadwal miliknya");
     }
     res.json({ success: true, data });
