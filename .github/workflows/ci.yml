@@ -102,3 +102,19 @@ jobs:
       - name: Apply backend migrations
         run: for f in ../backend/prisma/migrations/*/migration.sql; do psql "$SSG_TEST_DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$f"; done
       - run: python -m pytest -q tests
+
+  # ai-service tests. No secrets needed: tests set their own env and use a fake OpenAI key.
+  ai-service:
+    runs-on: ubuntu-latest        # GitHub-hosted runner, not the VPS
+    defaults:
+      run:
+        working-directory: ai-service   # all "run" steps execute in this folder
+    steps:
+      - uses: actions/checkout@v5       # check out the repo
+      - uses: actions/setup-python@v5   # install Python
+        with:
+          python-version: "3.13"        # same as ai-service/Dockerfile
+          cache: pip                    # cache pip downloads to speed up later runs
+          cache-dependency-path: ai-service/requirements*.txt
+      - run: pip install -r requirements.txt -r requirements-ml.txt   # API and ML model dependencies
+      - run: python -m pytest -q        # run all tests in tests/      
