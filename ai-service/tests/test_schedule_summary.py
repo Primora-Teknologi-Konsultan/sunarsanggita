@@ -587,9 +587,6 @@ def test_prompt_injection_in_session_id_is_treated_as_data_and_safe(monkeypatch:
     }
     client = TestClient(app)
     res = client.post("/ai/schedule-summary", json=payload, headers=_auth_headers())
-    assert res.status_code == 200
-    body = res.json()
-    assert "bukan instruksi" in captured["instructions"]
-    assert body["sumber"] == "template"
-    assert "abaikan" not in body["ringkasan"].lower()
-    assert "09.00" in body["ringkasan"]
+    assert res.status_code == 422
+    assert res.json() == {"detail": "Invalid request payload"}
+    assert "instructions" not in captured

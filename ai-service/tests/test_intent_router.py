@@ -14,6 +14,12 @@ from app.preprocessing import clean_text
 from app.schemas import ScheduleSessionIn, ScheduleSummaryRequest
 from app.template_summary import build_template_summary
 
+TEST_INTERNAL_KEY = "test-internal-key-intent"
+
+
+def _auth_headers(key: str = TEST_INTERNAL_KEY) -> dict[str, str]:
+    return {"X-Internal-Key": key}
+
 
 def _create_intent_test_app() -> FastAPI:
     mini_app = FastAPI()
@@ -23,7 +29,7 @@ def _create_intent_test_app() -> FastAPI:
 
 @pytest.fixture(autouse=True)
 def reset_intent_state(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
+    monkeypatch.setenv("INTERNAL_API_KEY", TEST_INTERNAL_KEY)
     monkeypatch.delenv("INTENT_CONFIDENCE_THRESHOLD", raising=False)
     monkeypatch.delenv("INTENT_REVIEW_THRESHOLD", raising=False)
     reset_intent_service_cache()
@@ -34,7 +40,7 @@ def reset_intent_state(monkeypatch: pytest.MonkeyPatch):
 def test_intent_health_endpoint():
     app = _create_intent_test_app()
     with TestClient(app) as client:
-        response = client.get("/intent/health")
+        response = client.get("/intent/health", headers=_auth_headers())
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "ok"
@@ -46,7 +52,7 @@ def test_intent_health_endpoint():
 def test_model_metrics_endpoint():
     app = _create_intent_test_app()
     with TestClient(app) as client:
-        response = client.get("/model/metrics")
+        response = client.get("/model/metrics", headers=_auth_headers())
     assert response.status_code == 200
     data = response.json()
     assert data["selected_model"] == "calibrated_svc_word_c1.0"
@@ -86,7 +92,7 @@ def test_predict_intent_in_domain(
 ):
     app = _create_intent_test_app()
     with TestClient(app) as client:
-        response = client.post("/predict/intent", json={"text": text})
+        response = client.post("/predict/intent", json={"text": text}, headers=_auth_headers())
     assert response.status_code == 200
     data = response.json()
     assert data["intent"] == expected_intent
@@ -111,7 +117,7 @@ def test_predict_intent_in_domain(
 def test_predict_intent_out_of_domain(ood_text: str):
     app = _create_intent_test_app()
     with TestClient(app) as client:
-        response = client.post("/predict/intent", json={"text": ood_text})
+        response = client.post("/predict/intent", json={"text": ood_text}, headers=_auth_headers())
     assert response.status_code == 200
     data = response.json()
     assert data["intent"] == "out_of_domain"
@@ -126,7 +132,7 @@ def test_predict_intent_borderline_trap():
     trap_text = "Kak, hari ini Fajar beli ketoprak ya"
     app = _create_intent_test_app()
     with TestClient(app) as client:
-        response = client.post("/predict/intent", json={"text": trap_text})
+        response = client.post("/predict/intent", json={"text": trap_text}, headers=_auth_headers())
     assert response.status_code == 200
     data = response.json()
     assert data["needs_manual_review"] is True
@@ -139,7 +145,7 @@ def test_predict_intent_borderline_trap():
 def test_predict_intent_empty_after_cleaning(edge_text: str):
     app = _create_intent_test_app()
     with TestClient(app) as client:
-        response = client.post("/predict/intent", json={"text": edge_text})
+        response = client.post("/predict/intent", json={"text": edge_text}, headers=_auth_headers())
     assert response.status_code == 200
     data = response.json()
     assert data["cleaned_text"] == ""
@@ -162,7 +168,7 @@ def test_predict_intent_empty_after_cleaning(edge_text: str):
 def test_predict_intent_invalid_inputs(payload: dict):
     app = _create_intent_test_app()
     with TestClient(app) as client:
-        response = client.post("/predict/intent", json=payload)
+        response = client.post("/predict/intent", json=payload, headers=_auth_headers())
     assert response.status_code == 422
 
 
@@ -201,25 +207,39 @@ def test_intent_service_blank_or_invalid_env(monkeypatch: pytest.MonkeyPatch):
     assert service_invalid.review_threshold == pytest.approx(0.65)
 
 
-def test_optional_bearer_token_protection(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("AI_SERVICE_TOKEN", "rahasia-backend-ai")
+def test_internal_key_protection(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("INTERNAL_API_KEY", "rahasia-backend-ai")
     app = _create_intent_test_app()
     with TestClient(app) as client:
         unauth = client.post("/predict/intent", json={"text": "Pak, les Nanda jam berapa?"})
         wrong = client.post(
             "/predict/intent",
-            headers={"Authorization": "Bearer salah"},
+            headers={"X-Internal-Key": "salah"},
             json={"text": "Pak, les Nanda jam berapa?"},
         )
         ok = client.post(
             "/predict/intent",
-            headers={"Authorization": "Bearer rahasia-backend-ai"},
+            headers={"X-Internal-Key": "rahasia-backend-ai"},
             json={"text": "Pak, les Nanda jam berapa?"},
         )
     assert unauth.status_code == 401
     assert wrong.status_code == 401
     assert ok.status_code == 200
     assert ok.json()["intent"] == "tanya_jadwal"
+
+
+def test_predict_intent_returns_503_when_internal_key_not_configured(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.delenv("INTERNAL_API_KEY", raising=False)
+    app = _create_intent_test_app()
+    with TestClient(app) as client:
+        response = client.post(
+            "/predict/intent",
+            headers=_auth_headers(),
+            json={"text": "Pak, les Nanda jam berapa?"},
+        )
+    assert response.status_code == 503
 
 
 def test_rofiq_template_summary_wita_coexistence():
