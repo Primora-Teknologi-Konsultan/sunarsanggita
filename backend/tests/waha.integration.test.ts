@@ -111,7 +111,14 @@ describe("WAHA integration", () => {
     });
 
     const fetchMock = vi.fn().mockResolvedValue(new Response(
-      JSON.stringify({ intent: "IZIN_TIDAK_HADIR", model: "indobert-intent-v1" }),
+      JSON.stringify({
+        intent: "IZIN_TIDAK_HADIR",
+        model_name: "indobert-intent-v1",
+        confidence: 0.94,
+        is_out_of_domain: false,
+        needs_manual_review: false,
+        suggested_action: "review_by_admin",
+      }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     ));
     vi.stubGlobal("fetch", fetchMock);
@@ -150,7 +157,7 @@ describe("WAHA integration", () => {
     });
     expect(fetchMock).toHaveBeenCalledWith("http://ai-service:8000/predict/intent", expect.objectContaining({
       method: "POST",
-      headers: expect.objectContaining({ Authorization: "Bearer ai-internal-token" }),
+      headers: expect.objectContaining({ "X-Internal-Key": "ai-internal-token" }),
       body: JSON.stringify({ text: "Anak saya izin tidak masuk hari ini" }),
     }));
     expect(updateMsgSpy).toHaveBeenCalledWith({
