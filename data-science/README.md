@@ -106,7 +106,7 @@ Dasbor ikut stack produksi sebagai service `dashboard` di `docker-compose.yml` (
 Sekali saja sebelum merge ke `main`: buat secret `DASHBOARD_BASIC_AUTH` di GitHub Environment `production` berisi baris htpasswd bcrypt, mis. hasil `htpasswd -nbB admin '<password>'` atau `python -c "import bcrypt; print('admin:' + bcrypt.hashpw(b'<password>', bcrypt.gensalt()).decode())"`. Tanpa secret ini `docker compose` menolak jalan dan deploy gagal (sengaja, agar dasbor tidak pernah terbuka tanpa login).
 
 - Image hanya berisi file di whitelist `.dockerignore` (`src/`, `dashboard/`, `data/clean/`, `reports/validasi_data.md`). `.env` dan Excel mentah tidak ikut.
-- **Sumber data** (urutan prioritas): Excel yang diunggah di panel kiri (diproses di memori, tidak disimpan) > database aplikasi > CSV `data/clean/` bawaan repo. Bila database tidak terjangkau, dasbor menampilkan pesan dan memakai CSV.
+- **Sumber data**: database aplikasi, atau CSV `data/clean/` bawaan repo bila database tidak diset. Bila database tidak terjangkau, dasbor menampilkan pesan dan memakai CSV.
 - **Mode database** membaca satu minggu (Senin-Minggu, WITA) yang dipilih di panel kiri, di-cache 5 menit. Query ada di `src/ssg_data.py` (`_DB_QUERIES`, `load_db`) dan hanya memakai kolom non-pribadi.
 - Menyalakan mode database (sekali, oleh admin VPS):
   1. Buat role baca-saja dengan hak akses per kolom (tidak bisa membaca nama, nomor WA, alamat, catatan, password):
@@ -129,7 +129,7 @@ Sekali saja sebelum merge ke `main`: buat secret `DASHBOARD_BASIC_AUTH` di GitHu
 |---|---|---|
 | Backend | `data/clean/*.csv`, `data/data_dictionary.md` | Bahan import/seed setelah schema direvisi (issue #2). Nomor HP sudah dinormalisasi di pipeline, tetapi CSV tidak memuat nomor asli. Untuk import data nyata, jalankan `src/ssg_data.py` di lingkungan admin dengan Excel mentah. |
 | Gen AI | `data/intent/intent_dataset.csv` | Latih dengan `split == "train"`, uji dengan `split == "test"`. Kolom `template_id` menjamin tidak ada kebocoran template. Versi terbaru: 479 train / 218 test, dengan kolom baru `subtopik`. |
-| Admin / PIC | Dasbor Streamlit | Unggah Excel jadwal terbaru di panel kiri untuk memperbarui angka. |
+| Admin / PIC | Dasbor Streamlit | Angka mengikuti database aplikasi; pilih minggu di panel kiri. |
 
 ## Pemetaan checklist Data Science
 
@@ -142,7 +142,7 @@ Sekali saja sebelum merge ke `main`: buat secret `DASHBOARD_BASIC_AUTH` di GitHu
 | Temuan dan rekomendasi | `reports/temuan_rekomendasi.md` |
 | Data siap pakai + penjelasan | `data/clean/`, `data/data_dictionary.md`, bagian "Hasil untuk tim lain" |
 | Cek ketepatan data | `reports/validasi_data.md`, `reports/uji_statistik.md` (cek silang + uji signifikansi), `tests/` (pytest, jalan di CI), `scripts/check_pii.py` |
-| *Opsional:* dasbor interaktif, indikator + filter, unggah file | `dashboard/app.py` (sumber: unggahan Excel, database aplikasi, atau CSV) |
+| *Opsional:* dasbor interaktif, indikator + filter | `dashboard/app.py` (sumber: database aplikasi, atau CSV) |
 | *Opsional:* data primer diprioritaskan | Analisis memakai spreadsheet UMKM; data sintetis hanya untuk dataset intent dan diberi label |
 | *Opsional:* dataset untuk model AI, pelabelan, kamus data, split tanpa kebocoran | `data/intent/`, `scripts/make_intent_dataset.py` |
 | *Opsional:* model prediksi, evaluasi pada data uji, perbandingan model, feature engineering + evaluasi pengaruhnya | `notebooks/03_churn_model.ipynb` (bagian "Evaluasi feature engineering": ablation 25 fold) |

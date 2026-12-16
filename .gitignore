@@ -1,2 +1,4 @@
 .DS_Store
 .vscode/
+backend/dist
+backend/node_modules

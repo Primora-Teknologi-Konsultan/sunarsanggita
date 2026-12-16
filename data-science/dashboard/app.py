@@ -3,13 +3,11 @@
 Jalankan dari folder data-science:
     streamlit run dashboard/app.py
 
-Sumber data, urutan prioritas:
-1. Excel jadwal mentah yang diunggah (diproses di memori, langsung dianonimkan, tidak disimpan ke disk).
-2. Database aplikasi bila DASHBOARD_DATABASE_URL diset (role baca-saja, lihat scripts/dashboard_readonly_role.sql).
-3. CSV bersih di data/clean.
+Sumber data:
+1. Database aplikasi bila DASHBOARD_DATABASE_URL diset (role baca-saja, lihat scripts/dashboard_readonly_role.sql).
+2. CSV bersih di data/clean (snapshot spreadsheet), bila database tidak diset atau tidak terjangkau.
 """
 import os
-import secrets
 import sys
 from pathlib import Path
 
@@ -30,24 +28,9 @@ def load_default() -> dict:
     return d.load_clean(ROOT / "data" / "clean")
 
 
-@st.cache_data(show_spinner="Memproses file...")
-def load_upload(content: bytes, salt: str) -> dict:
-    import io
-    tables = d.build_all(io.BytesIO(content), salt)
-    return {k: v for k, v in tables.items() if k in {"jadwal", "peserta", "siswa", "trial", "pengajar"}}
-
-
 @st.cache_data(ttl=300, show_spinner="Membaca database...")
 def load_database(week_start: str) -> dict:
     return d.load_db(DB_URL, week_start)
-
-
-def salt_for_upload() -> str:
-    try:
-        return d.get_salt()
-    except RuntimeError:
-        # Tanpa salt tetap, ID hanya konsisten selama sesi ini. Analisis agregat tidak terpengaruh.
-        return st.session_state.setdefault("session_salt", secrets.token_hex(16))
 
 
 def as_table(df: pd.DataFrame, label: str) -> None:
@@ -58,15 +41,8 @@ def as_table(df: pd.DataFrame, label: str) -> None:
 
 # ------------------------------------------------------------------ sumber data
 st.sidebar.header("Sumber data")
-upload = st.sidebar.file_uploader("Unggah Excel jadwal terbaru (.xlsx)", type=["xlsx"],
-                                  help="Format sama dengan spreadsheet 'Jadwal Siswa Sunar Sanggita'.")
 data, source = None, "csv"
-if upload:
-    try:
-        data, source = load_upload(upload.getvalue(), salt_for_upload()), "upload"
-    except Exception as exc:  # file salah format: tampilkan pesan jelas, kembali ke sumber lain
-        st.sidebar.error(f"File tidak bisa diproses: {exc}.")
-if data is None and DB_URL:
+if DB_URL:
     picked = st.sidebar.date_input("Minggu yang ditampilkan (pilih tanggal mana pun)",
                                    value=pd.Timestamp.now(tz=d.TIMEZONE).date())
     week_start, week_end = d.week_window(picked)
@@ -79,7 +55,7 @@ if data is None:
 if source == "db":
     caption = f"database aplikasi, {week_start:%d %b} - {week_end - pd.Timedelta(days=1):%d %b %Y} (diperbarui tiap 5 menit)"
 else:
-    caption = {"upload": "file unggahan (diproses di memori)", "csv": "data bersih bawaan repo (snapshot spreadsheet)"}[source]
+    caption = "data bersih bawaan repo (snapshot spreadsheet)"
 st.sidebar.caption("Sumber: " + caption)
 
 jadwal, peserta, siswa, trial = data["jadwal"], data["peserta"], data["siswa"], data["trial"]

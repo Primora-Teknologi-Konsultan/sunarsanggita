@@ -97,7 +97,7 @@ jobs:
           cache: pip
           cache-dependency-path: data-science/dashboard/requirements.txt
       # Tests only need the dashboard's light deps (no scikit-learn/matplotlib/jupyter).
-      - run: pip install -r dashboard/requirements.txt "pytest>=8"
+      - run: pip install -r dashboard/requirements.txt "pytest>=8" "openpyxl>=3.1"
       # Same schema as production, so a backend column rename breaks this job instead of the live dashboard.
       - name: Apply backend migrations
         run: for f in ../backend/prisma/migrations/*/migration.sql; do psql "$SSG_TEST_DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$f"; done
