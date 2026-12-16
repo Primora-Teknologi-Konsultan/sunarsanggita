@@ -6,22 +6,21 @@ ADM-003,CUTI 2-3 MINGGU (dari tgl 1 Sep),izin_batal,catatan_admin,aturan_kata_ku
 ADM-004,pindahan dr senin,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
 ADM-005,lanjut setelah pulang ke bali,daftar,catatan_admin,aturan_kata_kunci,True
 ADM-006,off,izin_batal,catatan_admin,aturan_kata_kunci,True
-ADM-007,Off,izin_batal,catatan_admin,aturan_kata_kunci,True
-ADM-008,Senin saja 1x seminggu,lainnya,catatan_admin,aturan_kata_kunci,True
-ADM-009,jam 15.00 sampai 22 nov,lainnya,catatan_admin,aturan_kata_kunci,True
-ADM-010,lanjut,daftar,catatan_admin,aturan_kata_kunci,True
-ADM-011,tawarkan 2 jam untuk denfest,lainnya,catatan_admin,aturan_kata_kunci,True
-ADM-012,Lanjut Oktober,daftar,catatan_admin,aturan_kata_kunci,True
-ADM-013,pindah ke jam 09.00,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
-ADM-014,pindah ke jam 10,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
-ADM-015,mundurkan 11.00,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
-ADM-016,les 2 jam (persiapan lomba),lainnya,catatan_admin,aturan_kata_kunci,True
-ADM-017,"Tabanan, Kak Wawan Sabtu tgl.24 ada acara. tolong majukan ke 14.00",jadwal_ulang,catatan_admin,aturan_kata_kunci,True
-ADM-018,setelah tgl 21 mau pilih piano/drum,lainnya,catatan_admin,aturan_kata_kunci,True
-ADM-019,Desember,lainnya,catatan_admin,aturan_kata_kunci,True
-ADM-020,mulai sabtu depan tgl 10,daftar,catatan_admin,aturan_kata_kunci,True
-ADM-021,tawarkan mundur jam 19.00,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
-ADM-022,Pindah Sore,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
-ADM-023,folup jadwal les berikutnya,tanya_jadwal,catatan_admin,aturan_kata_kunci,True
-ADM-024,Tawarkan jam 19,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
-ADM-025,Off Sementara,izin_batal,catatan_admin,aturan_kata_kunci,True
+ADM-007,Senin saja 1x seminggu,lainnya,catatan_admin,aturan_kata_kunci,True
+ADM-008,jam 15.00 sampai 22 nov,lainnya,catatan_admin,aturan_kata_kunci,True
+ADM-009,lanjut,daftar,catatan_admin,aturan_kata_kunci,True
+ADM-010,tawarkan 2 jam untuk denfest,lainnya,catatan_admin,aturan_kata_kunci,True
+ADM-011,Lanjut Oktober,daftar,catatan_admin,aturan_kata_kunci,True
+ADM-012,pindah ke jam 09.00,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
+ADM-013,pindah ke jam 10,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
+ADM-014,mundurkan 11.00,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
+ADM-015,les 2 jam (persiapan lomba),lainnya,catatan_admin,aturan_kata_kunci,True
+ADM-016,"Tabanan, Kak Wawan Sabtu tgl.24 ada acara. tolong majukan ke 14.00",jadwal_ulang,catatan_admin,aturan_kata_kunci,True
+ADM-017,setelah tgl 21 mau pilih piano/drum,lainnya,catatan_admin,aturan_kata_kunci,True
+ADM-018,Desember,lainnya,catatan_admin,aturan_kata_kunci,True
+ADM-019,mulai sabtu depan tgl 10,daftar,catatan_admin,aturan_kata_kunci,True
+ADM-020,tawarkan mundur jam 19.00,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
+ADM-021,Pindah Sore,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
+ADM-022,folup jadwal les berikutnya,tanya_jadwal,catatan_admin,aturan_kata_kunci,True
+ADM-023,Tawarkan jam 19,jadwal_ulang,catatan_admin,aturan_kata_kunci,True
+ADM-024,Off Sementara,izin_batal,catatan_admin,aturan_kata_kunci,True

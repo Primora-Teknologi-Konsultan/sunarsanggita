@@ -27,6 +27,9 @@ TEACHER_ALIASES = {"yopie": "Yopi", "pak anto": "Anto", "kak dede": "Dede"}
 INSTRUMENT_ALIASES = {
     "piano": "Piano", "keyboard": "Keyboard", "piano/keyboard": "Keyboard",
     "gitar": "Gitar", "drum": "Drum", "biola": "Biola", "vokal": "Vokal", "rindik": "Rindik",
+    # Instrumen lain yang diajarkan menurut SOP BAB 3.3.
+    "gitar elektrik": "Gitar Elektrik", "gitar listrik": "Gitar Elektrik", "gitar akustik": "Gitar Akustik",
+    "bass": "Bass", "viola": "Viola", "suling": "Suling Bali", "suling bali": "Suling Bali",
 }
 TRIAL_RESULT = {
     "lanjut": "LANJUT", "tidak lanjut": "TIDAK_LANJUT",
@@ -39,6 +42,7 @@ SOP_TEACHER_HOURS = {
 }
 
 _TIME_RE = re.compile(r"(\d{1,2})[.:](\d{2})")
+_DURATION_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(jam|menit|mnt)", re.IGNORECASE)
 _INVISIBLE_RE = re.compile(r"[​-‏‪-‮⁠﻿]")
 
 
@@ -144,8 +148,8 @@ def parse_location(value) -> tuple[str, str]:
         return "TIDAK_DIKETAHUI", "Tidak diketahui"
     if "visit" in text or text in {"rumah"}:
         return "VISIT", "Visit"
-    for branch in BRANCHES:
-        if text.startswith(branch.lower()):
+    for branch in BRANCHES:  # cocok juga untuk "Jl. Soka", "Studio Subita"
+        if re.search(rf"\b{branch.lower()}\b", text):
             return "STUDIO", branch
     if text == "studio":
         return "STUDIO", "Tidak diketahui"
@@ -155,17 +159,24 @@ def parse_location(value) -> tuple[str, str]:
 def parse_time(value) -> dict:
     """Sel waktu ke jam mulai/selesai (menit sejak 00:00).
 
-    Teks dalam kurung dianggap revisi/catatan (mis. "15.30 (majukan ke 15.00)") dan hanya ditandai.
-    Bila hanya ada jam mulai, durasi diasumsikan DEFAULT_DURATION_MIN.
+    Kurung berisi durasi (mis. "10.00 (1 Jam)", "(30 menit)") dipakai sebagai durasi.
+    Teks kurung lain dianggap revisi/catatan (mis. "15.30 (majukan ke 15.00)") dan hanya ditandai.
+    Bila hanya ada jam mulai tanpa durasi, durasi diasumsikan DEFAULT_DURATION_MIN.
     """
     text = clean_text(value)
-    main = text.split("(")[0]
+    main, _, note = text.partition("(")
+    note = note.rstrip(") ").strip()
+    duration = _DURATION_RE.fullmatch(note)
     times = [int(h) * 60 + int(m) for h, m in _TIME_RE.findall(main)]
-    out = {"mulai": None, "selesai": None, "durasi_diasumsikan": False, "waktu_ada_revisi": "(" in text}
+    out = {"mulai": None, "selesai": None, "durasi_diasumsikan": False,
+           "waktu_ada_revisi": bool(note) and duration is None}
     if not times:
         return out
     start = times[0]
     end = times[1] if len(times) > 1 and times[1] > start else None
+    if end is None and duration:
+        amount = float(duration[1].replace(",", "."))
+        end = start + round(amount * (60 if duration[2].lower() == "jam" else 1))
     if end is None:
         end = start + DEFAULT_DURATION_MIN
         out["durasi_diasumsikan"] = True
@@ -181,7 +192,8 @@ def _minutes_to_hhmm(minutes) -> str:
 
 
 _NAME_NOISE = re.compile(
-    r"\b(trial|thn|tahun|drum|gitar|keyboard|piano|biola|vokal|rindik)\b|\d+", re.IGNORECASE
+    r"\b(trial|thn|tahun|drum|gitar|elektrik|listrik|akustik|bass|keyboard|piano|biola|viola"
+    r"|vokal|rindik|suling(?:\s+bali)?)\b|\d+", re.IGNORECASE
 )
 
 
@@ -227,6 +239,7 @@ def _day_sheet_name(xlsx_sheets: list[str], day: str) -> str | None:
 
 
 RAW_DAY_COLUMNS = ["nama", "instrumen", "pengajar", "waktu", "hp", "lokasi", "catatan"]
+BLOCK_HEADERS = ("jadwal pengganti", "note")  # judul blok di kolom nama, bukan sesi
 
 
 def read_day_sheets(xlsx) -> pd.DataFrame:
@@ -255,7 +268,7 @@ def read_day_sheets(xlsx) -> pd.DataFrame:
             name = clean_text(row["nama"]).lower()
             if name.startswith("jadwal pengganti"):
                 is_replacement = True
-            marker = name.startswith(("jadwal pengganti", "note")) or not clean_text(row["pengajar"])
+            marker = name.startswith(BLOCK_HEADERS) or not clean_text(row["pengajar"])
             rows.append({**row.to_dict(), "hari": day, "baris_excel": idx + 2,
                          "blok_pengganti": is_replacement, "baris_penanda": marker})
     return pd.DataFrame(rows)
@@ -264,7 +277,10 @@ def read_day_sheets(xlsx) -> pd.DataFrame:
 def build_schedule(raw: pd.DataFrame, salt: str) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """Baris mentah per hari ke tabel sesi dan tabel peserta. Kembalikan juga statistik untuk laporan validasi."""
     sessions, participants = [], []
+    is_header = raw["nama"].map(lambda v: clean_text(v).lower().startswith(BLOCK_HEADERS))
     stats = {"baris_mentah": len(raw), "baris_penanda_atau_kosong": int(raw["baris_penanda"].sum()),
+             # baris berisi data tapi kolom pengajar kosong: ikut dilewati, jadi perlu dicek manual
+             "baris_tanpa_pengajar": raw.loc[raw["baris_penanda"] & ~is_header, "baris_excel"].tolist(),
              "waktu_tidak_terbaca": 0}
     for _, row in raw[~raw["baris_penanda"]].iterrows():
         day, name, is_replacement = row["hari"], clean_text(row["nama"]), row["blok_pengganti"]
@@ -345,10 +361,17 @@ def build_students(xlsx, salt: str) -> pd.DataFrame:
                 "lokasi": clean_text(row.get("Studio/Rumah")).title() or "Tidak diketahui",
                 "status": status if status in {"ACTIVE", "OFF"} else "TIDAK_DIKETAHUI",
             })
-    out = pd.DataFrame(rows).drop_duplicates("student_id")
-    family_size = out.loc[out["family_id"] != "", "family_id"].value_counts()
-    out["ukuran_keluarga"] = out["family_id"].map(family_size).fillna(1).astype(int)
+    all_rows = pd.DataFrame(rows)
+    out = _with_family_size(all_rows.drop_duplicates("student_id").copy())
+    out.attrs["duplikat_dibuang"] = len(all_rows) - len(out)  # dibaca build_all untuk laporan validasi
     return out
+
+
+def _with_family_size(students: pd.DataFrame) -> pd.DataFrame:
+    """Kolom ukuran_keluarga: jumlah siswa dengan family_id sama (family_id kosong dihitung 1)."""
+    family_size = students.loc[students["family_id"] != "", "family_id"].value_counts()
+    students["ukuran_keluarga"] = students["family_id"].map(family_size).fillna(1).astype(int)
+    return students
 
 
 def build_trials(xlsx, salt: str, sessions: pd.DataFrame, participants: pd.DataFrame) -> pd.DataFrame:
@@ -407,10 +430,12 @@ def build_all(xlsx, salt: str) -> dict[str, pd.DataFrame | dict]:
     """Bangun semua tabel bersih dari file Excel mentah (path, file-like, atau pd.ExcelFile)."""
     xlsx = _excel(xlsx)  # parse sekali; file-like hasil upload tidak bisa dibaca ulang
     sessions, participants, stats = build_schedule(read_day_sheets(xlsx), salt)
+    students = build_students(xlsx, salt)
+    stats["siswa_duplikat_dibuang"] = students.attrs["duplikat_dibuang"]
     return {
         "jadwal": sessions,
         "peserta": participants,
-        "siswa": build_students(xlsx, salt),
+        "siswa": students,
         "trial": build_trials(xlsx, salt, sessions, participants),
         "pengajar": build_teachers(xlsx, sessions),
         "siswa_aktif_rekap": build_active_list(xlsx, salt),
@@ -432,6 +457,182 @@ def save_clean(tables: dict, out_dir: str | Path) -> list[Path]:
 def load_clean(clean_dir: str | Path) -> dict[str, pd.DataFrame]:
     clean_dir = Path(clean_dir)
     return {name: pd.read_csv(clean_dir / f"{name}.csv") for name in ["jadwal", "peserta", "siswa", "trial", "pengajar"]}
+
+
+# ---------------------------------------------------------------- sumber: database aplikasi
+
+TIMEZONE = "Asia/Makassar"  # zona waktu operasional, sama dengan backend
+# Status siswa di aplikasi ke kategori Database Siswa; status lain (calon, trial, dst.) tidak dipetakan.
+DB_STUDENT_STATUS = {"AKTIF": "ACTIVE", "CUTI": "OFF", "BERHENTI": "OFF", "NONAKTIF": "OFF"}
+DB_TRIAL_RESULT = {"AKTIF": "LANJUT", "TIDAK_LANJUT": "TIDAK_LANJUT", "TRIAL_SELESAI": "BELUM_KONFIRMASI",
+                   "MENUNGGU_KEPUTUSAN": "BELUM_KONFIRMASI", "TRIAL_TERJADWAL": "MASIH_TRIAL"}
+_DB_LOCATION = {"STUDIO": "Studio", "VISIT": "Rumah"}
+
+# Hanya kolom non-pribadi: tanpa nama siswa/wali, nomor WhatsApp, alamat, atau catatan.
+# Role database dasbor hanya diberi akses ke kolom ini (scripts/dashboard_readonly_role.sql).
+_DB_QUERIES = {
+    "sesi": """
+        select s.id::text as id_sesi, s.waktu_mulai, s.waktu_selesai, s.jenis_lokasi::text as jenis_lokasi,
+               s.jenis_sesi::text as jenis_sesi, u.name as pengajar, i.nama_instrumen as instrumen,
+               c.nama_cabang as cabang
+        from slot_jadwal s
+        join pengajar p on p.id = s.id_pengajar
+        join pengguna u on u.id = p.id_pengguna
+        join instrumen i on i.id = s.id_instrumen
+        left join studio st on st.id = s.id_studio
+        left join cabang c on c.id = st.id_cabang
+        where s.status <> 'DIBATALKAN' and s.waktu_mulai >= %(start)s and s.waktu_mulai < %(end)s""",
+    "peserta": """
+        select e.id_slot::text as id_sesi, e.id_siswa::text as student_id,
+               coalesce(si.id_wali::text, '') as family_id
+        from pendaftaran e
+        join slot_jadwal s on s.id = e.id_slot
+        join siswa si on si.id = e.id_siswa
+        where e.status_konfirmasi <> 'DIBATALKAN' and s.status <> 'DIBATALKAN'
+          and s.waktu_mulai >= %(start)s and s.waktu_mulai < %(end)s""",
+    "siswa": """
+        select si.id::text as student_id, coalesce(si.id_wali::text, '') as family_id, si.status::text as status_db,
+               (select i.nama_instrumen from siswa_instrumen x join instrumen i on i.id = x.id_instrumen
+                 where x.id_siswa = si.id order by x.instrumen_utama desc, i.nama_instrumen limit 1) as instrumen_utama,
+               (select count(*) from siswa_instrumen x where x.id_siswa = si.id) as jumlah_instrumen,
+               (select u.name from jadwal_reguler r join pengajar p on p.id = r.id_pengajar
+                  join pengguna u on u.id = p.id_pengguna
+                 where r.id_siswa = si.id order by r.is_active desc, r.tanggal_mulai desc limit 1) as pengajar_utama,
+               (select r.jenis_lokasi::text from jadwal_reguler r
+                 where r.id_siswa = si.id order by r.is_active desc, r.tanggal_mulai desc limit 1) as lokasi
+        from siswa si""",
+    "trial": """
+        select distinct on (e.id_siswa)
+               e.id_siswa::text as student_id, coalesce(si.id_wali::text, '') as family_id,
+               i.nama_instrumen as instrumen, u.name as pengajar, s.jenis_lokasi::text as jenis_lokasi,
+               c.nama_cabang as cabang, si.status::text as status_db,
+               exists (select 1 from jadwal_reguler r
+                        where r.id_siswa = e.id_siswa and r.jenis_pendaftaran = 'REGULER')
+               or exists (select 1 from pendaftaran e2 join slot_jadwal s2 on s2.id = e2.id_slot
+                           where e2.id_siswa = e.id_siswa and e2.jenis = 'REGULER' and s2.jenis_sesi <> 'TRIAL'
+                             and e2.status_konfirmasi <> 'DIBATALKAN') as terdaftar_reguler
+        from pendaftaran e
+        join slot_jadwal s on s.id = e.id_slot
+        join siswa si on si.id = e.id_siswa
+        join pengajar p on p.id = s.id_pengajar
+        join pengguna u on u.id = p.id_pengguna
+        join instrumen i on i.id = s.id_instrumen
+        left join studio st on st.id = s.id_studio
+        left join cabang c on c.id = st.id_cabang
+        where (e.jenis = 'TRIAL' or s.jenis_sesi = 'TRIAL') and e.status_konfirmasi <> 'DIBATALKAN'
+        order by e.id_siswa, s.waktu_mulai desc""",
+    "pengajar": """
+        select u.name as pengajar,
+               coalesce((select string_agg(i.nama_instrumen, ', ' order by i.nama_instrumen)
+                           from pengajar_instrumen x join instrumen i on i.id = x.id_instrumen
+                          where x.id_pengajar = p.id), '') as instrumen,
+               coalesce((select string_agg(distinct c.nama_cabang, ', ')
+                           from pengajar_studio x join studio st on st.id = x.id_studio
+                           join cabang c on c.id = st.id_cabang
+                          where x.id_pengajar = p.id), '') as cabang
+        from pengajar p join pengguna u on u.id = p.id_pengguna
+        where p.is_active""",
+    "ruang": """
+        select c.nama_cabang as cabang, count(st.id) as ruang
+        from studio st join cabang c on c.id = st.id_cabang
+        where st.is_active group by c.nama_cabang""",
+}
+
+
+def week_window(week_start) -> tuple[pd.Timestamp, pd.Timestamp]:
+    """Senin 00:00 sampai Senin berikutnya, zona waktu operasional."""
+    start = pd.Timestamp(week_start).normalize()
+    start = (start - pd.Timedelta(days=start.weekday())).tz_localize(TIMEZONE)
+    return start, start + pd.Timedelta(days=7)
+
+
+def _libpq_url(url: str) -> str:
+    """URL gaya Prisma ("...?schema=public") ke URL libpq: parameter schema tidak dikenal libpq."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query) if k != "schema"]
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
+def fetch_db(url: str, week_start) -> dict[str, pd.DataFrame]:
+    """Jalankan query baca-saja ke database aplikasi. Hasil mentah; olah dengan db_tables()."""
+    import psycopg  # hanya dibutuhkan bila dasbor membaca database
+
+    start, end = week_window(week_start)
+    params = {"start": start.to_pydatetime(), "end": end.to_pydatetime()}
+    raw = {}
+    # default_transaction_read_only: pengaman tambahan; batas sebenarnya adalah hak akses role.
+    with psycopg.connect(_libpq_url(url), connect_timeout=5,
+                         options="-c default_transaction_read_only=on") as conn, conn.cursor() as cur:
+        for name, sql in _DB_QUERIES.items():
+            cur.execute(sql, params if "%(start)s" in sql else None)
+            raw[name] = pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])
+    return raw
+
+
+def db_tables(raw: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame | dict]:
+    """Hasil fetch_db ke tabel berformat sama dengan load_clean, ditambah 'ruang' (studio aktif per cabang)."""
+    s, p = raw["sesi"].copy(), raw["peserta"].copy()
+    counts = p.groupby("id_sesi")["student_id"].nunique()
+    # shortcut: slot tanpa peserta (slot kosong yang dibuka) tidak dihitung, sama seperti spreadsheet; ubah bila
+    # slot kosong perlu ikut dihitung sebagai beban ruang.
+    s = s[s["id_sesi"].isin(counts.index)]
+    start = pd.to_datetime(s["waktu_mulai"], utc=True).dt.tz_convert(TIMEZONE)
+    minutes = ((pd.to_datetime(s["waktu_selesai"], utc=True) - pd.to_datetime(s["waktu_mulai"], utc=True))
+               .dt.total_seconds() // 60)
+    begin = start.dt.hour * 60 + start.dt.minute
+    family = p.drop_duplicates("id_sesi").set_index("id_sesi")["family_id"]
+    visit = s["jenis_lokasi"] == "VISIT"
+    jadwal = pd.DataFrame({
+        "id_sesi": s["id_sesi"],
+        "hari": start.dt.day_of_week.map(dict(enumerate(DAY_SHEETS))),
+        "urutan_hari": start.dt.day_of_week,
+        "jam_mulai": begin.map(_minutes_to_hhmm),
+        "jam_selesai": (begin + minutes).map(_minutes_to_hhmm),
+        "mulai_menit": begin.astype("Int64"),
+        "selesai_menit": (begin + minutes).astype("Int64"),
+        "durasi_menit": minutes.astype("Int64"),
+        "durasi_diasumsikan": False,
+        "waktu_ada_revisi": False,
+        "pengajar": s["pengajar"],
+        "instrumen": s["instrumen"],
+        "jenis_lokasi": s["jenis_lokasi"],
+        "cabang": s["cabang"].where(~visit, "Visit").fillna("Tidak diketahui"),
+        "jenis_jadwal": s["jenis_sesi"].map(lambda k: "PENGGANTI" if k == "PENGGANTI" else "REGULER"),
+        "is_trial": s["jenis_sesi"] == "TRIAL",
+        "jumlah_peserta": s["id_sesi"].map(counts).astype(int),
+        "family_id": s["id_sesi"].map(family).fillna(""),
+        "ada_catatan": False,
+    }).sort_values(["urutan_hari", "mulai_menit"]).reset_index(drop=True)
+    jadwal["hp_tersedia"] = jadwal["family_id"] != ""
+
+    siswa = raw["siswa"].copy()
+    siswa["status"] = siswa.pop("status_db").map(DB_STUDENT_STATUS).fillna("TIDAK_DIKETAHUI")
+    siswa["instrumen_utama"] = siswa["instrumen_utama"].fillna("Tidak diketahui")
+    siswa["pengajar_utama"] = siswa["pengajar_utama"].fillna("Tidak diketahui")
+    siswa["jumlah_instrumen"] = siswa["jumlah_instrumen"].astype(int).clip(lower=1)
+    siswa["lokasi"] = siswa["lokasi"].map(_DB_LOCATION).fillna("Tidak diketahui")
+
+    trial = raw["trial"].copy()
+    trial["hasil_tercatat"] = trial.pop("status_db").map(DB_TRIAL_RESULT).fillna("KOSONG")
+    trial["cabang"] = trial["cabang"].where(trial.pop("jenis_lokasi") != "VISIT", "Visit").fillna("Tidak diketahui")
+    trial["terdaftar_reguler"] = trial["terdaftar_reguler"].astype(bool)
+
+    pengajar = raw["pengajar"].assign(ada_di_data_pengajar=True)
+    return {
+        "jadwal": jadwal,
+        "peserta": p[p["id_sesi"].isin(jadwal["id_sesi"])][["id_sesi", "student_id"]].drop_duplicates(),
+        "siswa": _with_family_size(siswa),
+        "trial": trial[["student_id", "family_id", "instrumen", "pengajar", "cabang", "hasil_tercatat",
+                        "terdaftar_reguler"]],
+        "pengajar": pengajar,
+        "ruang": dict(zip(raw["ruang"]["cabang"], raw["ruang"]["ruang"].astype(int))),
+    }
+
+
+def load_db(url: str, week_start) -> dict[str, pd.DataFrame | dict]:
+    """Tabel dasbor untuk satu minggu (Senin-Minggu yang memuat week_start) langsung dari database aplikasi."""
+    return db_tables(fetch_db(url, week_start))
 
 
 # ---------------------------------------------------------------- analisis
@@ -519,6 +720,8 @@ def validation_report(tables: dict) -> str:
            "## 1. Jumlah baris", "",
            f"- Baris terisi di 7 sheet per hari: **{stats['baris_mentah']}**",
            f"- Baris penanda/judul blok yang dilewati: **{stats['baris_penanda_atau_kosong']}**",
+           f"- Di antaranya baris berisi data tetapi kolom pengajar kosong (perlu dicek): **{len(stats['baris_tanpa_pengajar'])}** {stats['baris_tanpa_pengajar']}",
+           f"- Baris Database Siswa dengan `student_id` ganda yang dibuang: **{stats['siswa_duplikat_dibuang']}**",
            f"- Sesi hasil cleaning (`jadwal.csv`): **{len(j)}** ({(j['jenis_jadwal'] == 'REGULER').sum()} reguler, {(j['jenis_jadwal'] == 'PENGGANTI').sum()} pengganti, {int(j['is_trial'].sum())} trial)",
            f"- Baris peserta (`peserta.csv`): **{len(p)}**; sesi dengan lebih dari 1 peserta: **{int((j['jumlah_peserta'] > 1).sum())}**",
            f"- Siswa di Database Siswa (`siswa.csv`): **{len(siswa)}**",
@@ -542,6 +745,6 @@ def validation_report(tables: dict) -> str:
            _md_table(conflicts), "",
            "## 5. Jam mengajar vs rekap historis SOP BAB 10.3", "",
            "Jam per minggu dihitung dari sesi reguler non-trial; kelas bersama dihitung satu kali. Periode rekap SOP tidak disebutkan, jadi estimasi 4 minggu hanya pembanding kasar.", "",
-           _md_table(sop.fillna("-")),
+           _md_table(sop.astype(object).fillna("-")),  # kolom Float64 menolak "-"
            ]
     return "\n".join(out)

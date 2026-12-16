@@ -6,6 +6,8 @@ Dihasilkan otomatis oleh `src/ssg_data.py` (`validation_report`). Jangan diedit 
 
 - Baris terisi di 7 sheet per hari: **158**
 - Baris penanda/judul blok yang dilewati: **14**
+- Di antaranya baris berisi data tetapi kolom pengajar kosong (perlu dicek): **0** []
+- Baris Database Siswa dengan `student_id` ganda yang dibuang: **0**
 - Sesi hasil cleaning (`jadwal.csv`): **144** (131 reguler, 13 pengganti, 2 trial)
 - Baris peserta (`peserta.csv`): **151**; sesi dengan lebih dari 1 peserta: **7**
 - Siswa di Database Siswa (`siswa.csv`): **126**
@@ -14,8 +16,8 @@ Dihasilkan otomatis oleh `src/ssg_data.py` (`validation_report`). Jangan diedit 
 ## 2. Kualitas kolom
 
 - Waktu tidak terbaca: **0** sesi []
-- Durasi diasumsikan 60 menit (sel waktu hanya berisi jam mulai): **134** sesi
-- Sel waktu berisi revisi dalam kurung: **1** sesi
+- Durasi diasumsikan 60 menit (sel waktu hanya berisi jam mulai): **133** sesi
+- Sel waktu berisi revisi dalam kurung: **0** sesi
 - Lokasi tidak diketahui: ['RAB-003', 'SAB-022']
 - Instrumen tidak diketahui: ['SEN-017', 'JUM-002', 'SAB-002']
 - Sesi tanpa nomor HP terbaca (ID siswa hanya dari nama): **0**

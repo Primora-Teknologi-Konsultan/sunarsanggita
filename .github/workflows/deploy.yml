@@ -28,6 +28,8 @@ jobs:
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
       WAHA_API_KEY: ${{ secrets.WAHA_API_KEY }}
       WAHA_WEBHOOK_HMAC_KEY: ${{ secrets.WAHA_WEBHOOK_HMAC_KEY }}
+      DASHBOARD_BASIC_AUTH: ${{ secrets.DASHBOARD_BASIC_AUTH }}
+      DASHBOARD_DATABASE_URL: ${{ secrets.DASHBOARD_DATABASE_URL }}
     steps:
       - uses: actions/checkout@v5
 
@@ -37,7 +39,7 @@ jobs:
 
       # migrate must exit 0 before api is recreated, so a failed migration keeps the old api running.
       - name: Start stack
-        run: docker compose up -d --remove-orphans --force-recreate api web
+        run: docker compose up -d --remove-orphans --force-recreate api web dashboard
 
       - name: Wait for api to be healthy
         run: |
