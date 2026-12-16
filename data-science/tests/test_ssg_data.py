@@ -17,6 +17,15 @@ def test_parse_time():
     assert d.parse_time("")["mulai"] is None
 
 
+def test_parse_time_duration_in_brackets_is_not_revision():
+    t = d.parse_time("10.00 (1 Jam)")
+    assert (t["selesai"], t["durasi_diasumsikan"], t["waktu_ada_revisi"]) == (11 * 60, False, False)
+    assert d.parse_time("16.00 (30 menit)")["selesai"] == 16 * 60 + 30
+    assert d.parse_time("09.00 (1,5 jam)")["selesai"] == 10 * 60 + 30
+    # jam selesai eksplisit tetap menang atas durasi dalam kurung
+    assert d.parse_time("14.00-14.30 (1 jam)")["selesai"] == 14 * 60 + 30
+
+
 def test_normalize_phone():
     # Nomor palsu. Format meniru data asli: karakter tak terlihat, +62, non-breaking hyphen, float.
     weird = chr(0x202A) + "+62" + chr(0xA0) + "811" + chr(0x2011) + "222" + chr(0x2011) + "333" + chr(0x202C)
@@ -40,6 +49,31 @@ def test_parse_location():
     assert d.parse_location("Home visit") == ("VISIT", "Visit")
     assert d.parse_location("Tabanan, ada acara") == ("STUDIO", "Tabanan")
     assert d.parse_location("") == ("TIDAK_DIKETAHUI", "Tidak diketahui")
+    assert d.parse_location("Jl. Subita") == ("STUDIO", "Subita")
+    assert d.parse_location("Studio Soka") == ("STUDIO", "Soka")
+    assert d.parse_location("Sokaraja") == ("TIDAK_DIKETAHUI", "Tidak diketahui")  # bukan cabang Soka
+
+
+def test_sop_instruments():
+    assert d.normalize_instrument("Suling") == "Suling Bali"
+    assert d.normalize_instrument("gitar listrik") == "Gitar Elektrik"
+    assert d.normalize_instrument("Bass") == "Bass"
+    assert d.participant_names("Dita suling bali") == d.participant_names("Dita")
+    assert d.participant_names("Yoga gitar akustik") == d.participant_names("Yoga")
+
+
+def test_build_schedule_reports_rows_without_teacher():
+    base = {"instrumen": "Piano", "waktu": "10.00", "hp": "", "lokasi": "Soka", "catatan": "",
+            "hari": "Senin", "blok_pengganti": False}
+    raw = pd.DataFrame([
+        {**base, "nama": "Budi", "pengajar": "Dede", "baris_excel": 2, "baris_penanda": False},
+        {**base, "nama": "Jadwal Pengganti Sementara", "pengajar": "", "baris_excel": 3, "baris_penanda": True},
+        {**base, "nama": "Sari", "pengajar": "", "baris_excel": 4, "baris_penanda": True},
+    ])
+    sessions, _, stats = d.build_schedule(raw, "salt")
+    assert len(sessions) == 1
+    assert stats["baris_penanda_atau_kosong"] == 2
+    assert stats["baris_tanpa_pengajar"] == [4]
 
 
 def test_occupancy_counts_overlap_once_per_bucket():

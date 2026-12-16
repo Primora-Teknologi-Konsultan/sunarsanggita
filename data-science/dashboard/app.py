@@ -3,9 +3,12 @@
 Jalankan dari folder data-science:
     streamlit run dashboard/app.py
 
-Sumber data: CSV bersih di data/clean (default), atau unggah Excel jadwal mentah.
-File unggahan diproses di memori dan langsung dianonimkan; tidak disimpan ke disk.
+Sumber data, urutan prioritas:
+1. Excel jadwal mentah yang diunggah (diproses di memori, langsung dianonimkan, tidak disimpan ke disk).
+2. Database aplikasi bila DASHBOARD_DATABASE_URL diset (role baca-saja, lihat scripts/dashboard_readonly_role.sql).
+3. CSV bersih di data/clean.
 """
+import os
 import secrets
 import sys
 from pathlib import Path
@@ -19,6 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import ssg_data as d  # noqa: E402
 
 st.set_page_config(page_title="Dasbor Jadwal Sunar Sanggita", layout="wide")
+DB_URL = os.environ.get("DASHBOARD_DATABASE_URL", "").strip()
 
 
 @st.cache_data(show_spinner=False)
@@ -31,6 +35,11 @@ def load_upload(content: bytes, salt: str) -> dict:
     import io
     tables = d.build_all(io.BytesIO(content), salt)
     return {k: v for k, v in tables.items() if k in {"jadwal", "peserta", "siswa", "trial", "pengajar"}}
+
+
+@st.cache_data(ttl=300, show_spinner="Membaca database...")
+def load_database(week_start: str) -> dict:
+    return d.load_db(DB_URL, week_start)
 
 
 def salt_for_upload() -> str:
@@ -51,12 +60,27 @@ def as_table(df: pd.DataFrame, label: str) -> None:
 st.sidebar.header("Sumber data")
 upload = st.sidebar.file_uploader("Unggah Excel jadwal terbaru (.xlsx)", type=["xlsx"],
                                   help="Format sama dengan spreadsheet 'Jadwal Siswa Sunar Sanggita'.")
-try:
-    data = load_upload(upload.getvalue(), salt_for_upload()) if upload else load_default()
-except Exception as exc:  # file salah format: tampilkan pesan jelas, kembali ke data default
-    st.sidebar.error(f"File tidak bisa diproses: {exc}. Menampilkan data bawaan.")
+data, source = None, "csv"
+if upload:
+    try:
+        data, source = load_upload(upload.getvalue(), salt_for_upload()), "upload"
+    except Exception as exc:  # file salah format: tampilkan pesan jelas, kembali ke sumber lain
+        st.sidebar.error(f"File tidak bisa diproses: {exc}.")
+if data is None and DB_URL:
+    picked = st.sidebar.date_input("Minggu yang ditampilkan (pilih tanggal mana pun)",
+                                   value=pd.Timestamp.now(tz=d.TIMEZONE).date())
+    week_start, week_end = d.week_window(picked)
+    try:
+        data, source = load_database(week_start.date().isoformat()), "db"
+    except Exception as exc:  # hanya nama error: pesan koneksi bisa memuat host/user database
+        st.sidebar.error(f"Database tidak bisa dibaca ({type(exc).__name__}). Menampilkan data bawaan repo.")
+if data is None:
     data = load_default()
-st.sidebar.caption("Data unggahan: " + ("file baru (diproses di memori)" if upload else "data bersih bawaan repo"))
+if source == "db":
+    caption = f"database aplikasi, {week_start:%d %b} - {week_end - pd.Timedelta(days=1):%d %b %Y} (diperbarui tiap 5 menit)"
+else:
+    caption = {"upload": "file unggahan (diproses di memori)", "csv": "data bersih bawaan repo (snapshot spreadsheet)"}[source]
+st.sidebar.caption("Sumber: " + caption)
 
 jadwal, peserta, siswa, trial = data["jadwal"], data["peserta"], data["siswa"], data["trial"]
 
@@ -78,6 +102,10 @@ if instruments:
     f_siswa = f_siswa[f_siswa["instrumen_utama"].isin(instruments)]
 if teachers:
     f_siswa = f_siswa[f_siswa["pengajar_utama"].isin(teachers)]
+f_trial = trial
+for col, chosen in [("cabang", branches), ("instrumen", instruments), ("pengajar", teachers)]:
+    if chosen:
+        f_trial = f_trial[f_trial[col].isin(chosen)]
 
 # ------------------------------------------------------------------ indikator
 st.title("Dasbor Jadwal Sunar Sanggita")
@@ -88,7 +116,7 @@ load = d.teacher_load(f[~f["is_trial"]], f_peserta) if not f.empty else pd.DataF
 c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Sesi per minggu", len(f))
 c2.metric("Siswa di jadwal", f_peserta["student_id"].nunique())
-c3.metric("Jam mengajar per minggu", f"{f['durasi_menit'].sum() / 60:.1f}")
+c3.metric("Jam mengajar per minggu (tanpa trial)", f"{f.loc[~f['is_trial'], 'durasi_menit'].sum() / 60:.1f}")
 c4.metric("Puncak sesi bersamaan", int(occ["sesi"].max()) if not occ.empty else 0)
 c5.metric("Siswa OFF (Database Siswa)", f"{(f_siswa['status'] == 'OFF').mean():.0%}" if len(f_siswa) else "-")
 
@@ -107,8 +135,11 @@ with tab1:
 
     branch = st.selectbox("Cabang untuk peta kepadatan", sorted(occ["cabang"].unique()),
                           index=sorted(occ["cabang"].unique()).index("Soka") if "Soka" in set(occ["cabang"]) else 0)
-    rooms = st.number_input(f"Jumlah ruang di {branch} (untuk menandai kelebihan kapasitas)", min_value=1, value=2,
-                            help="Sheet SOKA mencatat 2 studio. Konfirmasi jumlah ruang nyata ke PIC.")
+    db_rooms = data.get("ruang", {})
+    rooms = st.number_input(f"Jumlah ruang di {branch} (untuk menandai kelebihan kapasitas)", min_value=1,
+                            value=int(db_rooms.get(branch, 2)),
+                            help="Dari jumlah studio aktif di database." if branch in db_rooms
+                            else "Sheet SOKA mencatat 2 studio. Konfirmasi jumlah ruang nyata ke PIC.")
     grid = (occ[occ["cabang"] == branch].pivot(index="hari", columns="jam", values="sesi")
             .reindex([x for x in d.DAY_SHEETS if x in set(occ["hari"])]).fillna(0).astype(int))
     fig = px.imshow(grid, text_auto=True, aspect="auto", color_continuous_scale="YlOrRd",
@@ -143,14 +174,15 @@ with tab3:
                              labels={"instrumen_utama": ""}), width="stretch")
     with left:
         as_table(status, "status siswa")
-    funnel = trial.groupby(["hasil_tercatat", "terdaftar_reguler"]).size().reset_index(name="trial")
+    funnel = f_trial.groupby(["hasil_tercatat", "terdaftar_reguler"]).size().reset_index(name="trial")
     funnel["terdaftar_reguler"] = funnel["terdaftar_reguler"].map({True: "ada di jadwal reguler", False: "belum"})
     right.plotly_chart(px.bar(funnel, x="hasil_tercatat", y="trial", color="terdaftar_reguler",
                               title="Hasil trial tercatat vs ditemukan di jadwal reguler",
                               labels={"hasil_tercatat": "", "terdaftar_reguler": ""}), width="stretch")
     with right:
         as_table(funnel, "trial")
-        st.caption(f"Konversi trial (inferensi dari jadwal): {trial['terdaftar_reguler'].mean():.0%}")
+        conversion = f"{f_trial['terdaftar_reguler'].mean():.0%}" if len(f_trial) else "- (tidak ada trial pada filter ini)"
+        st.caption(f"Konversi trial (inferensi dari jadwal): {conversion}")
 
 with tab4:
     st.write("Penanda kualitas pada sesi yang sedang difilter:")
@@ -160,6 +192,6 @@ with tab4:
                         int((f["cabang"] == "Tidak diketahui").sum()), int((f["instrumen"] == "Tidak diketahui").sum())],
     }), hide_index=True)
     report = ROOT / "reports" / "validasi_data.md"
-    if report.exists() and not upload:
+    if report.exists() and source == "csv":  # laporan ini tentang snapshot spreadsheet
         with st.expander("Laporan validasi lengkap"):
             st.markdown(report.read_text(encoding="utf-8"))

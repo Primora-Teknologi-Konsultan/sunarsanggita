@@ -2,7 +2,8 @@
 
 Menghasilkan dua file di data/intent/:
 - intent_dataset.csv: pesan SINTETIS dari template, berlabel 4 intent + `lainnya`,
-  dengan kolom `split` (train/test) yang dibagi per template agar tidak bocor.
+  dengan kolom `split` (train/test) yang dibagi per template agar tidak bocor. Template dikelompokkan
+  per `subtopik`, dan satu template tiap subtopik masuk test, sehingga tiap subtopik ada di train dan test.
 - catatan_admin_berlabel.csv: catatan admin ASLI dari kolom Catatan di Excel, dengan label
   berbasis kata kunci. Kolom `perlu_review` = True: label wajib dicek manual sebelum dipakai.
   Catatan yang memuat alamat atau angka panjang dibuang demi privasi.
@@ -24,7 +25,6 @@ from check_pii import name_regex, private_terms  # noqa: E402  (folder scripts a
 
 SEED = 42
 PER_TEMPLATE = 8          # variasi per template
-TEST_TEMPLATES = 2        # template per intent yang seluruhnya masuk data uji
 
 # Nama generik (bukan nama siswa SSG) untuk mengisi slot {anak}.
 NAMES = ["Kadek", "Komang", "Putu", "Made", "Nyoman", "Ketut", "Gede", "Ayu", "Rizky", "Aulia",
@@ -36,63 +36,167 @@ GREETINGS = ["Kak", "Bu", "Pak", "Min", "Halo kak", "Selamat sore kak", "Pagi ka
 REASONS = ["sakit", "ada acara keluarga", "ada ujian sekolah", "pulang kampung", "ada upacara adat",
            "ibunya baru melahirkan", "les tambahan di sekolah"]
 
+# Template per intent, dikelompokkan per subtopik (minimal 3 template). Satu template tiap subtopik masuk data
+# uji, jadi setiap konsep ada di train dan test tanpa kebocoran pola kalimat.
+# `lainnya` selalu dalam konteks les musik: kosakata perbankan/belanja umum (transfer, rekening, saldo, paket)
+# sengaja dihindari agar tidak menabrak sampel out-of-domain ai-service.
 TEMPLATES = {
-    "daftar": [
-        "{sapa}, saya mau daftarkan anak saya {anak} les {instrumen}, masih ada jadwal kosong?",
-        "{sapa}, {anak} mau lanjut les {instrumen} setelah trial kemarin, daftarnya bagaimana?",
-        "Permisi {sapa}, kalau mau ikut kelas {instrumen} untuk anak umur 8 tahun bisa?",
-        "{sapa}, adiknya {anak} juga mau ikut les {instrumen}, bisa didaftarkan sekalian?",
-        "{sapa} mau tanya pendaftaran les {instrumen} hari {hari}, caranya gimana ya",
-        "Halo, saya tertarik les {instrumen} untuk saya sendiri, bisa daftar untuk dewasa?",
-        "{sapa}, {anak} sudah cocok sama gurunya, kami mau lanjut reguler {instrumen}",
-        "{sapa}, mau booking trial {instrumen} untuk {anak} minggu ini bisa?",
-        "{sapa}, saya mau daftar paket les {instrumen} mulai bulan depan",
-        "{sapa}, masih terima murid baru untuk {instrumen}? anak saya {anak} pengen ikut",
-    ],
-    "jadwal_ulang": [
-        "{sapa}, les {anak} hari {hari} bisa dipindah ke jam {jam}?",
-        "{sapa}, minggu ini {anak} bisa reschedule ke hari {hari}? soalnya {alasan}",
-        "{sapa}, jadwal {instrumen} {anak} tolong dimajukan ke jam {jam} ya",
-        "{sapa}, bisa tukar jadwal les {anak} dari {hari} ke hari lain?",
-        "{sapa}, mulai bulan depan {anak} mau ganti jadwal jadi {hari} jam {jam}",
-        "{sapa}, les {anak} jam {jam} bisa dimundurkan sedikit? masih di jalan",
-        "{sapa}, kalau les {anak} dipindah ke sore bisa? pagi {alasan}",
-        "{sapa} jadwal les {instrumen} hari {hari} mau saya geser ke minggu depan bisa?",
-        "{sapa}, minta tolong jadwal pengganti untuk les {anak} yang kemarin",
-        "{sapa}, {anak} bisanya hari {hari} jam {jam}, tolong diatur ulang ya",
-    ],
-    "izin_batal": [
-        "{sapa}, hari ini {anak} izin tidak les dulu, {alasan}",
-        "{sapa}, {anak} izin les {instrumen} hari {hari} karena {alasan}",
-        "{sapa}, mohon maaf {anak} cuti dulu 2 minggu ya, {alasan}",
-        "{sapa}, les {anak} besok dibatalkan dulu ya, {alasan}",
-        "{sapa}, kami mau berhenti les dulu untuk sementara",
-        "{sapa}, {anak} off dulu bulan ini, nanti kami kabari lagi",
-        "{sapa}, maaf mendadak, {anak} tidak bisa datang les jam {jam}",
-        "{sapa}, minggu ini {anak} libur les dulu ya, {alasan}",
-        "{sapa}, sampaikan ke gurunya {anak} absen hari {hari}",
-        "{sapa}, {anak} berhenti les {instrumen} mulai bulan depan",
-    ],
-    "tanya_jadwal": [
-        "{sapa}, les {anak} minggu ini jam berapa ya?",
-        "{sapa}, besok {anak} jadi les {instrumen} kan?",
-        "{sapa}, jadwal les {anak} hari {hari} masih sama?",
-        "{sapa}, mau konfirmasi les {anak} hari {hari} jam {jam} ya",
-        "{sapa}, gurunya {anak} hari ini masuk?",
-        "{sapa}, les {instrumen} {anak} di studio mana ya?",
-        "{sapa}, sisa jadwal les {anak} bulan ini kapan saja?",
-        "{sapa}, hari {hari} studio buka sampai jam berapa?",
-        "{sapa}, jadwal pengganti {anak} jadinya kapan ya?",
-        "{sapa}, minggu depan ada les {instrumen} tidak?",
-    ],
-    "lainnya": [
-        "{sapa}, terima kasih ya untuk lesnya hari ini",
-        "{sapa}, pembayaran bisa transfer ke rekening mana?",
-        "{sapa}, gitar {anak} senarnya putus, bisa beli di studio?",
-        "{sapa}, rekomendasi lagu buat latihan di rumah apa ya?",
-        "{sapa}, apakah ada lomba musik bulan ini?",
-        "Selamat hari raya {sapa}, semoga sehat selalu",
-    ],
+    "daftar": {
+        "daftar_baru": [
+            "{sapa}, saya mau daftarkan anak saya {anak} les {instrumen}, masih ada jadwal kosong?",
+            "{sapa}, masih terima murid baru untuk {instrumen}? anak saya {anak} pengen ikut",
+            "{sapa}, {anak} pengen belajar {instrumen} dari nol, bisa langsung daftar?",
+        ],
+        "lanjut_setelah_trial": [
+            "{sapa}, {anak} mau lanjut les {instrumen} setelah trial kemarin, daftarnya bagaimana?",
+            "{sapa}, {anak} sudah cocok sama gurunya, kami mau lanjut reguler {instrumen}",
+            "{sapa}, habis trial kemarin {anak} ketagihan, mau lanjut les {instrumen} rutin",
+        ],
+        "booking_trial": [
+            "{sapa}, mau booking trial {instrumen} untuk {anak} minggu ini bisa?",
+            "{sapa}, mau coba kelas trial {instrumen} dulu sebelum daftar bisa?",
+            "{sapa}, {anak} boleh ikut kelas percobaan {instrumen} dulu?",
+        ],
+        "saudara_teman": [
+            "{sapa}, adiknya {anak} juga mau ikut les {instrumen}, bisa didaftarkan sekalian?",
+            "{sapa}, temen {anak} juga mau gabung les {instrumen}, daftarnya ke siapa?",
+            "{sapa}, kakaknya {anak} mau ikut les {instrumen} juga, bisa daftar?",
+        ],
+        "syarat_slot": [
+            "Permisi {sapa}, kalau mau ikut kelas {instrumen} untuk anak umur 8 tahun bisa?",
+            "{sapa}, kalau mau ambil kelas {instrumen} hari {hari} masih ada slot?",
+            "{sapa} mau tanya pendaftaran les {instrumen} hari {hari}, caranya gimana ya",
+        ],
+        "dewasa_visit_paket": [
+            "Halo, saya tertarik les {instrumen} untuk saya sendiri, bisa daftar untuk dewasa?",
+            "{sapa}, saya mau daftar les {instrumen} home visit untuk {anak}",
+            "{sapa}, saya mau daftar paket les {instrumen} mulai bulan depan",
+            "{sapa}, formulir pendaftaran murid baru di mana ya?",
+        ],
+    },
+    "jadwal_ulang": {
+        "pindah_jam": [
+            "{sapa}, les {anak} hari {hari} bisa dipindah ke jam {jam}?",
+            "{sapa}, jadwal {instrumen} {anak} tolong dimajukan ke jam {jam} ya",
+            "{sapa}, jm les {anak} tolong ditukar ke jam {jam} ya, {alasan}",
+            "{sapa}, boleh minta les {instrumen} {anak} digeser 30 menit lebih awal?",
+        ],
+        "pindah_hari": [
+            "{sapa}, minggu ini {anak} bisa reschedule ke hari {hari}? soalnya {alasan}",
+            "{sapa}, bisa tukar jadwal les {anak} dari {hari} ke hari lain?",
+            "{sapa}, les {anak} bsk bisa diganti ke hari {hari} gak?",
+        ],
+        "telat_mundur": [
+            "{sapa}, les {anak} jam {jam} bisa dimundurkan sedikit? masih di jalan",
+            "{sapa}, kalau les {anak} dipindah ke sore bisa? pagi {alasan}",
+            "{sapa}, {anak} telat 15 menit, lesnya bisa diundur?",
+        ],
+        "ganti_permanen": [
+            "{sapa}, mulai bulan depan {anak} mau ganti jadwal jadi {hari} jam {jam}",
+            "{sapa}, {anak} minta pindah jadwal ke {hari} sore",
+            "{sapa}, {anak} bisanya hari {hari} jam {jam}, tolong diatur ulang ya",
+        ],
+        "jadwal_pengganti": [
+            "{sapa}, minta tolong jadwal pengganti untuk les {anak} yang kemarin",
+            "{sapa} jadwal les {instrumen} hari {hari} mau saya geser ke minggu depan bisa?",
+            "{sapa}, hari {hari} {anak} {alasan}, bisa dijadwalkan ulang?",
+            "{sapa}, slot jam {jam} hari {hari} kosong? mau pindahin les {anak} ke situ",
+        ],
+    },
+    "izin_batal": {
+        "izin_hari_ini": [
+            "{sapa}, hari ini {anak} izin tidak les dulu, {alasan}",
+            "{sapa}, {anak} gak masuk les hari ini ya, {alasan}",
+            "{sapa}, maaf mendadak, {anak} tidak bisa datang les jam {jam}",
+        ],
+        "izin_tanggal": [
+            "{sapa}, {anak} izin les {instrumen} hari {hari} karena {alasan}",
+            "{sapa}, {anak} berhalangan hadir hari {hari}",
+            "{sapa}, sampaikan ke gurunya {anak} absen hari {hari}",
+            "{sapa}, tolong kabari gurunya, {anak} tidak ikut les besok",
+        ],
+        "batal_sesi": [
+            "{sapa}, les {anak} besok dibatalkan dulu ya, {alasan}",
+            "{sapa}, batal dulu les {anak} jam {jam}, {alasan}",
+            "{sapa}, minggu ini {anak} libur les dulu ya, {alasan}",
+            "{sapa}, izin ya {anak} bolos les {instrumen} minggu ini",
+        ],
+        "cuti": [
+            "{sapa}, mohon maaf {anak} cuti dulu 2 minggu ya, {alasan}",
+            "{sapa}, {anak} off dulu bulan ini, nanti kami kabari lagi",
+            "{sapa}, sementara {anak} stop les dulu ya sampai ujian selesai",
+        ],
+        "berhenti": [
+            "{sapa}, kami mau berhenti les dulu untuk sementara",
+            "{sapa}, {anak} berhenti les {instrumen} mulai bulan depan",
+            "{sapa}, {anak} tidak lanjut les {instrumen} lagi ya",
+        ],
+    },
+    "tanya_jadwal": {
+        "jam_les": [
+            "{sapa}, les {anak} minggu ini jam berapa ya?",
+            "{sapa}, les {anak} hari ini jm brp ya?",
+            "{sapa}, bsk {anak} les jam {jam} atau jam berapa?",
+        ],
+        "konfirmasi": [
+            "{sapa}, besok {anak} jadi les {instrumen} kan?",
+            "{sapa}, jadwal les {anak} hari {hari} masih sama?",
+            "{sapa}, mau konfirmasi les {anak} hari {hari} jam {jam} ya",
+        ],
+        "guru": [
+            "{sapa}, gurunya {anak} hari ini masuk?",
+            "{sapa}, gurunya {anak} untuk les {instrumen} siapa ya?",
+            "{sapa}, hari {hari} yang ngajar {anak} guru yang biasa kan?",
+        ],
+        "lokasi": [
+            "{sapa}, les {instrumen} {anak} di studio mana ya?",
+            "{sapa}, les {anak} hari {hari} di studio Soka atau Subita?",
+            "{sapa}, {anak} les di ruang mana ya hari ini?",
+        ],
+        "jadwal_mendatang": [
+            "{sapa}, sisa jadwal les {anak} bulan ini kapan saja?",
+            "{sapa}, cek jadwal {anak} bulan depan dong",
+            "{sapa}, minggu ini {anak} kebagian les hari apa?",
+            "{sapa}, jadwal pengganti {anak} jadinya kapan ya?",
+        ],
+        "operasional": [
+            "{sapa}, hari {hari} studio buka sampai jam berapa?",
+            "{sapa}, minggu depan ada les {instrumen} tidak?",
+            "{sapa}, hari libur nasional tetap ada les?",
+        ],
+    },
+    "lainnya": {
+        "terima_kasih": [
+            "{sapa}, terima kasih ya untuk lesnya hari ini",
+            "{sapa}, makasih banyak gurunya sabar sekali ngajar {anak}",
+            "{sapa}, {anak} senang sekali les di sini, terima kasih ya",
+        ],
+        "biaya_les": [
+            "{sapa}, SPP les {instrumen} bulan ini berapa ya?",
+            "{sapa}, SPP les {anak} sudah saya lunasi, mohon dicek ya",
+            "{sapa}, boleh minta kuitansi SPP les {anak}?",
+        ],
+        "alat_fasilitas": [
+            "{sapa}, gitar {anak} senarnya putus, bisa beli di studio?",
+            "{sapa}, di studio ada {instrumen} untuk latihan atau harus bawa sendiri?",
+            "{sapa}, parkir motor untuk antar les di studio di mana ya?",
+        ],
+        "materi_latihan": [
+            "{sapa}, rekomendasi lagu buat latihan di rumah apa ya?",
+            "{sapa}, buku materi {instrumen} untuk {anak} beli di mana?",
+            "{sapa}, gimana perkembangan {anak} belajar {instrumen}?",
+        ],
+        "acara_musik": [
+            "{sapa}, apakah ada lomba musik bulan ini?",
+            "{sapa}, konser murid akhir tahun diadakan di mana?",
+            "{sapa}, {anak} boleh ikut recital {instrumen} bulan depan?",
+        ],
+        "ucapan": [
+            "Selamat hari raya {sapa}, semoga sehat selalu",
+            "Rahajeng galungan {sapa}, semoga rahayu untuk guru-guru di studio",
+            "{sapa}, selamat tahun baru untuk semua guru les",
+        ],
+    },
 }
 
 RULES = [  # urutan penting: label pertama yang cocok dipakai
@@ -111,24 +215,32 @@ def light_noise(text: str, rng: random.Random) -> str:
     if rng.random() < 0.3:
         text = re.sub(r"[?,.]", "", text)
     if rng.random() < 0.2:
-        text = text.replace("tidak", "gak").replace("bisa", "bs").replace("yang", "yg")
+        text = (text.replace("tidak", "gak").replace("bisa", "bs").replace("yang", "yg")
+                .replace("besok", "bsk").replace("sudah", "udh").replace("gimana", "gmn"))
     return text
+
+
+def drop_duplicate_texts(df: pd.DataFrame) -> pd.DataFrame:
+    """Buang teks kembar, tanpa membedakan huruf besar-kecil dan spasi di tepi ("off" = "Off")."""
+    return df[~df["teks"].str.lower().str.strip().duplicated()].reset_index(drop=True)
 
 
 def synthetic() -> pd.DataFrame:
     rng = random.Random(SEED)
     rows = []
-    for intent, templates in TEMPLATES.items():
-        test_ids = set(rng.sample(range(len(templates)), TEST_TEMPLATES))
-        for t_idx, template in enumerate(templates):
+    for intent, groups in TEMPLATES.items():
+        items = [(group, t) for group, templates in groups.items() for t in templates]
+        # satu template uji per subtopik: tiap subtopik ada di train dan test
+        test_ids = {items.index((group, rng.choice(templates))) for group, templates in groups.items()}
+        for t_idx, (group, template) in enumerate(items):
             for _ in range(PER_TEMPLATE):
                 text = template.format(
                     sapa=rng.choice(GREETINGS), anak=rng.choice(NAMES), instrumen=rng.choice(INSTRUMENTS),
                     hari=rng.choice(DAYS), jam=rng.choice(HOURS), alasan=rng.choice(REASONS))
-                rows.append({"teks": light_noise(text, rng), "intent": intent,
+                rows.append({"teks": light_noise(text, rng), "intent": intent, "subtopik": group,
                              "template_id": f"{intent}-{t_idx:02d}", "sumber": "sintetis",
                              "split": "test" if t_idx in test_ids else "train"})
-    df = pd.DataFrame(rows).drop_duplicates("teks").reset_index(drop=True)
+    df = drop_duplicate_texts(pd.DataFrame(rows))
     df.insert(0, "id", [f"SYN-{i:04d}" for i in range(len(df))])
     return df
 
@@ -146,7 +258,7 @@ def admin_notes(xlsx) -> pd.DataFrame:
         label = next((name for name, pattern in RULES if re.search(pattern, note, re.IGNORECASE)), "lainnya")
         rows.append({"teks": note, "intent": label, "sumber": "catatan_admin",
                      "label_oleh": "aturan_kata_kunci", "perlu_review": True})
-    df = pd.DataFrame(rows).drop_duplicates("teks").reset_index(drop=True)
+    df = drop_duplicate_texts(pd.DataFrame(rows))
     df.insert(0, "id", [f"ADM-{i:03d}" for i in range(len(df))])
     return df
 
