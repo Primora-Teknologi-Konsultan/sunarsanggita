@@ -81,6 +81,11 @@ export default function Teachers() {
       return result
     }
   }
+  function recordChanged(teacherId, updated) {
+    list.accept(previous => (previous || []).flatMap(row => row.id === teacherId ? (updated ? [updated] : []) : [row]))
+    void list.load({ keepData: true })
+    toast.success(updated ? (updated.isActive && updated.userIsActive ? 'Pengajar berhasil diaktifkan kembali.' : 'Pengajar berhasil dinonaktifkan.') : 'Data dan akun Pengajar berhasil dihapus permanen.')
+  }
   const teachers = list.data || []
   const pagination = paginateItems(filterTeachers(teachers, search), page, 10)
   function handleAction(type, teacherId, trigger) { detailTriggerRef.current = trigger; setPendingAction({ type, teacherId }) }
@@ -102,7 +107,7 @@ export default function Teachers() {
     </section>
     {addOpen && <AddTeacherDialog onOpenChange={setAddOpen} onSave={saveTeacher} returnFocusRef={addButtonRef} instruments={instruments} studios={studios} />}
     {pendingAction && <TeacherRecordDialog key={pendingAction.teacherId} {...pendingAction} instruments={instruments} studios={studios}
-      onSave={updateTeacherData} returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
+      onSave={updateTeacherData} onRecordChanged={recordChanged} returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
     {credentials && <TeacherCredentialsDialog credentials={credentials} onOpenChange={(open) => { if (!open) setCredentials(null) }} returnFocusRef={addButtonRef} />}
   </div>
 }

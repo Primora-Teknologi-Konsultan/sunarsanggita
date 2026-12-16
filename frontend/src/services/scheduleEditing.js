@@ -1,7 +1,7 @@
 import { api } from '@/services/api'
 import { responseData } from '@/services/catalogs'
 import { getSchedule, scheduleFromApi } from '@/services/schedules'
-import { availableScheduleStudios, creationTimeOptions, scheduleCreationRules, scheduleCreationTimes } from '@/services/scheduleCreation'
+import { availableScheduleStudios, creationTimeOptions, scheduleCreationRules, scheduleCreationTimes, scheduleDurationOptions } from '@/services/scheduleCreation'
 import { scheduleFormMessage } from '@/utils/creationCapacity'
 import { validScheduleDate } from '@/utils/scheduleDates'
 
@@ -24,10 +24,10 @@ export function validateScheduleEdit(form, slot, catalogs, now = Date.now()) {
   if (form.instrumentId !== slot.instrumentId) errors.instrument = 'Instrumen sesi tidak dapat diubah melalui form ini.'
   if (!editTeacherOptions(slot, catalogs).some(row => row.id === form.teacherId)) errors.teacherId = 'Pilih pengajar aktif yang sesuai dengan instrumen sesi.'
   if (!validScheduleDate(form.date)) errors.date = 'Pilih tanggal les yang valid dalam WITA.'
-  const times = scheduleCreationTimes(form)
+  const times = scheduleCreationTimes(form, slot.durationMinutes)
   if (!times) errors.startTime = 'Periksa tanggal, durasi, dan jam mulai. Gunakan interval 30 menit.'
   else if (Date.parse(times.startsAt) <= Number(now)) errors.date = 'Pilih tanggal dan jam yang belum berlangsung.'
-  if (!scheduleCreationRules.durationMinutes.includes(Number(form.durationMinutes))) errors.durationMinutes = 'Pilih durasi 30, 60, 90, atau 120 menit.'
+  if (!scheduleDurationOptions(slot.durationMinutes).includes(Number(form.durationMinutes))) errors.durationMinutes = 'Pilih durasi yang tersedia pada daftar.'
   if (!creationTimeOptions.includes(form.startTime)) errors.startTime = 'Pilih jam mulai pada interval 30 menit.'
   const capacity = Number(form.capacity), enrolled = activeEditParticipants(slot).length
   if (!String(form.capacity).trim() || !Number.isSafeInteger(capacity) || capacity < Math.max(1, enrolled) || capacity > scheduleCreationRules.maxStoredCapacity) errors.capacity = `Jumlah maksimal siswa minimal ${Math.max(1, enrolled)}, tanpa desimal.`
@@ -45,8 +45,9 @@ export function validateScheduleEdit(form, slot, catalogs, now = Date.now()) {
 }
 const scalar = (slot, key) => key === 'capacity' ? slot.classCapacity : key === 'locationType' ? slot.locationType.toUpperCase() : key === 'visitNotes' ? slot.locationNotes || null : key === 'visitAddress' ? slot.visitAddress || null : slot[key]
 export function scheduleEditPatch(form, slot) {
-  const times = scheduleCreationTimes(form)
-  const candidate = { teacherId: form.teacherId, startsAt: times?.startsAt, endsAt: times?.endsAt, locationType: form.locationType, studioId: form.locationType === 'STUDIO' ? form.studioId : null, visitAddress: form.locationType === 'VISIT' ? form.visitAddress.trim() : null, visitNotes: form.locationType === 'VISIT' ? form.visitNotes.trim() || null : null, capacity: Number(form.capacity) }
+  const times = scheduleCreationTimes(form, slot.durationMinutes)
+  if (!times) return {}
+  const candidate = { teacherId: form.teacherId, startsAt: times.startsAt, endsAt: times.endsAt, locationType: form.locationType, studioId: form.locationType === 'STUDIO' ? form.studioId : null, visitAddress: form.locationType === 'VISIT' ? form.visitAddress.trim() : null, visitNotes: form.locationType === 'VISIT' ? form.visitNotes.trim() || null : null, capacity: Number(form.capacity) }
   const patch = Object.fromEntries(Object.entries(candidate).filter(([key, value]) => key === 'startsAt' || key === 'endsAt' ? Date.parse(value) !== Date.parse(slot[key]) : value !== (scalar(slot, key) ?? null)))
   if (Object.keys(patch).length && form.reason.trim()) patch.reason = form.reason.trim()
   return patch

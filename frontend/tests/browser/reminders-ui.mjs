@@ -40,6 +40,7 @@ try {
       schedule:{id:id(700),teacherId:teacher.id,teacher:{id:teacher.id,teacherCode:teacher.teacherCode},startsAt:lesson+'T10:00:00+08:00',endsAt:lesson+'T11:00:00+08:00',status:n===0?'DIBATALKAN':'DIBUKA',locationType:n===1?'VISIT':'STUDIO',visitAddress:'Alamat Visit Fixture',instrument:{name:'Piano'},studio:{name:'Studio Fixture'}},
       enrollment:{confirmationStatus:'MENUNGGU',student:{name:'Siswa Fixture '+n,guardian:{name:'Wali Fixture'}}},message:'NOT_RETAINED',targetPhone:'NOT_RETAINED'}
    })
+   if(a.mode==='old-failure')rows.unshift({...rows[0],id:id(9999),status:'GAGAL',scheduledAt:shiftScheduleDate(today,-14)+'T08:00:00+08:00',enrollment:{student:{name:'Siswa Gagal Lama'}}})
    if(a.mode==='empty')rows=[]
    if(search)rows=rows.filter(row=>row.enrollment.student.name.toLowerCase().includes(search.toLowerCase()))
    if(recipient)rows=rows.filter(row=>row.recipient===recipient)
@@ -52,10 +53,21 @@ try {
  }
  })()`)
  await fill('#username','fixture');await fill('#password','fixture');await click('button[type=submit]');await until('location.pathname==="/admin/dashboard"');await until('document.querySelectorAll(".admin-stat strong").length===3&&!document.querySelector(".dashboard-request-state")&&window.reminderFixture.active===0')
- await ev('window.reminderFixture.start=window.reminderFixture.calls.length;history.pushState({},"","/admin/pengingat?status=Gagal");dispatchEvent(new PopStateEvent("popstate"))')
- await until('document.querySelector(".reminder-table")')
- assert.equal(await ev('document.querySelectorAll(".reminder-table tbody tr").length'),3)
+ await set('{mode:"old-failure"}')
+ const failedLink = '.urgent-list a[href="/admin/pengingat?status=Gagal"]'
+ if (!await ev('Boolean(document.querySelector('+JSON.stringify(failedLink)+'))')) await click('.urgent-expand')
+ await ev('window.reminderFixture.start=window.reminderFixture.calls.length')
+ await click(failedLink)
+ await until('document.querySelector(".reminder-table")?.textContent.includes("Siswa Gagal Lama")')
+ assert.equal(await ev('document.querySelectorAll(".reminder-table tbody tr").length'),4)
+ assert.ok(await ev('document.querySelector("#reminder-period").textContent.includes("Semua Periode")'))
+ assert.ok(await ev('window.reminderFixture.calls.some(c=>c.params?.status==="GAGAL"&&!c.params.from&&!c.params.to)'))
+ await refresh()
+ assert.ok(await ev('document.querySelector(".reminder-table").textContent.includes("Siswa Gagal Lama")'))
+ await set('{mode:"normal"}')
  await choose('#reminder-status','');await until('document.querySelector(".confirmation-footer")?.textContent.includes("dari 15 pengingat")')
+ assert.ok(await ev('document.querySelector("#reminder-period").textContent.includes("7 Hari ke Depan")'))
+ assert.ok(await ev('window.reminderFixture.calls.some(c=>c.params?.type==="PENGINGAT"&&c.params.from===window.reminderFixture.today+"T00:00:00+08:00"&&c.params.to===window.reminderFixture.shiftScheduleDate(window.reminderFixture.today,6)+"T23:59:59.999+08:00")'))
  assert.equal(await ev('document.querySelectorAll(".reminder-table thead th").length'),5)
  assert.deepEqual(await ev('[...document.querySelector(".reminder-table tbody tr").children].map(e=>e.querySelector(".mobile-record-label")?.textContent)'),['Siswa','Penerima','Jadwal Les','Waktu Pengingat','Pengiriman'])
  for(const text of ['Wali Fixture','Pengajar Fixture','Kanal: Internal','Kanal: WhatsApp','Kanal: Email','Status sesi: Dibatalkan','WITA'])assert.ok(await ev('document.querySelector(".reminder-table").textContent.includes('+JSON.stringify(text)+')'),text)

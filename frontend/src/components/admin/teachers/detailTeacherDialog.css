@@ -6,3 +6,9 @@
 @media (max-height: 740px) {
   .detail-teacher-dialog .teacher-detail-footer { margin-top: 36px; }
 }
+
+.teacher-record-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+.teacher-action-dialog .schedule-dialog-description, .teacher-action-dialog .schedule-form-error { overflow-wrap: anywhere; }
+@media (max-width: 550px) {
+  .teacher-record-actions > button { flex: 1 1 10rem; }
+}

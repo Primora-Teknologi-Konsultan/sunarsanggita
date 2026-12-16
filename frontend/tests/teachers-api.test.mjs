@@ -94,6 +94,74 @@ try {
   assert.equal(attempts,1)
   api.defaults.adapter=async config=>({config,status:200,headers:{},data:{success:true,data:[]}})
   assert.deepEqual(await service.getTeachers(),[])
+  const actions = await server.ssrLoadModule('/src/services/teacherActions.js')
+  const time = offset => new Date(Date.now() + offset * 60_000).toISOString()
+  const slot = {
+    id: uuid(100), teacherId: raw.id, teacher: raw, instrumentId: instruments[0].id,
+    instrument: instruments[0], studioId: null, locationType: 'VISIT', visitAddress: 'Alamat fixture',
+    startsAt: time(60), endsAt: time(120), updatedAt: time(-60), status: 'DIBUKA', capacity: 1,
+    _count: { enrollments: 0 },
+  }
+  let slots = [], checkFailure = false, conflict = true, patchFailure = false, expectedActive = false
+  const actionCalls = []
+  api.defaults.adapter = async config => {
+    assert.equal(config.headers.get('Authorization'), 'Bearer fixture-access-token')
+    actionCalls.push(config.method)
+    const ok = data => ({ config, status: 200, headers: {}, data: { success: true, data } })
+    if (config.url === '/schedules') {
+      assert.deepEqual(config.params, { teacherId: raw.id })
+      if (checkFailure) throw { config, response: { status: 500 } }
+      return ok(slots)
+    }
+    assert.equal(config.url, '/teachers/' + raw.id)
+    if (config.method === 'delete') {
+      if (conflict) throw { config, response: { status: 409, data: { message: 'Pengajar memiliki riwayat jadwal' } } }
+      assert.equal(config.data, undefined)
+      return { config, status: 204, headers: {}, data: '' }
+    }
+    assert.equal(config.method, 'patch')
+    assert.deepEqual(JSON.parse(config.data), { isActive: expectedActive })
+    if (patchFailure) throw { config, code: 'ECONNABORTED', request: {} }
+    return ok({ ...raw, isActive: expectedActive, user: { ...raw.user, isActive: expectedActive } })
+  }
+  await assert.rejects(actions.deleteTeacher(raw.id), error => {
+    assert.match(actions.teacherActionError(error, 'delete').error, /riwayat jadwal/)
+    return error.response.status === 409
+  })
+  assert.deepEqual(actionCalls, ['delete'])
+  conflict = false
+  await actions.deleteTeacher(raw.id)
+  const afterDelete = actionCalls.length
+  await assert.rejects(actions.deleteTeacher('invalid'))
+  assert.equal(actionCalls.length, afterDelete)
+  for (const entry of [slot, { ...slot, status: 'DITUTUP', startsAt: time(-60) }]) {
+    slots = [entry]
+    assert.equal((await actions.deactivateTeacher(raw.id)).blocking.length, 1)
+    assert.equal(actionCalls.at(-1), 'get')
+  }
+  for (const invalid of [null, [{ ...slot, status: 'UNKNOWN' }], [slot, slot]]) {
+    slots = invalid
+    assert.equal((await actions.deactivateTeacher(raw.id)).checkFailed, true)
+    assert.equal(actionCalls.at(-1), 'get')
+  }
+  checkFailure = true
+  assert.equal((await actions.deactivateTeacher(raw.id)).checkFailed, true)
+  assert.ok(!actionCalls.includes('patch'), 'No PATCH after an incomplete or blocking check')
+  checkFailure = false
+  slots = [{ ...slot, status: 'DIBATALKAN' }, { ...slot, id: uuid(101), startsAt: time(-120), endsAt: time(-60) }]
+  assert.deepEqual((await actions.deactivateTeacher(raw.id)).teacher, { ...teacher, isActive: false, userIsActive: false })
+  assert.deepEqual(actionCalls.slice(-2), ['get','patch'])
+  checkFailure = true
+  expectedActive = true
+  const activateStart = actionCalls.length
+  assert.deepEqual(await actions.reactivateTeacher(raw.id), teacher)
+  assert.deepEqual(actionCalls.slice(activateStart), ['patch'])
+  expectedActive = false
+  checkFailure = false
+  patchFailure = true
+  await assert.rejects(actions.deactivateTeacher(raw.id), error => actions.teacherActionError(error, 'deactivate').uncertain)
+  assert.deepEqual(actionCalls.slice(-2), ['get','patch'])
+  console.log('PASS DELETE 204, history conflict with no PATCH, active/upcoming checks fail closed, minimal PATCH and uncertain response')
   clearAccessToken()
   console.log('PASS safe validation/auth/conflict/network errors, no POST retry and empty list without dummy fallback')
 } finally {await server.close()}

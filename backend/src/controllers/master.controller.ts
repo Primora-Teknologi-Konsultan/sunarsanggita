@@ -255,7 +255,7 @@ export const teacherController = {
     const initialPin = randomInt(0, 1_000_000).toString().padStart(6, "0");
     const passwordHash = await bcrypt.hash(initialPin, 12);
     const createTeacher = async (attempt = 0): Promise<Prisma.TeacherGetPayload<{ include: typeof teacherInclude }>> => {
-      const teacherCode = `PGJ${randomInt(0, 10_000).toString().padStart(4, "0")}`;
+      const teacherCode = `PGJ${randomInt(0, 100).toString().padStart(2, "0")}`;
       try {
         return await prisma.$transaction(async (tx) => {
           const user = await tx.user.create({
@@ -273,7 +273,7 @@ export const teacherController = {
           });
         });
       } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002" && attempt < 5) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002" && attempt < 20) {
           return createTeacher(attempt + 1);
         }
         throw error;

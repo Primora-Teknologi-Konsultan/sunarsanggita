@@ -1,0 +1,8 @@
+# Whitelist untuk image dasbor (dashboard/Dockerfile): selain ini tidak dikirim ke Docker,
+# termasuk .env, Excel mentah, .venv, dan notebook.
+*
+!src/
+!dashboard/
+!data/clean/
+!reports/validasi_data.md
+**/__pycache__

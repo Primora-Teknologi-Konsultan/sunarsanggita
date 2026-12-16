@@ -21,8 +21,11 @@ export default function Login({ onLogin, sessionMessage = '' }) {
   const [teacherCode, setTeacherCode] = useState('')
   const [pin, setPin] = useState('')
   const formRef = useRef(null)
+  const submitButton = useRef(null)
   const submissionRef = useRef(false)
   const navigate = useNavigate()
+  const hasFieldErrors = Object.keys(errors).length > 0
+  const generalMessage = hasFieldErrors ? '' : message || sessionMessage
 
   useEffect(() => {
     document.title = 'Masuk ke Akun | Sunar Sanggita Music'
@@ -45,11 +48,9 @@ export default function Login({ onLogin, sessionMessage = '' }) {
     const nextErrors = role === 'admin' ? validateLogin({ username, password }) : validateTeacherLogin({ teacherCode, pin })
     setErrors(nextErrors)
     setMessage('')
-    if (Object.keys(nextErrors).length) {
-      setMessage('Belum berhasil masuk. Periksa kolom yang ditandai.')
-      return
-    }
+    if (Object.keys(nextErrors).length) return
     submissionRef.current = true
+    submitButton.current?.focus()
     setSubmitting(true)
     try {
       const user = role === 'admin' ? await login({ username, password }) : await loginTeacher({ teacherCode, pin })
@@ -59,10 +60,11 @@ export default function Login({ onLogin, sessionMessage = '' }) {
       navigate(`/${user.role}/dashboard`, { replace: true })
     } catch (error) {
       const text = error.message || 'Belum berhasil masuk. Silakan coba kembali.'
-      setMessage(text)
       if (error.status === 401) {
         const field = role === 'admin' ? 'password' : 'pin'
         setErrors({ [field]: text })
+      } else {
+        setMessage(text)
       }
     } finally {
       submissionRef.current = false
@@ -126,14 +128,18 @@ export default function Login({ onLogin, sessionMessage = '' }) {
               <span>Ingat saya</span>
             </label>}
             {role === 'admin' && <p id="remember-help" className="sr-only">Hanya mengingat username pada perangkat ini, bukan password atau sesi masuk.</p>}
-            <div className="login-feedback" aria-live="assertive" aria-atomic="true">
-              {(message || sessionMessage) && <p className="login-error">{message || sessionMessage}</p>}
+            <div className="login-feedback">
+              {hasFieldErrors && <p className="login-error">Belum berhasil masuk. Periksa kolom yang ditandai.</p>}
+              <div aria-live="assertive" aria-atomic="true">
+                {generalMessage && <p className="login-error">{generalMessage}</p>}
+              </div>
             </div>
-            <Button className="login-submit" type="submit" loading={submitting} loadingText="Memproses...">
+            <Button ref={submitButton} className="login-submit" type="submit" aria-label="Masuk"
+              loading={submitting} loadingText="Memproses..." keepFocusWhileLoading>
               <span>Masuk</span>
             </Button>
-            <p className="sr-only" role="status">{submitting ? 'Sedang memproses autentikasi.' : ''}</p>
           </form>
+          <p className="sr-only" role="status">{submitting ? 'Sedang memproses autentikasi.' : ''}</p>
           <p className="login-help login-contact">Kesulitan masuk? Hubungi admin.</p>
         </section>
       </div>

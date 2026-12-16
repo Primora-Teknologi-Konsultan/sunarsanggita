@@ -6,7 +6,7 @@ export default function LoginField({ id, label, error, helper, children, ...prop
       <label className="sr-only" htmlFor={id}>{label}</label>
       <div className="login-field">
         <Input id={id} className="login-input" aria-invalid={Boolean(error)}
-          aria-describedby={[helper && `${id}-help`, error && `${id}-error`].filter(Boolean).join(' ') || undefined} {...props} />
+          aria-describedby={error ? `${id}-error` : helper ? `${id}-help` : undefined} {...props} />
         {children}
       </div>
       {helper && <p className="login-help" id={`${id}-help`}>{helper}</p>}

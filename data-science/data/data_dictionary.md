@@ -20,8 +20,8 @@ Sumber: 7 sheet per hari (Senin s.d. Minggu).
 | `jam_mulai`, `jam_selesai` | teks `HH:MM` | Kosong bila sel waktu tidak terbaca |
 | `mulai_menit`, `selesai_menit` | int | Menit sejak 00:00 (untuk perhitungan) |
 | `durasi_menit` | int | `selesai - mulai` |
-| `durasi_diasumsikan` | bool | True bila sel hanya berisi jam mulai; durasi diisi 60 menit |
-| `waktu_ada_revisi` | bool | True bila sel waktu memuat teks dalam kurung, mis. "(majukan ke 15.00)" |
+| `durasi_diasumsikan` | bool | True bila sel hanya berisi jam mulai tanpa durasi; durasi diisi 60 menit. Durasi dalam kurung, mis. "(1 Jam)", dipakai langsung |
+| `waktu_ada_revisi` | bool | True bila sel waktu memuat catatan dalam kurung selain durasi, mis. "(majukan ke 15.00)" |
 | `pengajar` | teks | Nama pengajar setelah normalisasi (spasi, huruf, alias `Yopie`→`Yopi`) |
 | `instrumen` | teks | Keyboard, Piano, Drum, Gitar, Biola, Vokal, Rindik, atau `Tidak diketahui` |
 | `jenis_lokasi` | teks | `STUDIO`, `VISIT`, `TIDAK_DIKETAHUI` |
@@ -82,9 +82,10 @@ Pesan orang tua buatan dari template (bukan pesan asli). Nama di dalam teks adal
 | `id` | `SYN-xxxx` |
 | `teks` | Pesan, dengan variasi gaya chat (huruf kecil, tanpa tanda baca, singkatan) |
 | `intent` | `daftar`, `jadwal_ulang`, `izin_batal`, `tanya_jadwal`, `lainnya` |
+| `subtopik` | Kelompok konsep di dalam intent, mis. `pindah_jam`, `guru`, `biaya_les` (daftar lengkap di `scripts/make_intent_dataset.py`) |
 | `template_id` | Template asal |
 | `sumber` | Selalu `sintetis` |
-| `split` | `train`/`test`. Dibagi **per template**: semua variasi satu template ada di sisi yang sama, sehingga model diuji pada pola kalimat yang belum pernah dilihat. |
+| `split` | `train`/`test`. Dibagi **per template**: semua variasi satu template ada di sisi yang sama, sehingga model diuji pada pola kalimat yang belum pernah dilihat. Satu template per subtopik masuk `test` (sekitar 30% template), sehingga tiap subtopik ada di train dan test. |
 
 **Keterbatasan:** variasi bahasa terbatas pada template; belum mencakup bahasa Bali, typo berat, atau pesan yang memuat dua maksud. Sebaiknya dilengkapi dengan pesan asli yang sudah dianonimkan bila PIC mengizinkan.
 

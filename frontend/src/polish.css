@@ -22,19 +22,14 @@ button { font-weight: 600; }
 .app-dialog-overlay[data-state='closed'] { animation: ui-overlay-out 270ms var(--ui-ease) both; pointer-events: none; }
 .app-dialog-content:not(.admin-navigation-drawer)[data-state='open'] { animation: ui-modal-in 200ms var(--ui-ease) both; }
 .app-dialog-content:not(.admin-navigation-drawer)[data-state='closed'] { animation: ui-modal-out 180ms var(--ui-ease) both; pointer-events: none; }
-.admin-navigation-drawer {
-  transform: translateX(-100%); translate: none;
-  transition: transform 270ms var(--ui-ease);
-}
-.admin-navigation-drawer[data-state='open'] { transform: translateX(0); animation: ui-drawer-in 270ms var(--ui-ease) both; }
-.admin-navigation-drawer[data-state='closed'] { transform: translateX(-100%); animation: ui-drawer-exit-presence 270ms linear; pointer-events: none; }
+.admin-navigation-drawer[data-state='open'] { animation: ui-drawer-in 270ms var(--ui-ease) both; }
+.admin-navigation-drawer[data-state='closed'] { animation: ui-drawer-out 270ms var(--ui-ease) both; pointer-events: none; }
 @keyframes ui-overlay-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ui-overlay-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes ui-modal-in { from { opacity: 0; scale: .985; } to { opacity: 1; scale: 1; } }
 @keyframes ui-modal-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .985; } }
 @keyframes ui-drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
-/* A presence signal gives the translateX transition time to finish before unmount. */
-@keyframes ui-drawer-exit-presence { from { outline-color: transparent; } to { outline-color: transparent; } }
+@keyframes ui-drawer-out { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 
 .loading-spinner { flex-shrink: 0; color: currentColor; animation: ui-spinner 850ms linear infinite; }
 @keyframes ui-spinner { to { rotate: 360deg; } }

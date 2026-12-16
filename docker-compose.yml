@@ -1,6 +1,6 @@
 # Production stack on VPS primo, deployed by .github/workflows/deploy.yml.
 # Values come from the GitHub Environment "production" (secrets + variables).
-# Routing goes through Coolify's Traefik (network "coolify"): /api -> api, everything else -> web.
+# Routing goes through Coolify's Traefik (network "coolify"): /api -> api, /analitik -> dashboard (basic auth), everything else -> web.
 name: sunarsanggita
 
 x-database-url: &database-url postgresql://${POSTGRES_USER:-sunar}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@sunarsanggita-db:5432/${POSTGRES_DB:-sunar_sanggita}?schema=public
@@ -31,6 +31,7 @@ services:
       target: migrate
     environment:
       DATABASE_URL: *database-url
+      NODE_ENV: production
     depends_on:
       postgres:
         condition: service_healthy
@@ -91,6 +92,29 @@ services:
       traefik.http.routers.ssg-http.entrypoints: http
       traefik.http.routers.ssg-http.middlewares: ssg-https
       traefik.http.middlewares.ssg-https.redirectscheme.scheme: https
+    restart: unless-stopped
+
+  # Dasbor analitik tim DS (Streamlit) di https://APP_DOMAIN/analitik, dilindungi basic auth.
+  # Data: database aplikasi lewat role baca-saja ssg_dashboard (data-science/scripts/dashboard_readonly_role.sql).
+  # Bila DASHBOARD_DATABASE_URL kosong atau database tidak terjangkau, dasbor memakai CSV anonim bawaan repo.
+  dashboard:
+    build:
+      context: ./data-science
+      dockerfile: dashboard/Dockerfile
+    environment:
+      # postgresql://ssg_dashboard:<password>@sunarsanggita-db:5432/sunar_sanggita (bukan user utama "sunar")
+      DASHBOARD_DATABASE_URL: ${DASHBOARD_DATABASE_URL:-}
+    networks: [default, coolify]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: coolify
+      traefik.http.routers.ssg-dashboard.rule: Host(`${APP_DOMAIN}`) && PathPrefix(`/analitik`)
+      traefik.http.routers.ssg-dashboard.entrypoints: https
+      traefik.http.routers.ssg-dashboard.tls.certresolver: letsencrypt
+      traefik.http.routers.ssg-dashboard.middlewares: ssg-dashboard-auth
+      # Format htpasswd "user:hash" (bcrypt), dari secret DASHBOARD_BASIC_AUTH.
+      traefik.http.middlewares.ssg-dashboard-auth.basicauth.users: ${DASHBOARD_BASIC_AUTH:?set DASHBOARD_BASIC_AUTH}
+      traefik.http.services.ssg-dashboard.loadbalancer.server.port: "8501"
     restart: unless-stopped
 
 volumes:

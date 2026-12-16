@@ -120,7 +120,7 @@ MIN-003,Minggu,6,08:00,09:00,480,540,60,True,False,Rai,Gitar,STUDIO,Soka,REGULER
 MIN-004,Minggu,6,09:00,10:00,540,600,60,True,False,Rudi,Rindik,STUDIO,Soka,REGULER,False,1,Fed4d46993c,True,False
 MIN-005,Minggu,6,09:00,10:00,540,600,60,True,False,Wiguna,Keyboard,STUDIO,Soka,REGULER,False,1,F3d1457ef20,True,True
 MIN-006,Minggu,6,09:00,10:00,540,600,60,True,False,Andi,Drum,STUDIO,Soka,REGULER,False,1,Fa81e53d671,True,False
-MIN-007,Minggu,6,10:00,11:00,600,660,60,True,True,Agung,Drum,STUDIO,Soka,REGULER,False,2,F9cfe438ee6,True,False
+MIN-007,Minggu,6,10:00,11:00,600,660,60,False,False,Agung,Drum,STUDIO,Soka,REGULER,False,2,F9cfe438ee6,True,False
 MIN-008,Minggu,6,10:00,12:00,600,720,120,False,False,Wiguna,Keyboard,STUDIO,Soka,REGULER,False,2,Fb5d39ce4e0,True,False
 MIN-009,Minggu,6,10:00,11:00,600,660,60,True,False,Rudi,Vokal,STUDIO,Soka,REGULER,False,1,F8c95484b13,True,False
 MIN-010,Minggu,6,11:00,12:00,660,720,60,True,False,Dede,Keyboard,STUDIO,Subita,REGULER,False,1,Ffd38ce19eb,True,False

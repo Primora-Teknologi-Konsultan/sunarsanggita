@@ -85,6 +85,13 @@ export default function Studios() {
       return result
     }
   }
+  function recordChanged(studioId, updated) {
+    list.accept(previous => (previous || []).flatMap(row => row.id === studioId ? (updated ? [updated] : []) : [row]))
+    // This list and the studio selectors on other routes use the same GET catalog.
+    void list.load({ keepData: true })
+    void branches.load({ keepData: true })
+    toast.success(updated ? (updated.isActive ? 'Studio berhasil diaktifkan kembali.' : 'Studio berhasil dinonaktifkan.') : 'Studio berhasil dihapus permanen.')
+  }
   const pagination = paginateItems(filterStudios(studios, search), page, 10)
   function handleAction(type, studioId, trigger) {
     detailTriggerRef.current = trigger
@@ -111,6 +118,6 @@ export default function Studios() {
       {list.data && <StudioTable pagination={pagination} onPageChange={setPage} onAction={handleAction} emptyMessage={!studios.length ? 'Belum ada studio yang terdaftar.' : undefined} />}
     </section>
     {addOpen && <AddStudioDialog onSave={saveStudio} onOpenChange={setAddOpen} returnFocusRef={addButtonRef} branchNotice={branchNotice} saveBlocked={branches.status !== 'success' || !policy.branch} />}
-    {pendingAction && <StudioRecordDialog key={pendingAction.studioId} {...pendingAction} onSave={updateStudioData} returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
+    {pendingAction && <StudioRecordDialog key={pendingAction.studioId} {...pendingAction} onSave={updateStudioData} onRecordChanged={recordChanged} returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
   </div>
 }

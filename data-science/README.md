@@ -50,7 +50,11 @@ data-science/
 │   ├── validasi_data.md         # dihasilkan otomatis
 │   ├── uji_statistik.md         # dihasilkan otomatis oleh uji_statistik.R
 │   └── figures/
-└── tests/test_ssg_data.py
+└── tests/                       # pytest; dijalankan juga di CI (job data-science)
+    ├── test_ssg_data.py         # parser
+    ├── test_pipeline.py         # build_all dengan Excel sintetis, cek PII, beban & bentrok guru, split intent
+    ├── test_dashboard.py        # smoke test dasbor (Streamlit AppTest)
+    └── test_db.py               # mode database: query, zona waktu, role baca-saja (butuh Postgres tes)
 ```
 
 ## Cara menjalankan
@@ -66,7 +70,7 @@ pip install -r requirements.txt
 # Buat file .env (tidak di-commit) berisi:
 #    DS_SALT=<teks acak panjang>        # salt anonimisasi; minta ke anggota DS agar ID konsisten
 #    SSG_SOURCE=<path file .xlsx>       # ekspor spreadsheet (File > Download > Microsoft Excel), simpan DI LUAR repo
-python tests/test_ssg_data.py
+python -m pytest -q tests          # tidak butuh .env maupun Excel asli
 python scripts/make_intent_dataset.py
 streamlit run dashboard/app.py
 ```
@@ -93,17 +97,24 @@ Tidak perlu Google Drive. Buka notebook di Colab (*File > Upload notebook*), lal
 - Notebook 01 memakai `DS_SALT` dari menu **Secrets** (ikon kunci). Bila secret tidak ada, notebook memintanya lewat input tersembunyi yang tidak tersimpan di output. `DS_SALT` yang dikosongkan diganti salt acak: cukup untuk mencoba, tetapi ID siswa tidak cocok dengan `data/clean` di repo.
 - Hasil (CSV, grafik, laporan) tersimpan di `/content/data-science` dan hilang saat runtime berhenti. Unduh lewat panel Files bila perlu. Data yang akan di-commit sebaiknya dihasilkan dari notebook 01 di lokal.
 
-Dasbor Streamlit tidak berjalan di Colab. Jalankan secara lokal atau deploy ke Streamlit Community Cloud.
+Dasbor Streamlit tidak berjalan di Colab. Jalankan secara lokal, atau lihat versi yang ter-deploy di VPS.
 
-### Deploy dasbor (Streamlit Community Cloud)
+### Deploy dasbor (VPS, bersama aplikasi utama)
 
-1. Jalankan `python scripts/check_pii.py`, lalu commit dan push folder `data-science/` ke GitHub.
-2. Masuk ke [share.streamlit.io](https://share.streamlit.io) dengan akun GitHub dan beri akses ke organisasi repo.
-3. **Create app**: pilih repo dan branch, lalu isi *Main file path* `data-science/dashboard/app.py`. Dependensi dibaca dari `data-science/dashboard/requirements.txt`.
-4. *Advanced settings*: Python 3.12 atau 3.13. *Secrets* (opsional, agar ID hasil unggahan konsisten): `DS_SALT = "<salt>"`.
-5. Atur siapa yang boleh melihat aplikasi (publik, atau hanya email yang diundang).
+Dasbor ikut stack produksi sebagai service `dashboard` di `docker-compose.yml` (image: `dashboard/Dockerfile`) dan di-deploy oleh `.github/workflows/deploy.yml` setiap push ke `main`. Alamatnya `https://<APP_DOMAIN>/analitik`, dilindungi basic auth Traefik.
 
-Dasbor membaca `data/clean/` yang ikut di-commit. Untuk memperbarui angka, jalankan ulang pipeline lalu push, atau unggah Excel lewat panel kiri (diproses di memori, tidak disimpan). Untuk disematkan di web tim: `<iframe src="https://<nama-app>.streamlit.app/?embed=true">`.
+Sekali saja sebelum merge ke `main`: buat secret `DASHBOARD_BASIC_AUTH` di GitHub Environment `production` berisi baris htpasswd bcrypt, mis. hasil `htpasswd -nbB admin '<password>'` atau `python -c "import bcrypt; print('admin:' + bcrypt.hashpw(b'<password>', bcrypt.gensalt()).decode())"`. Tanpa secret ini `docker compose` menolak jalan dan deploy gagal (sengaja, agar dasbor tidak pernah terbuka tanpa login).
+
+- Image hanya berisi file di whitelist `.dockerignore` (`src/`, `dashboard/`, `data/clean/`, `reports/validasi_data.md`). `.env` dan Excel mentah tidak ikut.
+- **Sumber data**: database aplikasi, atau CSV `data/clean/` bawaan repo bila database tidak diset. Bila database tidak terjangkau, dasbor menampilkan pesan dan memakai CSV.
+- **Mode database** membaca satu minggu (Senin-Minggu, WITA) yang dipilih di panel kiri, di-cache 5 menit. Query ada di `src/ssg_data.py` (`_DB_QUERIES`, `load_db`) dan hanya memakai kolom non-pribadi.
+- Menyalakan mode database (sekali, oleh admin VPS):
+  1. Buat role baca-saja dengan hak akses per kolom (tidak bisa membaca nama, nomor WA, alamat, catatan, password):
+     `docker compose exec -T postgres psql -U sunar -d sunar_sanggita -v password='<password>' < data-science/scripts/dashboard_readonly_role.sql`
+  2. Isi secret `DASHBOARD_DATABASE_URL` di Environment `production`: `postgresql://ssg_dashboard:<password>@sunarsanggita-db:5432/sunar_sanggita`, lalu deploy ulang.
+  3. Jalankan ulang langkah 1 bila `_DB_QUERIES` memakai kolom baru.
+- Tes mode database (`tests/test_db.py`) memakai Postgres sekali pakai dengan migrasi backend, tidak pernah database produksi. Di CI otomatis; di lokal set `SSG_TEST_DATABASE_URL` ke database yang namanya memuat `test` (tabelnya dikosongkan).
+- Cek lokal dengan flag yang sama seperti di image: `streamlit run dashboard/app.py --server.baseUrlPath=analitik`, lalu buka `http://localhost:8501/analitik`.
 
 ## Privasi (wajib)
 
@@ -117,8 +128,8 @@ Dasbor membaca `data/clean/` yang ikut di-commit. Untuk memperbarui angka, jalan
 | Untuk | File | Cara pakai |
 |---|---|---|
 | Backend | `data/clean/*.csv`, `data/data_dictionary.md` | Bahan import/seed setelah schema direvisi (issue #2). Nomor HP sudah dinormalisasi di pipeline, tetapi CSV tidak memuat nomor asli. Untuk import data nyata, jalankan `src/ssg_data.py` di lingkungan admin dengan Excel mentah. |
-| Gen AI | `data/intent/intent_dataset.csv` | Latih dengan `split == "train"`, uji dengan `split == "test"`. Kolom `template_id` menjamin tidak ada kebocoran template. |
-| Admin / PIC | Dasbor Streamlit | Unggah Excel jadwal terbaru di panel kiri untuk memperbarui angka. |
+| Gen AI | `data/intent/intent_dataset.csv` | Latih dengan `split == "train"`, uji dengan `split == "test"`. Kolom `template_id` menjamin tidak ada kebocoran template. Versi terbaru: 479 train / 218 test, dengan kolom baru `subtopik`. |
+| Admin / PIC | Dasbor Streamlit | Angka mengikuti database aplikasi; pilih minggu di panel kiri. |
 
 ## Pemetaan checklist Data Science
 
@@ -130,9 +141,9 @@ Dasbor membaca `data/clean/` yang ikut di-commit. Untuk memperbarui angka, jalan
 | Analisis menjawab pertanyaan | `notebooks/02_analysis.ipynb`, `reports/uji_statistik.md` |
 | Temuan dan rekomendasi | `reports/temuan_rekomendasi.md` |
 | Data siap pakai + penjelasan | `data/clean/`, `data/data_dictionary.md`, bagian "Hasil untuk tim lain" |
-| Cek ketepatan data | `reports/validasi_data.md`, `reports/uji_statistik.md` (cek silang + uji signifikansi), `tests/test_ssg_data.py`, `scripts/check_pii.py` |
-| *Opsional:* dasbor interaktif, indikator + filter, unggah file | `dashboard/app.py` |
+| Cek ketepatan data | `reports/validasi_data.md`, `reports/uji_statistik.md` (cek silang + uji signifikansi), `tests/` (pytest, jalan di CI), `scripts/check_pii.py` |
+| *Opsional:* dasbor interaktif, indikator + filter | `dashboard/app.py` (sumber: database aplikasi, atau CSV) |
 | *Opsional:* data primer diprioritaskan | Analisis memakai spreadsheet UMKM; data sintetis hanya untuk dataset intent dan diberi label |
 | *Opsional:* dataset untuk model AI, pelabelan, kamus data, split tanpa kebocoran | `data/intent/`, `scripts/make_intent_dataset.py` |
-| *Opsional:* model prediksi, evaluasi pada data uji, perbandingan model | `notebooks/03_churn_model.ipynb` |
-| *Opsional:* integrasi dasbor ke web | Belum: perlu disepakati dengan tim Full-stack (link atau embed) |
+| *Opsional:* model prediksi, evaluasi pada data uji, perbandingan model, feature engineering + evaluasi pengaruhnya | `notebooks/03_churn_model.ipynb` (bagian "Evaluasi feature engineering": ablation 25 fold) |
+| *Opsional:* integrasi dasbor ke web | Sebagian: dasbor di-deploy di `/analitik` pada domain aplikasi (service `dashboard`); tautan/menu dari frontend admin belum |

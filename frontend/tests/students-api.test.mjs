@@ -15,11 +15,16 @@ try {
   const raw = { id: uuid(1), name: 'Siswa Fixture', whatsapp: null, guardianId: guardian.id, guardian, status: 'AKTIF', nickname: 'Preserve', notes: 'Keep notes', instruments: [{ instrument: catalog[0], isPrimary: true }] }
   let guardians = [guardian], failStudent = false, guardianRace = false, guardianTimeout = false, studentTimeout = false, empty = false
   const calls = []
+  let deleteResponse = 204
   setAccessToken('fixture-access-token')
   api.defaults.adapter = async (config) => {
     assert.equal(config.headers.get('Authorization'), 'Bearer fixture-access-token')
     calls.push({ method: config.method, url: config.url, body: config.data ? JSON.parse(config.data) : null })
     const reject = (status, message) => { throw Object.assign(new Error(message), { config, response: { status, data: { success: false, message }, config } }) }
+    if (config.method === 'delete') {
+      if (deleteResponse === 409) reject(409, 'Siswa memiliki riwayat pendaftaran; ubah status menjadi NONAKTIF')
+      return { config, status: deleteResponse, headers: {}, data: '' }
+    }
     let data
     if (config.url === '/guardians' && config.method === 'get') data = guardians
     else if (config.url.startsWith('/guardians/') && config.method === 'get') data = guardians.find((row) => row.id === config.url.split('/').at(-1)) || guardian
@@ -126,5 +131,31 @@ try {
   assert.ok(!markup.includes('name="guardianName"'))
   assert.ok(!markup.includes('name="status"'))
   console.log('PASS semantic radio group, linked optional/required fields, associated errors, hidden guardian controls absent, no new status-management UI')
+  const actionCalls = calls.length
+  deleteResponse = 409
+  await assert.rejects(service.deleteStudent(student.id), error => {
+    assert.match(service.studentActionError(error, 'delete').error, /riwayat pendaftaran/)
+    assert.match(service.studentActionError(error, 'delete').error, /Data siswa tetap tersimpan/)
+    return error.response.status === 409
+  })
+  assert.deepEqual(calls.slice(actionCalls), [{ method: 'delete', url: '/students/' + student.id, body: null }])
+  deleteResponse = 200
+  await assert.rejects(service.deleteStudent(student.id), /belum dapat dipastikan/)
+  deleteResponse = 204
+  await service.deleteStudent(student.id)
+  assert.deepEqual(calls.at(-1), { method: 'delete', url: '/students/' + student.id, body: null })
+  const inactive = await service.deactivateStudent(student.id, '  Alasan fixture  ')
+  assert.deepEqual(calls.at(-1), { method: 'patch', url: '/students/' + student.id, body: { status: 'NONAKTIF', statusReason: 'Alasan fixture' } })
+  assert.deepEqual(inactive, { ...student, status: 'NONAKTIF' })
+  await service.deactivateStudent(student.id, ' ')
+  assert.deepEqual(calls.at(-1).body, { status: 'NONAKTIF' })
+  assert.deepEqual(await service.reactivateStudent(student.id), student)
+  assert.deepEqual(calls.at(-1), { method: 'patch', url: '/students/' + student.id, body: { status: 'AKTIF' } })
+  const invalidActionCalls = calls.length
+  await assert.rejects(service.deactivateStudent(student.id, 'a'.repeat(2001)), /2.000/)
+  await assert.rejects(service.deleteStudent('invalid-id'), /Identitas/)
+  assert.equal(calls.length, invalidActionCalls)
+  assert.equal(service.studentActionError({ response: { status: 500 } }, 'deactivate').uncertain, true)
+  console.log('PASS authorized DELETE 204 without JSON, no automatic PATCH on conflict, and minimal NONAKTIF payload with optional reason and relations preserved')
   clearAccessToken()
 } finally { await server.close() }

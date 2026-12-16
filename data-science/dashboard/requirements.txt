@@ -1,6 +1,6 @@
 # Untuk Streamlit Community Cloud: requirements dicari di folder entrypoint dulu, lalu root repo.
 # Hanya library yang dipakai dasbor (tanpa scikit-learn/matplotlib) agar build cepat.
 pandas>=2.2
-openpyxl>=3.1
 streamlit>=1.50
 plotly>=5.20
+psycopg[binary]>=3.2

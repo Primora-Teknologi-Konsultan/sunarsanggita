@@ -3,7 +3,14 @@
 .student-detail-avatar { display: grid; place-items: center; flex-shrink: 0; width: 86px; height: 86px; background: #e0dff9; border-radius: 50%; color: #5145ef; }
 .student-identity-card h3 { min-width: 0; margin: 0; font-size: 26px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .detail-student-dialog .student-detail-list { padding: 0; margin-top: 32px; gap: 20px; }
-.detail-student-dialog .student-detail-footer { margin-top: 58px; }
+.detail-student-dialog .student-detail-footer { margin-top: 36px; }
+.student-record-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+.student-action-dialog textarea { width: 100%; min-height: 5rem; resize: vertical; padding: .75rem; border: 1px solid #cbd5e1; border-radius: .875rem; font: inherit; }
+.student-action-dialog textarea:focus-visible { outline: 3px solid #5666f1; outline-offset: 2px; }
+.student-action-dialog .schedule-dialog-description, .student-action-dialog .schedule-form-error { overflow-wrap: anywhere; }
+@media (max-width: 550px) {
+  .student-record-actions > button { flex: 1 1 10rem; }
+}
 @media (max-height: 740px) {
   .detail-student-dialog .student-detail-footer { margin-top: 36px; }
 }
