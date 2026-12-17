@@ -4,6 +4,14 @@ Proyek Capstone Asah 2026 untuk Sunar Sanggita Music, UMKM les musik modern dan 
 
 Jadwal les saat ini dikelola manual lewat WhatsApp dan Google Sheets, sehingga bisa terjadi jadwal ganda dan kelebihan kapasitas ruangan. Aplikasi web ini mengelola jadwal dengan validasi bentrok dan kuota, mencatat konfirmasi dan pengingat, serta menyediakan dashboard pengajar yang dapat dipakai dengan screen reader. Pengguna utamanya admin operasional dan pengajar, yang sebagian besar penyandang disabilitas netra.
 
+## Masalah yang diselesaikan model AI
+
+- **Pengguna sasaran:** admin operasional Sunar Sanggita yang menerima pesan WhatsApp dari orang tua atau murid, serta pengajar yang memeriksa jadwalnya.
+- **Sebelum ada solusi:** jadwal dikelola manual lewat WhatsApp dan Google Sheets. Sehari sebelum jadwal (H-1), admin mengingatkan dan mengonfirmasi apakah murid akan hadir. Admin sering lupa melakukannya.
+- **Solusi:** sistem menjadwalkan pengingat otomatis sehingga tidak bergantung pada ingatan admin (pengiriman ke WhatsApp memerlukan WAHA). Model AI mengelompokkan pesan balasan menjadi `daftar`, `izin_batal`, `jadwal_ulang`, `tanya_jadwal`, atau `lainnya`, lalu menandai pesan yang perlu diperiksa admin. Hasil klasifikasi tersimpan di database dan belum ditampilkan di aplikasi web.
+- **Konfirmasi kehadiran:** balasan "hadir" dari wali otomatis mengubah status konfirmasi, bila hanya satu jadwal dalam 48 jam menunggu jawaban. Bagian ini memakai pencocokan kata, bukan model AI.
+- **Fitur Generative AI:** `ai-service` menyediakan ringkasan jadwal harian lewat OpenAI API (`POST /ai/schedule-summary`). Endpoint ini belum dipanggil oleh aplikasi web.
+
 ## Struktur proyek
 
 | Folder | Isi | Teknologi | Dokumentasi |
@@ -24,6 +32,21 @@ Jadwal les saat ini dikelola manual lewat WhatsApp dan Google Sheets, sehingga b
 Tautan unduh (Google Drive): **BELUM DIISI**
 
 Model intent dimuat otomatis oleh `ai-service` (variabel `MODEL_PATH`, default `artifacts/intent_model.joblib`). Jika mengunduh dari Drive, letakkan file pada lokasi di atas. File `.pkl` butuh `scikit-learn==1.9.1`; muat hanya file dari repo ini.
+
+## Sumber data, library, dan layanan
+
+| Sumber | Dipakai untuk | Keterangan |
+| --- | --- | --- |
+| Spreadsheet jadwal Sunar Sanggita | Analisis data science dan dasbor | Data asli UMKM, disamarkan sebelum masuk repo; izin lisan dari pemilik |
+| `ai-service/data/intent_dataset.csv` | Melatih dan menguji model intent | Data sintetis buatan tim |
+| `data-science/data/raw/`, `processed/` | Model kehadiran dan konversi trial | Data dummy buatan tim |
+| OpenAI API | Ringkasan jadwal | Layanan berbayar, perlu `OPENAI_API_KEY` |
+| WAHA | Pengiriman pesan WhatsApp | Opsional |
+| scikit-learn, pandas, NumPy, SciPy, joblib | Model ML | Open source |
+| FastAPI, Pydantic, Uvicorn, OpenAI Python SDK | `ai-service` | Open source |
+| Express, Prisma, Joi, PostgreSQL | `backend` | Open source |
+| React, Vite, Tailwind CSS, Radix UI, shadcn/ui, Axios | `frontend` | Open source |
+| Streamlit, Plotly, Matplotlib, openpyxl | Dasbor dan analisis | Open source |
 
 ## Setup environment
 
