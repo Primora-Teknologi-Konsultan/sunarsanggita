@@ -6,6 +6,10 @@ type AiResponse = Record<string, unknown>;
 export type IntentClassification = {
   classification: string;
   model: string | null;
+  confidence: number | null;
+  isOutOfDomain: boolean;
+  needsManualReview: boolean;
+  suggestedAction: string | null;
 };
 
 const pickString = (payload: AiResponse, keys: string[]): string | null => {
@@ -27,7 +31,7 @@ export const aiService = {
       "Content-Type": "application/json",
     };
     if (env.aiServiceToken) {
-      headers.Authorization = `Bearer ${env.aiServiceToken}`;
+      headers["X-Internal-Key"] = env.aiServiceToken;
     }
 
     const response = await fetch(`${env.aiServiceBaseUrl}${env.aiServiceClassifyPath}`, {
@@ -51,7 +55,20 @@ export const aiService = {
       throw new Error("Respons AI service tidak memuat label klasifikasi");
     }
 
-    const model = pickString(payload, ["model", "model_name", "modelVersion", "version"]);
-    return { classification, model };
+    const model = pickString(payload, ["model_name", "model", "modelVersion", "version"]);
+    const confidence = typeof payload.confidence === "number" && Number.isFinite(payload.confidence)
+      ? payload.confidence
+      : null;
+    const isOutOfDomain = Boolean(payload.is_out_of_domain);
+    const needsManualReview = Boolean(payload.needs_manual_review);
+    const suggestedAction = pickString(payload, ["suggested_action", "suggestedAction"]);
+    return {
+      classification,
+      model,
+      confidence,
+      isOutOfDomain,
+      needsManualReview,
+      suggestedAction,
+    };
   },
 };
