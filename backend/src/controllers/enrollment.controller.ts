@@ -45,6 +45,9 @@ export const enrollmentController = {
     const data = await prisma.$transaction(async (tx) => {
       const result = await tx.enrollment.update({ where: { id }, data: { confirmationStatus } });
       if (confirmationStatus === ConfirmationStatus.DIBATALKAN && current.confirmationStatus !== ConfirmationStatus.DIBATALKAN) {
+        await tx.notification.deleteMany({
+          where: { enrollmentId: id, type: NotificationType.PENGINGAT, status: "TERJADWAL" },
+        });
         const studentContact = current.student.guardian?.whatsapp ?? current.student.whatsapp;
         if (studentContact) await tx.notification.create({
           data: {

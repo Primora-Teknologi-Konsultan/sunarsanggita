@@ -308,11 +308,16 @@ describe("Scheduling business rules", () => {
       expect(attendance.status).toBe(200);
       expect(attendance.body.data.attendanceStatus).toBe("HADIR");
 
+      const pendingReminders = { where: { enrollmentId: enrollmentIds[0], type: "PENGINGAT" as const, status: "TERJADWAL" as const } };
+      expect(await prisma.notification.count(pendingReminders)).toBeGreaterThan(0);
+
       const cancellation = await request(app)
         .patch(`/api/enrollments/${enrollmentIds[0]}/confirmation`)
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ confirmationStatus: "DIBATALKAN" });
       expect(cancellation.status).toBe(200);
+      // Pengingat yang belum terkirim tidak boleh sampai ke wali/pengajar setelah pembatalan.
+      expect(await prisma.notification.count(pendingReminders)).toBe(0);
 
       const forbiddenReactivation = await request(app)
         .patch(`/api/enrollments/${enrollmentIds[0]}/confirmation`)
