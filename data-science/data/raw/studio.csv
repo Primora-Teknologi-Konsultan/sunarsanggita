@@ -1,0 +1,4 @@
+id,id_cabang,nama_studio,alamat,kapasitas_maks,is_active,created_at,updated_at
+233ea18b-ca97-4371-ba51-51731e512c3a,06ce14c8-3158-44a4-b6a0-04674d81a0d2,Soka,Alamat Dummy Studio Soka,6,True,2025-06-01T09:00:00+08:00,2025-06-01T09:00:00+08:00
+6efab8db-f0a2-4fd3-acb9-d94610c2b4a1,22389617-c344-498d-afbf-4ce3e3535610,Subita,Alamat Dummy Studio Subita,4,True,2025-06-01T09:00:00+08:00,2025-06-01T09:00:00+08:00
+89346311-6daa-4ff8-bc93-1872f795a3e4,f5734c2a-c309-42c2-9f79-55b3be36c25a,Kerobokan,Alamat Dummy Studio Kerobokan,4,True,2025-06-01T09:00:00+08:00,2025-06-01T09:00:00+08:00
