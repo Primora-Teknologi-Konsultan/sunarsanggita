@@ -11,6 +11,7 @@ nama dan nomor diganti ID hasil hash ber-salt, catatan bebas diganti penanda boo
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 from pathlib import Path
@@ -23,7 +24,6 @@ BRANCHES = ["Soka", "Subita", "Kerobokan", "Tabanan", "Jakarta", "Surabaya"]
 DEFAULT_DURATION_MIN = 60  # dipakai bila sel waktu hanya berisi jam mulai
 MAX_EMPTY_GAP = 8  # jeda baris kosong yang menandai akhir tabel jadwal di sheet per hari
 
-TEACHER_ALIASES = {"yopie": "Yopi", "pak anto": "Anto", "kak dede": "Dede"}
 INSTRUMENT_ALIASES = {
     "piano": "Piano", "keyboard": "Keyboard", "piano/keyboard": "Keyboard",
     "gitar": "Gitar", "drum": "Drum", "biola": "Biola", "vokal": "Vokal", "rindik": "Rindik",
@@ -34,11 +34,6 @@ INSTRUMENT_ALIASES = {
 TRIAL_RESULT = {
     "lanjut": "LANJUT", "tidak lanjut": "TIDAK_LANJUT",
     "belum konfirmasi": "BELUM_KONFIRMASI", "trial": "MASIH_TRIAL",
-}
-# Rekap jam guru historis dari SOP BAB 10.3 (periode tidak disebutkan; hanya pembanding audit).
-SOP_TEACHER_HOURS = {
-    "Andi": 24, "Dede": 14, "Wiguna": 42, "Yopi": 3, "Rai": 40, "Aris": 12,
-    "Agung": 31, "Nada": 12, "Rudi": 30, "Wawan": 2,
 }
 
 _TIME_RE = re.compile(r"(\d{1,2})[.:](\d{2})")
@@ -122,15 +117,42 @@ def normalize_phone(value) -> str:
     return digits if 10 <= len(digits) <= 15 else ""
 
 
+def _teacher_map() -> dict:
+    """Alias, kode, dan rekap jam SOP pengajar dari file JSON di luar repo (SSG_TEACHER_MAP).
+
+    Isi: {"alias": {"ejaan kecil": "Nama"}, "kode": {"Nama": "G01"}, "jam_sop": {"G01": 24}}.
+    Kosong bila variabel tidak diset (tes, dasbor).
+    """
+    ref = _env_value("SSG_TEACHER_MAP")
+    if not ref:
+        return {"alias": {}, "kode": {}, "jam_sop": {}}
+    return json.loads(Path(ref).read_text(encoding="utf-8"))
+
+
+def require_teacher_map() -> None:
+    """Dipanggil sebelum mengolah Excel asli: tanpa peta, nama asli akan tertulis ke data dan laporan."""
+    if not _teacher_map()["kode"]:
+        raise RuntimeError("SSG_TEACHER_MAP belum diset. Isi di data-science/.env dengan path file peta pengajar (di luar repo).")
+
+
 def normalize_teacher(value) -> str:
     text = clean_text(value)
     if not text:
         return "Tidak diketahui"
-    return TEACHER_ALIASES.get(text.lower(), text.title())
+    teachers = _teacher_map()
+    if not teachers["kode"]:
+        return text.title()
+    codes = []
+    for part in text.split("/"):
+        name = teachers["alias"].get(part.strip().lower(), part.strip().title())
+        if name not in teachers["kode"]:
+            raise RuntimeError(f"Pengajar belum ada di peta SSG_TEACHER_MAP: {name!r}. Tambahkan kodenya dulu.")
+        codes.append(teachers["kode"][name])
+    return "/".join(codes)
 
 
 def _split_list(value) -> list[str]:
-    """"Drum & Gitar", "Rai dan Dede", "Piano, Keyboard" ke daftar item."""
+    """"Drum & Gitar", "Nama A dan Nama B", "Piano, Keyboard" ke daftar item."""
     return [x for x in (clean_text(p) for p in re.split(r"&|,|/|\s+dan\s+", clean_text(value), flags=re.IGNORECASE)) if x]
 
 
@@ -709,7 +731,8 @@ def validation_report(tables: dict) -> str:
     cmp = rekap.merge(reg, how="outer", indicator=True)["_merge"].value_counts()
     conflicts = teacher_conflicts(j)
     load = teacher_load(j[(j["jenis_jadwal"] == "REGULER") & ~j["is_trial"]], p)
-    sop = pd.DataFrame({"pengajar": list(SOP_TEACHER_HOURS), "jam_rekap_sop": list(SOP_TEACHER_HOURS.values())})
+    hours = _teacher_map()["jam_sop"]  # rekap historis SOP BAB 10.3, hanya pembanding audit
+    sop = pd.DataFrame({"pengajar": list(hours), "jam_rekap_sop": list(hours.values())})
     sop = sop.merge(load[["pengajar", "jam_per_minggu"]], on="pengajar", how="outer")
     sop["jam_per_minggu"] = sop["jam_per_minggu"].round(1)
     sop["estimasi_4_minggu"] = (sop["jam_per_minggu"] * 4).round(1)

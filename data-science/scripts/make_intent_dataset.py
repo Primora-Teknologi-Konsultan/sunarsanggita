@@ -1,27 +1,19 @@
 """Dataset intent pesan orang tua untuk tim Gen AI (use case 3 Project Plan).
 
-Menghasilkan dua file di data/intent/:
-- intent_dataset.csv: pesan SINTETIS dari template, berlabel 4 intent + `lainnya`,
+Menghasilkan data/intent/intent_dataset.csv: pesan SINTETIS dari template, berlabel 4 intent + `lainnya`,
   dengan kolom `split` (train/test) yang dibagi per template agar tidak bocor. Template dikelompokkan
   per `subtopik`, dan satu template tiap subtopik masuk test, sehingga tiap subtopik ada di train dan test.
-- catatan_admin_berlabel.csv: catatan admin ASLI dari kolom Catatan di Excel, dengan label
-  berbasis kata kunci. Kolom `perlu_review` = True: label wajib dicek manual sebelum dipakai.
-  Catatan yang memuat alamat atau angka panjang dibuang demi privasi.
 
 Pemakaian (dari folder data-science):
-    python scripts/make_intent_dataset.py [path_excel]
+    python scripts/make_intent_dataset.py
 """
 import random
 import re
-import sys
 from pathlib import Path
 
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-import ssg_data as d  # noqa: E402
-from check_pii import name_regex, private_terms  # noqa: E402  (folder scripts ada di sys.path)
 
 SEED = 42
 PER_TEMPLATE = 8          # variasi per template
@@ -199,15 +191,6 @@ TEMPLATES = {
     },
 }
 
-RULES = [  # urutan penting: label pertama yang cocok dipakai
-    ("izin_batal", r"izin|cuti|\boff\b|batal|libur|berhalangan|lahiran|sakit|berhenti"),
-    ("jadwal_ulang", r"pindah|reschedule|majukan|mundur|ganti jam|tawarkan jam|berubah|geser"),
-    ("daftar", r"lanjut|\bmulai\b|daftar"),
-    ("tanya_jadwal", r"konfirmasi|folup|follow|tanya|update jadwal"),
-]
-PRIVATE = re.compile(r"\b(jl|jalan|gg|gang|no|perum|blok|residence)\b\.?|\d{5,}", re.IGNORECASE)
-
-
 def light_noise(text: str, rng: random.Random) -> str:
     """Variasi gaya chat: huruf kecil, tanpa tanda baca, singkatan."""
     if rng.random() < 0.3:
@@ -245,37 +228,15 @@ def synthetic() -> pd.DataFrame:
     return df
 
 
-def admin_notes(xlsx) -> pd.DataFrame:
-    # Daftar nama siswa yang sama dengan pemindai PII: catatan yang menyebut nama siswa dibuang.
-    student_name = name_regex(private_terms(xlsx)[0])
-    rows = []
-    for _, row in d.read_day_sheets(xlsx).iterrows():
-        note = d.clean_text(row["catatan"])
-        # Catatan di baris home visit biasanya berisi alamat siswa: selalu dibuang.
-        is_visit = d.parse_location(row["lokasi"])[0] == "VISIT"
-        if not note or is_visit or PRIVATE.search(note) or student_name.search(note):
-            continue
-        label = next((name for name, pattern in RULES if re.search(pattern, note, re.IGNORECASE)), "lainnya")
-        rows.append({"teks": note, "intent": label, "sumber": "catatan_admin",
-                     "label_oleh": "aturan_kata_kunci", "perlu_review": True})
-    df = drop_duplicate_texts(pd.DataFrame(rows))
-    df.insert(0, "id", [f"ADM-{i:03d}" for i in range(len(df))])
-    return df
-
-
 def main() -> None:
-    xlsx = d.get_source(sys.argv[1] if len(sys.argv) > 1 else None)
     out = ROOT / "data/intent"
     out.mkdir(parents=True, exist_ok=True)
     syn = synthetic()
     syn.to_csv(out / "intent_dataset.csv", index=False)
-    notes = admin_notes(xlsx)
-    notes.to_csv(out / "catatan_admin_berlabel.csv", index=False)
     # Pemeriksaan kebocoran: tidak ada template yang muncul di train dan test sekaligus.
     leak = syn.groupby("template_id")["split"].nunique().gt(1).sum()
     assert leak == 0, f"{leak} template bocor ke train dan test"
     print(syn.groupby(["intent", "split"]).size().unstack(fill_value=0))
-    print(f"catatan admin: {len(notes)} baris", notes["intent"].value_counts().to_dict())
 
 
 if __name__ == "__main__":

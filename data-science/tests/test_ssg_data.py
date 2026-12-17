@@ -66,7 +66,7 @@ def test_build_schedule_reports_rows_without_teacher():
     base = {"instrumen": "Piano", "waktu": "10.00", "hp": "", "lokasi": "Soka", "catatan": "",
             "hari": "Senin", "blok_pengganti": False}
     raw = pd.DataFrame([
-        {**base, "nama": "Budi", "pengajar": "Dede", "baris_excel": 2, "baris_penanda": False},
+        {**base, "nama": "Budi", "pengajar": "Bima", "baris_excel": 2, "baris_penanda": False},
         {**base, "nama": "Jadwal Pengganti Sementara", "pengajar": "", "baris_excel": 3, "baris_penanda": True},
         {**base, "nama": "Sari", "pengajar": "", "baris_excel": 4, "baris_penanda": True},
     ])
