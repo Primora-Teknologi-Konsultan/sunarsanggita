@@ -1,0 +1,198 @@
+{
+  "catatan": "DATA DUMMY",
+  "sklearn": "1.9.1",
+  "no_show": {
+    "model_terpilih": "Logistic Regression",
+    "split": {
+      "latih": {
+        "baris": 13014,
+        "positif": 0.144,
+        "dari": "2025-07-01",
+        "sampai": "2026-05-31"
+      },
+      "validasi": {
+        "baris": 3665,
+        "positif": 0.136,
+        "dari": "2026-06-01",
+        "sampai": "2026-08-31"
+      },
+      "uji": {
+        "baris": 3686,
+        "positif": 0.153,
+        "dari": "2026-09-01",
+        "sampai": "2026-11-30"
+      }
+    },
+    "metrik": [
+      {
+        "data": "validasi",
+        "model": "Logistic Regression",
+        "f1": 0.3431,
+        "recall": 0.6225,
+        "precision": 0.2368,
+        "tp": 310,
+        "fp": 999,
+        "fn": 188,
+        "tn": 2168,
+        "roc_auc": 0.7109
+      },
+      {
+        "data": "validasi",
+        "model": "Random Forest",
+        "f1": 0.3425,
+        "recall": 0.6024,
+        "precision": 0.2392,
+        "tp": 300,
+        "fp": 954,
+        "fn": 198,
+        "tn": 2213,
+        "roc_auc": 0.7127
+      },
+      {
+        "data": "validasi",
+        "model": "Pembanding: tebak semua positif",
+        "f1": 0.2393,
+        "recall": 1.0,
+        "precision": 0.1359,
+        "tp": 498,
+        "fp": 3167,
+        "fn": 0,
+        "tn": 0,
+        "roc_auc": null
+      },
+      {
+        "data": "uji",
+        "model": "Logistic Regression",
+        "f1": 0.3639,
+        "recall": 0.6199,
+        "precision": 0.2576,
+        "tp": 349,
+        "fp": 1006,
+        "fn": 214,
+        "tn": 2117,
+        "roc_auc": 0.7087
+      },
+      {
+        "data": "uji",
+        "model": "Random Forest",
+        "f1": 0.3659,
+        "recall": 0.6057,
+        "precision": 0.2621,
+        "tp": 341,
+        "fp": 960,
+        "fn": 222,
+        "tn": 2163,
+        "roc_auc": 0.707
+      },
+      {
+        "data": "uji",
+        "model": "Pembanding: tebak semua positif",
+        "f1": 0.265,
+        "recall": 1.0,
+        "precision": 0.1527,
+        "tp": 563,
+        "fp": 3123,
+        "fn": 0,
+        "tn": 0,
+        "roc_auc": null
+      }
+    ]
+  },
+  "trial": {
+    "model_terpilih": "Random Forest",
+    "split": {
+      "latih": {
+        "baris": 327,
+        "positif": 0.339,
+        "dari": "2025-07-01",
+        "sampai": "2026-03-31"
+      },
+      "validasi": {
+        "baris": 110,
+        "positif": 0.318,
+        "dari": "2026-04-01",
+        "sampai": "2026-06-30"
+      },
+      "uji": {
+        "baris": 163,
+        "positif": 0.301,
+        "dari": "2026-07-01",
+        "sampai": "2026-10-31"
+      }
+    },
+    "metrik": [
+      {
+        "data": "validasi",
+        "model": "Logistic Regression",
+        "f1": 0.5432,
+        "recall": 0.6286,
+        "precision": 0.4783,
+        "tp": 22,
+        "fp": 24,
+        "fn": 13,
+        "tn": 51,
+        "roc_auc": 0.7055
+      },
+      {
+        "data": "validasi",
+        "model": "Random Forest",
+        "f1": 0.5556,
+        "recall": 0.5714,
+        "precision": 0.5405,
+        "tp": 20,
+        "fp": 17,
+        "fn": 15,
+        "tn": 58,
+        "roc_auc": 0.6739
+      },
+      {
+        "data": "validasi",
+        "model": "Pembanding: tebak semua positif",
+        "f1": 0.4828,
+        "recall": 1.0,
+        "precision": 0.3182,
+        "tp": 35,
+        "fp": 75,
+        "fn": 0,
+        "tn": 0,
+        "roc_auc": null
+      },
+      {
+        "data": "uji",
+        "model": "Logistic Regression",
+        "f1": 0.5736,
+        "recall": 0.7551,
+        "precision": 0.4625,
+        "tp": 37,
+        "fp": 43,
+        "fn": 12,
+        "tn": 71,
+        "roc_auc": 0.7381
+      },
+      {
+        "data": "uji",
+        "model": "Random Forest",
+        "f1": 0.562,
+        "recall": 0.6939,
+        "precision": 0.4722,
+        "tp": 34,
+        "fp": 38,
+        "fn": 15,
+        "tn": 76,
+        "roc_auc": 0.6736
+      },
+      {
+        "data": "uji",
+        "model": "Pembanding: tebak semua positif",
+        "f1": 0.4623,
+        "recall": 1.0,
+        "precision": 0.3006,
+        "tp": 49,
+        "fp": 114,
+        "fn": 0,
+        "tn": 0,
+        "roc_auc": null
+      }
+    ]
+  }
+}

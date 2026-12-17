@@ -36,8 +36,8 @@ SEED = f"""
 truncate pengguna, pengajar, instrumen, cabang, studio, wali, siswa, siswa_instrumen, jadwal_reguler,
          slot_jadwal, pendaftaran, pengajar_instrumen, pengajar_studio cascade;
 insert into pengguna (id, name, password_hash, role, updated_at) values
-  ('{u(1)}', 'Admin', 'x', 'ADMIN', now()), ('{u(2)}', 'Dede', 'x', 'PENGAJAR', now()),
-  ('{u(3)}', 'Rai', 'x', 'PENGAJAR', now());
+  ('{u(1)}', 'Admin', 'x', 'ADMIN', now()), ('{u(2)}', 'Bima', 'x', 'PENGAJAR', now()),
+  ('{u(3)}', 'Tari', 'x', 'PENGAJAR', now());
 insert into pengajar (id, id_pengguna, no_whatsapp, kode_pengajar) values
   ('{u(11)}', '{u(2)}', '6283333333333', 'P1'), ('{u(12)}', '{u(3)}', '6283333333334', 'P2');
 insert into instrumen (id, nama_instrumen) values ('{u(21)}', 'Piano'), ('{u(22)}', 'Gitar');
@@ -121,7 +121,7 @@ def test_week_sessions(tables):
 def test_analysis_runs_on_db_tables(tables):
     j, p = tables["jadwal"], tables["peserta"]
     load = d.teacher_load(j[(j["jenis_jadwal"] == "REGULER") & ~j["is_trial"]], p).set_index("pengajar")
-    assert load.loc["Dede", "siswa_unik"] == 3 and load.loc["Dede", "sesi_kelas_bersama"] == 1
+    assert load.loc["Bima", "siswa_unik"] == 3 and load.loc["Bima", "sesi_kelas_bersama"] == 1
     assert len(d.teacher_conflicts(j)) == 1
     assert not d.occupancy(j).empty
     assert tables["ruang"] == {"Soka": 2, "Subita": 1}  # studio nonaktif tidak dihitung
@@ -132,11 +132,11 @@ def test_students_and_trials(tables):
     assert s["status"].to_dict() == {u(61): "ACTIVE", u(62): "ACTIVE", u(63): "OFF", u(64): "TIDAK_DIKETAHUI",
                                      u(65): "ACTIVE"}
     assert s.loc[u(62), "ukuran_keluarga"] == 2 and s.loc[u(62), "jumlah_instrumen"] == 2
-    assert s.loc[u(61), ["pengajar_utama", "instrumen_utama", "lokasi"]].tolist() == ["Dede", "Piano", "Studio"]
+    assert s.loc[u(61), ["pengajar_utama", "instrumen_utama", "lokasi"]].tolist() == ["Bima", "Piano", "Studio"]
     t = tables["trial"].set_index("student_id")
     assert t.loc[u(65), ["hasil_tercatat", "terdaftar_reguler", "cabang"]].tolist() == ["LANJUT", True, "Subita"]
     assert t.loc[u(64), ["hasil_tercatat", "terdaftar_reguler"]].tolist() == ["TIDAK_LANJUT", False]
-    assert set(tables["pengajar"]["pengajar"]) == {"Dede", "Rai"}
+    assert set(tables["pengajar"]["pengajar"]) == {"Bima", "Tari"}
 
 
 def test_no_pii_leaves_database(tables):

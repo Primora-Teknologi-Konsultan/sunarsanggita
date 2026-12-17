@@ -1,16 +1,16 @@
 pengajar,instrumen,cabang,ada_di_data_pengajar
-Wiguna,"Piano, Keyboard, Drum",Soka,True
-Dede,"Keyboard, Piano","Subita, Soka",True
-Rai,Gitar,"Subita, Soka",True
-Aris,"Keyboard, Piano",Kerobokan,True
-Arjuna,Gitar,Soka,True
-Andi,Drum,Soka,True
-Eka Sapta,"Gitar, Keyboard",Surabaya 1/Timur,True
-Eka Christian,"Piano, Keyboard, Biola, Vokal",Surabaya 2/ Selatan,True
-Yulian Arishanto,Piano,Jakarta,True
-Agung,,,False
-Anto,,,False
-Nada,,,False
-Rudi,,,False
-Wawan,,,False
-Yopi,,,False
+G15,"Piano, Keyboard, Drum",Soka,True
+G06,"Keyboard, Piano","Subita, Soka",True
+G12,Gitar,"Subita, Soka",True
+G04,"Keyboard, Piano",Kerobokan,True
+G05,Gitar,Soka,True
+G02,Drum,Soka,True
+G10,"Gitar, Keyboard",Surabaya 1/Timur,True
+G09,"Piano, Keyboard, Biola, Vokal",Surabaya 2/ Selatan,True
+G17,Piano,Jakarta,True
+G01,,,False
+G03,,,False
+G11,,,False
+G13,,,False
+G14,,,False
+G16,,,False

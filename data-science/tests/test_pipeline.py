@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 import pandas as pd  # noqa: E402
+import pytest  # noqa: E402
 import ssg_data as d  # noqa: E402
 
 FAKE_NAMES = ["budi", "santoso", "sari", "tono", "mira", "lala"]
@@ -19,25 +20,25 @@ FAKE_PHONES = ["0812-1111-2222", "0813-3333-4444", "0814-5555-6666", "0815-7777-
 
 def fake_workbook() -> io.BytesIO:
     day = pd.DataFrame([
-        ["Budi Santoso", "Piano", "Dede", "10.00-11.00", FAKE_PHONES[0], "Soka", ""],
-        ["Sari dan Tono", "Gitar", "Dede", "10.30", FAKE_PHONES[1], "Studio Soka", ""],  # kelas bersama, bentrok
-        ["Mira trial", "Drum", "Rai", "11.00", FAKE_PHONES[2], "Subita", ""],
+        ["Budi Santoso", "Piano", "Bima", "10.00-11.00", FAKE_PHONES[0], "Soka", ""],
+        ["Sari dan Tono", "Gitar", "Bima", "10.30", FAKE_PHONES[1], "Studio Soka", ""],  # kelas bersama, bentrok
+        ["Mira trial", "Drum", "Tari", "11.00", FAKE_PHONES[2], "Subita", ""],
         ["Jadwal Pengganti Sementara", "", "", "", "", "", ""],
-        ["Lala", "Vokal", "Rai", "13.00 (30 menit)", FAKE_PHONES[3], "Jl. Subita", "pindahan dari Selasa"],
+        ["Lala", "Vokal", "Tari", "13.00 (30 menit)", FAKE_PHONES[3], "Jl. Subita", "pindahan dari Selasa"],
     ], columns=["Nama", "Instrumen", "Teacher", "Waktu", "No. HP", "Lokasi", "Catatan"])
     students = pd.DataFrame([
-        ["Budi Santoso", FAKE_PHONES[0], "Piano", "Dede", "Active", "Studio"],
-        ["Budi Santoso", FAKE_PHONES[0], "Piano", "Dede", "Active", "Studio"],  # duplikat
-        ["Sari dan Tono", FAKE_PHONES[1], "Gitar", "Dede", "Active", "Studio"],
-        ["Mira", FAKE_PHONES[2], "Drum & Gitar", "Rai", "Off", "Studio"],
+        ["Budi Santoso", FAKE_PHONES[0], "Piano", "Bima", "Active", "Studio"],
+        ["Budi Santoso", FAKE_PHONES[0], "Piano", "Bima", "Active", "Studio"],  # duplikat
+        ["Sari dan Tono", FAKE_PHONES[1], "Gitar", "Bima", "Active", "Studio"],
+        ["Mira", FAKE_PHONES[2], "Drum & Gitar", "Tari", "Off", "Studio"],
     ], columns=["Nama", "Kontak", "Alat Musik", "Teacher", "Active/Off", "Studio/Rumah"])
     trials = pd.DataFrame([
-        ["Budi Santoso", "Piano", "Dede", "Senin 10.00", "", FAKE_PHONES[0], "Soka", "Lanjut"],
-        ["Mira", "Drum", "Rai", "Senin 11.00", "", FAKE_PHONES[2], "Subita", "Belum konfirmasi"],
+        ["Budi Santoso", "Piano", "Bima", "Senin 10.00", "", FAKE_PHONES[0], "Soka", "Lanjut"],
+        ["Mira", "Drum", "Tari", "Senin 11.00", "", FAKE_PHONES[2], "Subita", "Belum konfirmasi"],
     ], columns=["Nama Siswa", "Instrumen", "Teacher", "Waktu Trial", "Status", "No. HP", "Lokasi", "Hasil"])
-    active = pd.DataFrame([["Budi Santoso", "Piano", "Dede", "Senin", "10.00", FAKE_PHONES[0], "Soka"]],
+    active = pd.DataFrame([["Budi Santoso", "Piano", "Bima", "Senin", "10.00", FAKE_PHONES[0], "Soka"]],
                           columns=["Nama Siswa", "Instrumen", "Teacher", "Hari", "Waktu", "No. HP", "Lokasi"])
-    teachers = pd.DataFrame([["Dede", "Piano, Gitar", "Studio Soka"]], columns=["Teacher", "Instrumen", "Cabang"])
+    teachers = pd.DataFrame([["Bima", "Piano, Gitar", "Studio Soka"]], columns=["Teacher", "Instrumen", "Cabang"])
 
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as xw:
@@ -76,7 +77,7 @@ def test_build_all_students_trials_teachers():
     assert bool(trial.loc["LANJUT", "terdaftar_reguler"]) is True  # Budi ada di jadwal reguler
     assert bool(trial.loc["BELUM_KONFIRMASI", "terdaftar_reguler"]) is False  # Mira hanya sesi trial
     p = t["pengajar"].set_index("pengajar")["ada_di_data_pengajar"]
-    assert bool(p["Dede"]) is True and bool(p["Rai"]) is False
+    assert bool(p["Bima"]) is True and bool(p["Tari"]) is False
 
 
 def test_outputs_contain_no_pii():
@@ -93,15 +94,15 @@ def test_teacher_load_counts_shared_class_once():
     t = tables()
     j = t["jadwal"]
     load = d.teacher_load(j[(j["jenis_jadwal"] == "REGULER") & ~j["is_trial"]], t["peserta"]).set_index("pengajar")
-    dede = load.loc["Dede"]
-    assert dede["sesi_per_minggu"] == 2 and dede["jam_per_minggu"] == 2.0  # bukan 3 jam
-    assert dede["siswa_unik"] == 3 and dede["sesi_kelas_bersama"] == 1
+    bima = load.loc["Bima"]
+    assert bima["sesi_per_minggu"] == 2 and bima["jam_per_minggu"] == 2.0  # bukan 3 jam
+    assert bima["siswa_unik"] == 3 and bima["sesi_kelas_bersama"] == 1
 
 
 def test_teacher_conflicts():
     j = tables()["jadwal"]
     c = d.teacher_conflicts(j)
-    assert len(c) == 1 and c.iloc[0]["pengajar"] == "Dede"
+    assert len(c) == 1 and c.iloc[0]["pengajar"] == "Bima"
     back_to_back = pd.DataFrame([
         {"id_sesi": "A", "hari": "Senin", "pengajar": "X", "mulai_menit": 600, "selesai_menit": 660},
         {"id_sesi": "B", "hari": "Senin", "pengajar": "X", "mulai_menit": 660, "selesai_menit": 720},
@@ -150,3 +151,19 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
             print("ok", name)
+
+
+def test_teacher_map_replaces_names_with_codes(tmp_path, monkeypatch):
+    with pytest.raises(RuntimeError):
+        d.require_teacher_map()
+    path = tmp_path / "peta.json"
+    path.write_text('{"alias": {"kak bima": "Bima"}, "kode": {"Bima": "G01", "Tari": "G02"}, "jam_sop": {"G01": 14}}')
+    monkeypatch.setenv("SSG_TEACHER_MAP", str(path))
+    d.require_teacher_map()
+    assert [d.normalize_teacher(x) for x in ["kak bima", "TARI ", "Bima/Tari", ""]] == ["G01", "G02", "G01/G02", "Tidak diketahui"]
+    with pytest.raises(RuntimeError):
+        d.normalize_teacher("Orang Baru")
+    t = d.build_all(fake_workbook(), "salt-tes")
+    assert set(t["pengajar"]["pengajar"]) == {"G01", "G02"}
+    report = d.validation_report(t)
+    assert "Bima" not in report and "G01" in report

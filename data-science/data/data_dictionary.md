@@ -1,6 +1,6 @@
 # Kamus Data
 
-Semua file di `data/clean/` dan `data/intent/` sudah dianonimkan: tidak ada nama siswa, nomor HP, alamat, maupun catatan bebas. Nama pengajar (staf) tetap ditampilkan.
+Semua file di `data/clean/` dan `data/intent/` sudah dianonimkan: tidak ada nama siswa, nomor HP, alamat, maupun catatan bebas. Nama pengajar diganti kode (`G01`, `G02`, dan seterusnya); tabel nama ke kode disimpan di luar repo.
 
 - `student_id` dan `family_id` adalah hash SHA-256 ber-salt (10 karakter heksadesimal pertama).
 - `student_id` = hash(salt, nomor HP, nama yang dibersihkan). `family_id` = hash(salt, nomor HP). Siswa yang memakai nomor orang tua yang sama mendapat `family_id` yang sama.
@@ -22,7 +22,7 @@ Sumber: 7 sheet per hari (Senin s.d. Minggu).
 | `durasi_menit` | int | `selesai - mulai` |
 | `durasi_diasumsikan` | bool | True bila sel hanya berisi jam mulai tanpa durasi; durasi diisi 60 menit. Durasi dalam kurung, mis. "(1 Jam)", dipakai langsung |
 | `waktu_ada_revisi` | bool | True bila sel waktu memuat catatan dalam kurung selain durasi, mis. "(majukan ke 15.00)" |
-| `pengajar` | teks | Nama pengajar setelah normalisasi (spasi, huruf, alias `Yopie`→`Yopi`) |
+| `pengajar` | teks | Kode pengajar (`G01`, ...), dibuat dari nama setelah normalisasi spasi, huruf, dan ejaan |
 | `instrumen` | teks | Keyboard, Piano, Drum, Gitar, Biola, Vokal, Rindik, atau `Tidak diketahui` |
 | `jenis_lokasi` | teks | `STUDIO`, `VISIT`, `TIDAK_DIKETAHUI` |
 | `cabang` | teks | Soka, Subita, Kerobokan, Tabanan, Jakarta, Surabaya, `Visit`, atau `Tidak diketahui` |
@@ -69,7 +69,7 @@ Sumber: sheet Follow Up Trial.
 
 | Kolom | Keterangan |
 |---|---|
-| `pengajar` | Nama pengajar |
+| `pengajar` | Kode pengajar |
 | `instrumen`, `cabang` | Dari sheet Data Pengajar (kosong bila pengajar hanya muncul di jadwal) |
 | `ada_di_data_pengajar` | False = pengajar ada di jadwal tetapi tidak tercatat di sheet Data Pengajar |
 
@@ -88,15 +88,3 @@ Pesan orang tua buatan dari template (bukan pesan asli). Nama di dalam teks adal
 | `split` | `train`/`test`. Dibagi **per template**: semua variasi satu template ada di sisi yang sama, sehingga model diuji pada pola kalimat yang belum pernah dilihat. Satu template per subtopik masuk `test` (sekitar 30% template), sehingga tiap subtopik ada di train dan test. |
 
 **Keterbatasan:** variasi bahasa terbatas pada template; belum mencakup bahasa Bali, typo berat, atau pesan yang memuat dua maksud. Sebaiknya dilengkapi dengan pesan asli yang sudah dianonimkan bila PIC mengizinkan.
-
-## `data/intent/catatan_admin_berlabel.csv`: catatan asli, label belum final
-
-Catatan admin dari kolom Catatan di sheet per hari. Catatan dari baris home visit, serta catatan yang memuat alamat, angka panjang, atau nama siswa, dibuang.
-
-| Kolom | Keterangan |
-|---|---|
-| `id` | `ADM-xxx` |
-| `teks` | Catatan admin (bukan pesan orang tua; gaya bahasanya berbeda) |
-| `intent` | Label dari aturan kata kunci |
-| `label_oleh` | `aturan_kata_kunci` |
-| `perlu_review` | True: label wajib dicek manual sebelum dipakai untuk melatih atau menguji model |
