@@ -53,6 +53,8 @@ services:
       WAHA_API_KEY: ${WAHA_API_KEY:-}
       WAHA_SESSION: ${WAHA_SESSION:-default}
       WAHA_WEBHOOK_HMAC_KEY: ${WAHA_WEBHOOK_HMAC_KEY:-}
+      AI_SERVICE_BASE_URL: http://ai-service:8000
+      AI_SERVICE_TOKEN: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -70,6 +72,30 @@ services:
       traefik.http.routers.ssg-api.entrypoints: https
       traefik.http.routers.ssg-api.tls.certresolver: letsencrypt
       traefik.http.services.ssg-api.loadbalancer.server.port: "3000"
+    restart: unless-stopped
+
+  ai-service:
+    build:
+      context: ./ai-service
+    expose:
+      - "8000"
+    environment:
+      APP_ENV: production
+      ENABLE_DOCS: "false"
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
+      OPENAI_MAX_OUTPUT_TOKENS: ${OPENAI_MAX_OUTPUT_TOKENS:-800}
+      MAX_BODY_BYTES: ${MAX_BODY_BYTES:-65536}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-30}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, urllib.request; port = os.environ.get('PORT', '8000'); urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - default
     restart: unless-stopped
 
   web:
