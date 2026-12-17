@@ -9,6 +9,7 @@ from app.config import get_settings
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 CONTROL_CHAR_PATTERN = re.compile(r"[\x00-\x1f\x7f]")
+SESSION_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 class ScheduleSessionIn(BaseModel):
@@ -22,7 +23,14 @@ class ScheduleSessionIn(BaseModel):
     tidak_hadir: StrictInt = Field(..., ge=0, le=1000)
     menunggu_acc: StrictInt = Field(..., ge=0, le=1000)
 
-    @field_validator("id", "alat", "ruang")
+    @field_validator("id")
+    @classmethod
+    def validate_session_id(cls, value: str) -> str:
+        if not SESSION_ID_PATTERN.match(value):
+            raise ValueError("Invalid session id")
+        return value
+
+    @field_validator("alat", "ruang")
     @classmethod
     def reject_control_chars(cls, value: str) -> str:
         if CONTROL_CHAR_PATTERN.search(value):

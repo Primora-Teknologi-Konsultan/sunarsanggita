@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import hmac
-import os
-import threading
-from typing import Any
+from fastapi import APIRouter, Depends, HTTPException, status
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
-
+from app.auth import require_internal_key
 from app.intent_schemas import IntentHealthResponse, IntentRequest, IntentResponse
 from app.ml_intent import IntentService
+
+import threading
+from typing import Any
 
 INTENT_SERVICE_VERSION = "1.0.0"
 
@@ -52,33 +51,11 @@ def get_intent_service() -> IntentService:
         ) from exc
 
 
-def verify_optional_bearer_token(
-    authorization: str | None = Header(default=None, alias="Authorization"),
-) -> None:
-    """Validasi opsional Bearer token agar selaras dengan backend AI_SERVICE_TOKEN.
-
-    Jika variabel env `AI_SERVICE_TOKEN` kosong/tidak diset, endpoint tetap terbuka
-    untuk pengujian lokal. Jika diset, header `Authorization: Bearer <token>` wajib cocok.
-    """
-    expected = os.getenv("AI_SERVICE_TOKEN", "").strip()
-    if not expected:
-        return
-
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token otorisasi tidak valid.",
-        )
-
-    supplied = authorization[7:].strip()
-    if not hmac.compare_digest(supplied.encode("utf-8"), expected.encode("utf-8")):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token otorisasi tidak valid.",
-        )
-
-
-@intent_router.get("/intent/health", response_model=IntentHealthResponse)
+@intent_router.get(
+    "/intent/health",
+    response_model=IntentHealthResponse,
+    dependencies=[Depends(require_internal_key)],
+)
 def intent_health(
     service: IntentService = Depends(get_intent_service),
 ) -> IntentHealthResponse:
@@ -93,7 +70,7 @@ def intent_health(
 
 @intent_router.get(
     "/model/metrics",
-    dependencies=[Depends(verify_optional_bearer_token)],
+    dependencies=[Depends(require_internal_key)],
 )
 def get_model_metrics(
     service: IntentService = Depends(get_intent_service),
@@ -110,7 +87,7 @@ def get_model_metrics(
 @intent_router.post(
     "/predict/intent",
     response_model=IntentResponse,
-    dependencies=[Depends(verify_optional_bearer_token)],
+    dependencies=[Depends(require_internal_key)],
 )
 def predict_intent(
     payload: IntentRequest,

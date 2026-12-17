@@ -86,6 +86,7 @@ class OpenAISummaryClient:
                     instructions=SYSTEM_INSTRUCTIONS,
                     input=user_input,
                     text_format=AISummaryStructured,
+                    max_output_tokens=settings.openai_max_output_tokens,
                     store=False,
                 )
         except Exception:
