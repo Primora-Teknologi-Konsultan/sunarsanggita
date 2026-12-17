@@ -1,6 +1,7 @@
-import { Prisma, type GuardianMessage } from "@prisma/client";
+import { ConfirmationStatus, Prisma, ScheduleStatus, type GuardianMessage } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { aiService } from "./ai.service.js";
+import { wahaService } from "./waha.service.js";
 
 type WahaMessagePayload = {
   id?: string;
@@ -77,6 +78,32 @@ const findOrCreateMessage = async (data: {
   }
 };
 
+// Sengaja ketat: "tidak hadir", "hadir?" atau kalimat panjang diserahkan ke admin.
+const ATTENDING_REPLY = /^(?:(?:iya+|ya|oke|ok|baik|siap)[\s,]+)?hadir(?:[\s,]+(?:kak|bu|pak|min|ya))*[\s.!]*$/i;
+const CONFIRM_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+// Hanya mengonfirmasi bila tepat satu jadwal dekat menunggu jawaban dari nomor ini.
+const confirmAttendance = async (phone: string): Promise<void> => {
+  const now = Date.now();
+  const waiting = await prisma.enrollment.findMany({
+    where: {
+      confirmationStatus: ConfirmationStatus.MENUNGGU,
+      schedule: {
+        status: { not: ScheduleStatus.DIBATALKAN },
+        startsAt: { gt: new Date(now), lte: new Date(now + CONFIRM_WINDOW_MS) },
+      },
+      student: { OR: [{ guardian: { whatsapp: phone } }, { guardianId: null, whatsapp: phone }] },
+    },
+    select: { id: true },
+    take: 2,
+  });
+  if (waiting.length !== 1) return;
+  await prisma.enrollment.updateMany({
+    where: { id: waiting[0]!.id, confirmationStatus: ConfirmationStatus.MENUNGGU },
+    data: { confirmationStatus: ConfirmationStatus.DIKONFIRMASI },
+  });
+};
+
 export const guardianMessageService = {
   async recordAndClassifyIncoming(params: {
     session: string;
@@ -94,7 +121,10 @@ export const guardianMessageService = {
       return null;
     }
 
-    const senderPhone = normalizeSenderPhone(payload.from);
+    const from = typeof payload.from === "string" && payload.from.endsWith("@lid")
+      ? await wahaService.phoneFromLid(payload.from)
+      : payload.from;
+    const senderPhone = normalizeSenderPhone(from);
     const guardian = senderPhone
       ? await prisma.guardian.findUnique({ where: { whatsapp: senderPhone }, select: { id: true } })
       : null;
@@ -106,6 +136,10 @@ export const guardianMessageService = {
       body,
       receivedAt: resolveReceivedAt(payload.timestamp, params.eventTimestamp),
     });
+
+    if (senderPhone && ATTENDING_REPLY.test(body)) {
+      await confirmAttendance(senderPhone);
+    }
 
     if (message.classification || !aiService.isConfigured()) {
       return message;

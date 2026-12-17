@@ -21,6 +21,22 @@ const extractMessageId = (payload: WahaResponse): string | undefined => {
 export const wahaService = {
   isConfigured: () => Boolean(env.wahaBaseUrl && env.wahaApiKey),
 
+  // WhatsApp dapat mengirim kode samaran "@lid" sebagai pengirim; WAHA menerjemahkannya ke nomor asli.
+  async phoneFromLid(lid: string): Promise<string | null> {
+    if (!this.isConfigured()) return null;
+    try {
+      const response = await fetch(`${env.wahaBaseUrl}/api/${env.wahaSession}/lids/${encodeURIComponent(lid)}`, {
+        headers: { Accept: "application/json", "X-Api-Key": env.wahaApiKey },
+        signal: AbortSignal.timeout(10_000),
+      });
+      const payload = response.ok ? await response.json() as { pn?: unknown } : {};
+      return typeof payload.pn === "string" ? payload.pn : null;
+    } catch (error) {
+      console.error("Gagal menerjemahkan lid WhatsApp:", error);
+      return null;
+    }
+  },
+
   async sendText(phone: string, text: string): Promise<{ messageId?: string }> {
     if (!this.isConfigured()) throw new AppError(503, "WAHA belum dikonfigurasi");
     const response = await fetch(`${env.wahaBaseUrl}/api/sendText`, {
