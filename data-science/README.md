@@ -10,10 +10,10 @@ Sunar Sanggita mengelola jadwal les musik secara manual di Google Sheets dan gru
 
 ## Pertanyaan bisnis
 
-1. Hari, jam, dan cabang/ruang mana yang paling padat dan berisiko melebihi kapasitas?
-2. Bagaimana beban mengajar tiap pengajar?
-3. Bagaimana gambaran murid aktif dibandingkan murid yang berhenti?
-4. Berapa banyak trial yang berlanjut menjadi murid reguler?
+1. Pada jadwal mingguan periode November 2026, berapa persen interval 30 menit di tiap cabang yang jumlah sesinya melebihi jumlah ruang, dan pada hari serta jam apa? Hasilnya untuk menetapkan batas kuota ruang di aplikasi.
+2. Pada jadwal mingguan periode November 2026, berapa jam mengajar tiap pengajar, dan berapa persen dari total jam yang dipegang tiga pengajar terpadat? Hasilnya untuk pembagian jadwal siswa baru.
+3. Berapa persen siswa di Database Siswa per November 2026 yang berstatus OFF, secara keseluruhan dan per alat musik? Hasilnya untuk menentukan data status siswa yang perlu dicatat aplikasi.
+4. Dari seluruh siswa di daftar Follow Up Trial per November 2026, berapa persen yang menjadi siswa reguler, dan berapa persen yang tidak punya hasil akhir tercatat? Hasilnya untuk menentukan kebutuhan fitur follow-up trial.
 
 Jawaban ringkas ada di [`reports/temuan_rekomendasi.md`](reports/temuan_rekomendasi.md).
 
@@ -23,19 +23,25 @@ Jawaban ringkas ada di [`reports/temuan_rekomendasi.md`](reports/temuan_rekomend
 |---|---|---|
 | Spreadsheet "Jadwal Siswa Sunar Sanggita" (Google Sheets) | **Data primer** dari UMKM | Jadwal mingguan, Database Siswa, Follow Up Trial, Data Pengajar. Diekspor ke file Excel (`.xlsx`); file tidak disimpan maupun di-commit di repo karena berisi data pribadi. |
 | `data/intent/intent_dataset.csv` | **Data sintetis** | Dibuat dari template oleh `scripts/make_intent_dataset.py`. Diberi label `sintetis`; bukan pesan asli. |
-| `data/intent/catatan_admin_berlabel.csv` | Data primer, dianonimkan | Catatan admin dari kolom Catatan; label otomatis, perlu review manual. |
+| `data/raw/`, `data/processed/`, `models/` | **DATA DUMMY** | Dibuat tim oleh `src/data/generate_dummy_data.py`; hanya untuk bagian "Pelengkap: analisis kehadiran". |
 
 Library: pandas, openpyxl, matplotlib, scikit-learn, Streamlit, Plotly (lihat `requirements.txt`). Uji statistik memakai R 4.5 (base R, tanpa paket tambahan).
+
+Spreadsheet UMKM ini data asli, disamarkan sebelum masuk repo, dan dipakai dengan izin lisan dari pemilik UMKM (tanggal izin tidak dicatat). Jadwal yang dianalisis adalah periode November 2026.
+
+Bagian "Pelengkap: analisis kehadiran" di bawah memakai **data dummy** yang terpisah.
 
 ## Struktur folder
 
 ```
 data-science/
 ├── src/ssg_data.py              # semua logika cleaning dan analisis (dipakai notebook, skrip, dasbor)
+├── src/data/, src/features/, src/models/, src/visualization/   # pelengkap DATA DUMMY
 ├── notebooks/
 │   ├── 01_wrangling.ipynb       # gather, assess, clean, validasi -> data/clean + laporan validasi
 │   ├── 02_analysis.ipynb        # jawaban 4 pertanyaan bisnis
-│   └── 03_churn_model.ipynb     # baseline model risiko berhenti
+│   ├── 03_churn_model.ipynb     # baseline model risiko berhenti
+│   └── 01_data_wrangling.ipynb, 02_eda.ipynb, 03_modeling.ipynb   # pelengkap DATA DUMMY
 ├── scripts/
 │   ├── make_intent_dataset.py   # dataset intent untuk tim Gen AI
 │   ├── uji_statistik.R          # uji statistik temuan (base R)
@@ -44,7 +50,10 @@ data-science/
 ├── data/
 │   ├── clean/                   # CSV bersih, sudah dianonimkan
 │   ├── intent/                  # dataset intent
+│   ├── raw/, processed/         # DATA DUMMY
 │   └── data_dictionary.md
+├── models/                      # model .pkl dan metrics.json (DATA DUMMY)
+├── references/                  # kamus data dan pertanyaan bisnis DATA DUMMY
 ├── reports/
 │   ├── temuan_rekomendasi.md
 │   ├── validasi_data.md         # dihasilkan otomatis
@@ -53,6 +62,7 @@ data-science/
 └── tests/                       # pytest; dijalankan juga di CI (job data-science)
     ├── test_ssg_data.py         # parser
     ├── test_pipeline.py         # build_all dengan Excel sintetis, cek PII, beban & bentrok guru, split intent
+    ├── conftest.py              # setelan bersama untuk tes
     ├── test_dashboard.py        # smoke test dasbor (Streamlit AppTest)
     └── test_db.py               # mode database: query, zona waktu, role baca-saja (butuh Postgres tes)
 ```
@@ -69,6 +79,7 @@ pip install -r requirements.txt
 
 # Buat file .env (tidak di-commit) berisi:
 #    DS_SALT=<teks acak panjang>        # salt anonimisasi; minta ke anggota DS agar ID konsisten
+#    SSG_TEACHER_MAP=<path peta_pengajar.json>  # peta nama ke kode pengajar, simpan DI LUAR repo; minta ke anggota DS
 #    SSG_SOURCE=<path file .xlsx>       # ekspor spreadsheet (File > Download > Microsoft Excel), simpan DI LUAR repo
 python -m pytest -q tests          # tidak butuh .env maupun Excel asli
 python scripts/make_intent_dataset.py
@@ -91,7 +102,7 @@ Tidak perlu Google Drive. Buka notebook di Colab (*File > Upload notebook*), lal
 
 | Notebook | File yang diunggah |
 |---|---|
-| `01_wrangling.ipynb` | `src/ssg_data.py` dan file Excel jadwal (`.xlsx`, dari spreadsheet: *File > Download > Microsoft Excel*). File Excel hanya disimpan di memori. |
+| `01_wrangling.ipynb` | `src/ssg_data.py`, `peta_pengajar.json` (minta ke anggota DS), dan file Excel jadwal (`.xlsx`, dari spreadsheet: *File > Download > Microsoft Excel*). File Excel hanya disimpan di memori. |
 | `02_analysis.ipynb`, `03_churn_model.ipynb` | `src/ssg_data.py` dan kelima CSV di `data/clean/` |
 
 - Notebook 01 memakai `DS_SALT` dari menu **Secrets** (ikon kunci). Bila secret tidak ada, notebook memintanya lewat input tersembunyi yang tidak tersimpan di output. `DS_SALT` yang dikosongkan diganti salt acak: cukup untuk mencoba, tetapi ID siswa tidak cocok dengan `data/clean` di repo.
@@ -116,12 +127,84 @@ Sekali saja sebelum merge ke `main`: buat secret `DASHBOARD_BASIC_AUTH` di GitHu
 - Tes mode database (`tests/test_db.py`) memakai Postgres sekali pakai dengan migrasi backend, tidak pernah database produksi. Di CI otomatis; di lokal set `SSG_TEST_DATABASE_URL` ke database yang namanya memuat `test` (tabelnya dikosongkan).
 - Cek lokal dengan flag yang sama seperti di image: `streamlit run dashboard/app.py --server.baseUrlPath=analitik`, lalu buka `http://localhost:8501/analitik`.
 
+## Pelengkap: analisis kehadiran (DATA DUMMY)
+
+> **DATA DUMMY.** Semua baris, angka, dan pola di bagian ini dirancang tim. Ini **bukan temuan tentang Sunar Sanggita** dan jangan dipakai sebagai dasar keputusan bisnis.
+
+Kehadiran dan pengingat belum pernah dicatat UMKM, jadi alur analisisnya disiapkan dengan data buatan. Dari spreadsheet hanya struktur yang dijadikan acuan (cabang, alat musik, jam les).
+
+Pertanyaan bisnisnya ada di [`references/pertanyaan_bisnis_smart.md`](references/pertanyaan_bisnis_smart.md), dijawab di `notebooks/02_eda.ipynb`. Termasuk pertanyaan pengingat WhatsApp:
+
+> Berapa persentase sesi yang tidak dihadiri pada sesi dengan pengingat H-1 dibandingkan tanpa pengingat, selama Juli 2025 – November 2026? Hasilnya sebagai dasar menentukan apakah pengingat otomatis dikirim ke semua siswa.
+
+Kamus data: [`references/DATA_DICTIONARY.md`](references/DATA_DICTIONARY.md).
+
+### Cara data dibuat
+
+- Mengikuti `backend/prisma/schema.prisma`: nama file = nama tabel, nama kolom dan enum sama.
+- numpy dan pandas, seed 42. Sesi Juli 2025 – November 2026, trial Juli 2025 – Oktober 2026, zona WITA.
+- 3 studio, 9 pengajar (`T01`–`T09`), jam 14.00–20.00, durasi 30/40/60 menit, sekitar 10% sesi les ke rumah.
+- Sekitar 2% data sengaja dibuat kotor (duplikat, enum tidak seragam, format berbeda, nilai kosong).
+
+### Pola yang ditanam
+
+| Pola | Hasil di data dummy |
+|---|---|
+| Tidak hadir: pengingat terkirim vs tidak | 10% vs 22% |
+| Lanjut les: follow-up vs tidak | 45% vs 17% |
+| Tidak hadir lebih sering: mulai ≥ 19.00, akhir pekan, riwayat tidak hadir | 21% vs 13%; 20% vs 13%; 16% vs 9% |
+| Jam 14.00–15.00 dan Kerobokan lebih sepi | okupansi 43–49% pada jam itu; Kerobokan 70% |
+| T01, T03, T05, T07 kelebihan beban | 22,6–22,9 sesi/minggu (batas 25) |
+
+### Model
+
+Split berdasarkan waktu. Model dipilih dari F1 validasi, lalu dinilai sekali pada data uji.
+
+| Data uji | Model | F1 | Recall | Precision |
+|---|---|---|---|---|
+| Tidak hadir (Sep–Nov 2026, 3.686 sesi) | **Logistic Regression** (dipakai) | 0,364 | 0,620 | 0,258 |
+| | Random Forest | 0,366 | 0,606 | 0,262 |
+| | Pembanding: semua ditebak tidak hadir | 0,265 | 1,000 | 0,153 |
+| Konversi trial (Jul–Okt 2026, 163 trial) | Logistic Regression | 0,574 | 0,755 | 0,462 |
+| | **Random Forest** (dipakai) | 0,562 | 0,694 | 0,472 |
+| | Pembanding: semua ditebak lanjut | 0,462 | 1,000 | 0,301 |
+
+### Batasan model
+
+- Presisi rendah: hanya untuk memprioritaskan pengingat, bukan menjatuhkan sanksi atau membatalkan sesi.
+- Keluaran `predict_proba` adalah skor peringkat, bukan peluang sebenarnya (`class_weight="balanced"`).
+- File `.pkl` butuh `scikit-learn==1.9.1`. Muat hanya file dari repo ini.
+- Model **belum terhubung ke aplikasi** dan **perlu dilatih ulang dengan data nyata**.
+
+### Cara menjalankan
+
+Dari folder `data-science/` (`clean_data.py` membaca `../backend/prisma/schema.prisma`):
+
+```bash
+python src/data/generate_dummy_data.py     # data/raw/
+python src/data/clean_data.py              # data/interim/ dan data/processed/
+python src/visualization/visualize.py      # reports/figures/
+python src/models/train_model.py           # models/
+python src/models/predict_model.py --tanggal 2026-11-28   # risiko tidak hadir
+python src/models/predict_model.py --trial 2026-10-01     # peluang lanjut trial
+```
+
 ## Privasi (wajib)
 
 - Jangan simpan Excel mentah di repo, dan jangan commit file `.env` atau salt. Semua file `*.xlsx` di-ignore git.
 - Nama dan nomor HP diganti `student_id`/`family_id` hasil hash ber-salt. Catatan bebas dan alamat tidak ikut ke data bersih.
 - Notebook hanya menampilkan agregat atau data yang sudah dianonimkan.
+- Nama pengajar diganti kode `G01`, `G02`, dan seterusnya. Peta nama ke kode disimpan di luar repo (`SSG_TEACHER_MAP`). Kode `T01`–`T09` milik data dummy dan tidak ada hubungannya.
+- Catatan admin asli tidak disimpan di repo. Nama dan catatan lama masih ada di riwayat Git.
 - Sebelum commit, jalankan `python scripts/check_pii.py`. Skrip ini keluar dengan kode 1 bila menemukan nama siswa atau nomor HP di file mana pun.
+
+## Keterbatasan
+
+- Jadwal hanya satu periode (November 2026); tidak menggambarkan perubahan antarminggu.
+- 133 dari 144 sesi tidak mencatat durasi dan diasumsikan 60 menit.
+- Jumlah ruang tiap cabang dan durasi standar les belum dikonfirmasi PIC.
+- Tidak ada data kehadiran.
+- Model siswa berhenti (`notebooks/03_churn_model.ipynb`) belum layak dipakai.
 
 ## Hasil untuk tim lain
 
@@ -143,7 +226,7 @@ Sekali saja sebelum merge ke `main`: buat secret `DASHBOARD_BASIC_AUTH` di GitHu
 | Data siap pakai + penjelasan | `data/clean/`, `data/data_dictionary.md`, bagian "Hasil untuk tim lain" |
 | Cek ketepatan data | `reports/validasi_data.md`, `reports/uji_statistik.md` (cek silang + uji signifikansi), `tests/` (pytest, jalan di CI), `scripts/check_pii.py` |
 | *Opsional:* dasbor interaktif, indikator + filter | `dashboard/app.py` (sumber: database aplikasi, atau CSV) |
-| *Opsional:* data primer diprioritaskan | Analisis memakai spreadsheet UMKM; data sintetis hanya untuk dataset intent dan diberi label |
+| *Opsional:* data primer diprioritaskan | Analisis memakai spreadsheet UMKM; data sintetis/dummy hanya untuk dataset intent dan bagian pelengkap DATA DUMMY, masing-masing diberi label |
 | *Opsional:* dataset untuk model AI, pelabelan, kamus data, split tanpa kebocoran | `data/intent/`, `scripts/make_intent_dataset.py` |
 | *Opsional:* model prediksi, evaluasi pada data uji, perbandingan model, feature engineering + evaluasi pengaruhnya | `notebooks/03_churn_model.ipynb` (bagian "Evaluasi feature engineering": ablation 25 fold) |
 | *Opsional:* integrasi dasbor ke web | Sebagian: dasbor di-deploy di `/analitik` pada domain aplikasi (service `dashboard`); tautan/menu dari frontend admin belum |
