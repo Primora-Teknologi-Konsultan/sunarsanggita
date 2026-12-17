@@ -10,6 +10,10 @@ const mode=x=>evaluate('window.teacherFixture.mode='+JSON.stringify(x))
 const ready=()=>until('document.querySelector("#teacher-today-content") && !document.querySelector("#teacher-today-content").hasAttribute("aria-busy")')
 const refresh=async()=>{await click('[aria-label="Muat ulang jadwal hari ini"]');await ready()}
 const login=async()=>{await click('input[value="pengajar"]');await fill('#teacherCode','PGJ-FIXTURE');await fill('#pin','000001');await click('button[type=submit]');await until('location.pathname==="/pengajar/dashboard"');await ready()}
+const alignedCardValues=`(()=>{const cards=[...document.querySelectorAll('.teacher-lesson')];return cards.length>1&&cards.every(card=>{
+ const values=[...card.querySelectorAll('.teacher-detail > dd')].map(cell=>{const text=cell.querySelector('li')||cell;const range=document.createRange();range.selectNodeContents(text);return range.getClientRects()[0]?.left})
+ return values.length>=5&&values.every(left=>Number.isFinite(left)&&Math.abs(left-values[0])<1)
+ })})()`
 const section='document.querySelector("#teacher-today-title").closest("section")'
 try {
  await p.send('Page.navigate',{url:'http://localhost:5173/login'});await until('document.querySelector("#username")')
@@ -19,7 +23,7 @@ try {
  const {api}=await import('/src/services/api.js'),d=await import('/src/utils/scheduleDates.js')
  const id=n=>'99000000-0000-4000-8000-'+String(n).padStart(12,'0'),today=d.scheduleDate(),teacherId=id(90)
  const instrument={id:id(91),name:'Piano Fixture'},studio={id:id(92),name:'Studio Fixture'}
- const enroll=(n,s,status='MENUNGGU')=>({id:id(n*100+s),scheduleId:id(n),studentId:id(10000+s),student:{id:id(10000+s),name:'Siswa Fixture '+s},confirmationStatus:status})
+ const enroll=(n,s,status='MENUNGGU')=>({id:id(n*100+s),scheduleId:id(n),studentId:id(10000+s),student:{id:id(10000+s),name:n!==1&&s===1?'Alexandra Prameswari Kusumawardani Putri Anggraeni Wicaksana':'Siswa Fixture '+s},confirmationStatus:status})
  const make=(n,date=today,extra={})=>({id:id(n),teacherId,teacher:{id:teacherId,user:{name:'Pengajar Fixture'}},instrumentId:instrument.id,instrument,studioId:studio.id,studio,startsAt:date+'T08:00:00+08:00',endsAt:date+'T09:00:00+08:00',updatedAt:today+'T00:00:00+08:00',status:'DIBUKA',locationType:'STUDIO',capacity:5,_count:{enrollments:2},enrollments:[enroll(n,1),enroll(n,2),enroll(n,3,'DIBATALKAN')],...extra})
  const normal=[make(1),make(2,today,{startsAt:today+'T10:00:00+08:00',endsAt:today+'T11:00:00+08:00',locationType:'VISIT',studioId:null,studio:null,visitAddress:'Alamat Visit Fixture',visitNotes:'Pintu samping',enrollments:[enroll(2,1)],_count:{enrollments:1}}),make(3,today,{enrollments:[],_count:{enrollments:0}}),make(4,today,{status:'DIBATALKAN'}),...Array.from({length:10},(_,n)=>make(n+10,d.shiftScheduleDate(today,1+n*7),{recurringScheduleId:id(999)}))]
  const a=window.teacherFixture={api,original:api.defaults.adapter,originalBase:api.defaults.baseURL,normal,mode:'normal',calls:[],spoken:[],cancels:0,active:0,peak:0,releases:[],profileId:teacherId,voices:[]}
@@ -147,12 +151,14 @@ try {
  await p.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768})
  await evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
  assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'))
+ assert.ok(await evaluate(alignedCardValues), 'Equal value columns at '+width)
  assert.ok(await evaluate('[...document.querySelectorAll(".teacher-page button")].every(e=>e.getBoundingClientRect().height>=48&&e.getBoundingClientRect().width>=48)'))
  if(width<768)assert.ok(await evaluate('[...document.querySelectorAll(".teacher-section-heading")].every(e=>e.querySelector("button").getBoundingClientRect().top>=e.querySelector("h2").getBoundingClientRect().bottom)'))
  if([320,1440].includes(width)){const shot=await p.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});writeFileSync((process.env.TEMP||'/tmp')+'/sunar-teacher-api-'+width+'.png',Buffer.from(shot.data,'base64'))}
  }
  await p.send('Emulation.setDeviceMetricsOverride',{width:720,height:450,deviceScaleFactor:1,mobile:false})
  await p.send('Emulation.setPageScaleFactor',{pageScaleFactor:2})
+ assert.ok(await evaluate(alignedCardValues), 'Equal value columns at 200% page scale')
  assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'))
  await p.send('Emulation.setPageScaleFactor',{pageScaleFactor:1})
  await evaluate('document.documentElement.style.fontSize="200%"');assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));await evaluate('document.documentElement.style.fontSize=""')
@@ -161,10 +167,12 @@ try {
   await p.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false})
   await evaluate('document.documentElement.style.fontSize="200%";new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
   assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'200% text reflow '+width)
+  assert.ok(await evaluate(alignedCardValues),'Equal value columns at 200% text and '+width)
   assert.ok(await evaluate('[...document.querySelectorAll(".teacher-page button")].every(e=>e.getBoundingClientRect().height>=48&&e.getBoundingClientRect().width>=48)'))
   await evaluate('document.documentElement.style.fontSize=""')
  }
  await p.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
+ assert.ok(await evaluate(`(()=>{const names=[...document.querySelectorAll('.teacher-students li')];const long=names.filter(e=>e.textContent.startsWith('Alexandra'));return names.some(e=>e.textContent==='Siswa Fixture 1')&&names.some(e=>e.parentElement.children.length>1)&&long.length>1&&long.every(e=>{const range=document.createRange();range.selectNodeContents(e);return range.getClientRects().length>1&&getComputedStyle(e).textOverflow!=='ellipsis'})})()`),'Short, long and shared names remain visible and wrap')
  let insetsSupported=true
  try{await p.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:44,bottom:34,left:0,right:0}})}catch(error){if(/wasn't found|not found|not supported/i.test(error.message))insetsSupported=false;else throw error}
  if(insetsSupported){

@@ -13,11 +13,17 @@ export default function TeacherScheduleCard({ schedule, index, group = 'today' }
   return <article className="teacher-lesson">
     <h3 id={titleId}><span className="sr-only">{group === 'today' ? 'Hari ini, ' : 'Mendatang, '}</span>Jadwal {index + 1}</h3>
     {students.length > 1 && <p className="teacher-help">Sesi bersama · {students.length} siswa</p>}
-    <div className="teacher-details">
-      <div className="teacher-detail"><p className="teacher-detail-label">Nama Siswa<span className="sr-only">:</span></p>
-        {!ready ? <p>Data siswa belum berhasil dimuat.</p> : students.length ? <ul className="teacher-students">{students.map(row => <li key={row.enrollmentId}>{row.student}</li>)}</ul> : <p>Belum ada siswa terdaftar.</p>}
+    <dl className="teacher-details">
+      <div className="teacher-detail">
+        <dt className="teacher-detail-label">Nama Siswa</dt>
+        <dd>{!ready ? 'Data siswa belum berhasil dimuat.' : students.length
+          ? <ul className="teacher-students" role="list">{students.map(row => <li key={row.enrollmentId}>{row.student}</li>)}</ul>
+          : 'Belum ada siswa terdaftar.'}</dd>
       </div>
-      {details.map(([label, value]) => <p className="teacher-detail" key={label}><strong className="teacher-detail-label">{label}<span className="sr-only">:</span></strong>{' '}<span>{value}</span></p>)}
-    </div>
+      {details.map(([label, value]) => <div className="teacher-detail" key={label}>
+        <dt className="teacher-detail-label">{label}</dt>
+        <dd>{value}</dd>
+      </div>)}
+    </dl>
   </article>
 }

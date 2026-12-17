@@ -22,10 +22,9 @@
 .teacher-lesson { min-width: 0; border: 1px solid #dedcf2; border-radius: 1.5rem; padding: 1.5rem; background: white; }
 .teacher-lesson h3 { margin: 0 0 1rem; padding-bottom: .75rem; border-bottom: 1px solid #dedcf2; font-weight: 700; font-size: 1.5rem; line-height: 1.4; }
 .teacher-details { display: grid; gap: 1rem; margin: 0; }
-.teacher-detail { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); column-gap: 1rem; }
+.teacher-detail { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); column-gap: clamp(.5rem, 2vw, 1rem); align-items: start; min-width: 0; }
 .teacher-detail-label { font-weight: 600; }
-.teacher-detail { margin: 0; min-width: 0; }
-.teacher-detail > * { min-width: 0; margin-block: 0; }
+.teacher-detail > * { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .teacher-state { padding: 1.5rem; border: 1px solid #dedcf2; border-radius: 1.25rem; background: white; }
 .teacher-state:has(.loading-spinner) { display: flex; align-items: center; gap: .75rem; }
 .teacher-retry { margin-top: 1rem; border: 2px solid #3822c6; color: #292174; }
@@ -49,10 +48,9 @@
   .teacher-lesson { padding: 1.25rem; }
 }
 @media (max-width: 374px) {
-  .teacher-detail { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
   .teacher-page h1 { font-size: 1.5rem; }
 }
-.teacher-students { margin: 0; padding-left: 1.25rem; }
+.teacher-students { margin: 0; padding: 0; list-style: none; }
 .teacher-more { margin-top: 1.25rem; }
 .teacher-schedules .teacher-state + .teacher-lessons { margin-top: 1rem; }
 .teacher-section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }

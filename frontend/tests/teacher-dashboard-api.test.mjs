@@ -48,7 +48,7 @@ try {
   failed='';assert.equal((await reader.load(date,'today',{fresh:true})).complete,true)
   console.log('PASS own Teacher UUID, shared/empty/canceled sessions, active students, unique session count, all-future recurrence, ordered times, partial/limited data and speech completeness; dedup/cache/concurrency three')
   const html=renderToStaticMarkup(Card({schedule:today.sessions[0],index:0}))
-  assert.ok(html.includes('<article'));assert.ok(html.includes('<h3'));assert.ok(html.includes('<p class="teacher-detail"'));assert.ok(html.includes('Hari ini, '));assert.ok(html.includes('<strong'));assert.ok(html.includes('<ul'));assert.ok(!html.includes('tabindex'));assert.ok(!html.includes('aria-labelledby'))
+  assert.ok(html.includes('<article'));assert.ok(html.includes('<h3'));assert.ok(html.includes('<dl class="teacher-details">'));assert.ok(html.includes('<dt class="teacher-detail-label">Nama Siswa</dt><dd>'));assert.ok(html.includes('Hari ini, '));assert.ok(html.includes('<time'));assert.ok(html.includes('<ul'));assert.ok(!html.includes('tabindex'));assert.ok(!html.includes('aria-labelledby'))
   const tomorrowHtml=renderToStaticMarkup(Card({schedule:upcoming.sessions[0],index:0,group:'upcoming'}))
   assert.ok(tomorrowHtml.includes('2027-01-01'));assert.ok(tomorrowHtml.includes('Mendatang, '));assert.ok(!tomorrowHtml.includes('teacher-today-lesson'))
   records=[slot(1,date,{teacherId:id(999),teacher:{id:id(999),user:{name:'Other'}}})]
