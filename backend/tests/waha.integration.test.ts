@@ -266,4 +266,49 @@ describe("WAHA integration", () => {
     expect(dupRes.status).toBe(202);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  const reply = async (body: string, waiting: { id: string }[]) => {
+    env.wahaBaseUrl = "http://waha:3000";
+    env.wahaApiKey = "test-api-key";
+    env.wahaSession = "default";
+    env.wahaWebhookHmacKey = "test-hmac-secret";
+    env.aiServiceBaseUrl = "";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ pn: "6281234567890@c.us" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const guardian = vi.spyOn(prisma.guardian, "findUnique").mockResolvedValue({ id: "guardian-1" } as never);
+    vi.spyOn(prisma.guardianMessage, "findUnique").mockResolvedValue(null);
+    vi.spyOn(prisma.guardianMessage, "create").mockResolvedValue({ id: "msg-h", classification: null } as never);
+    const findMany = vi.spyOn(prisma.enrollment, "findMany").mockResolvedValue(waiting as never);
+    const update = vi.spyOn(prisma.enrollment, "updateMany").mockResolvedValue({ count: 1 });
+    const payload = JSON.stringify({ event: "message", session: "default", payload: { id: "wamid-h", from: "111222333@lid", body } });
+    const response = await request(app)
+      .post("/api/webhooks/waha")
+      .set("Content-Type", "application/json")
+      .set("X-Webhook-Hmac", signWebhook(payload, env.wahaWebhookHmacKey))
+      .set("X-Webhook-Hmac-Algorithm", "sha512")
+      .send(payload);
+    expect(response.status).toBe(202);
+    return { fetchMock, guardian, findMany, update };
+  };
+
+  it("resolves a @lid sender and confirms the single waiting lesson on 'hadir'", async () => {
+    const { fetchMock, guardian, update } = await reply("Iya hadir kak", [{ id: "enr-1" }]);
+    expect(fetchMock).toHaveBeenCalledWith("http://waha:3000/api/default/lids/111222333%40lid", expect.anything());
+    expect(guardian).toHaveBeenCalledWith({ where: { whatsapp: "6281234567890" }, select: { id: true } });
+    expect(update).toHaveBeenCalledWith({
+      where: { id: "enr-1", confirmationStatus: "MENUNGGU" },
+      data: { confirmationStatus: "DIKONFIRMASI" },
+    });
+  });
+
+  it("leaves the status for the admin when two lessons are waiting", async () => {
+    const { update } = await reply("hadir", [{ id: "enr-1" }, { id: "enr-2" }]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it.each(["tidak hadir", "hadir?", "gak bisa hadir", "besok hadir jam berapa"])("does not confirm on '%s'", async (body) => {
+    const { findMany, update } = await reply(body, [{ id: "enr-1" }]);
+    expect(findMany).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+  });
 });
