@@ -4,6 +4,13 @@ Proyek Capstone Asah 2026 untuk Sunar Sanggita Music, UMKM les musik modern dan 
 
 Jadwal les saat ini dikelola manual lewat WhatsApp dan Google Sheets, sehingga bisa terjadi jadwal ganda dan kelebihan kapasitas ruangan. Aplikasi web ini mengelola jadwal dengan validasi bentrok dan kuota, mencatat konfirmasi dan pengingat, serta menyediakan dashboard pengajar yang dapat dipakai dengan screen reader. Pengguna utamanya admin operasional dan pengajar, yang sebagian besar penyandang disabilitas netra.
 
+## Masalah yang diselesaikan model AI
+
+- **Pengguna sasaran:** admin operasional Sunar Sanggita yang menerima pesan WhatsApp dari orang tua atau murid, serta pengajar yang memeriksa jadwalnya.
+- **Sebelum ada solusi:** jadwal dikelola manual lewat WhatsApp dan Google Sheets. Izin, permintaan ganti jadwal, pertanyaan jadwal, dan pendaftaran harus dibaca dan dipilah satu per satu.
+- **Penanganan oleh model:** klasifikasi intent memilah pesan masuk menjadi `daftar`, `izin_batal`, `jadwal_ulang`, `tanya_jadwal`, atau `lainnya`. Pesan yang meragukan atau di luar topik ditandai untuk diperiksa admin.
+- **Fitur Generative AI:** `ai-service` menyediakan ringkasan jadwal harian lewat OpenAI API (`POST /ai/schedule-summary`). Endpoint ini belum dipanggil oleh aplikasi web.
+
 ## Struktur proyek
 
 | Folder | Isi | Teknologi | Dokumentasi |
@@ -24,6 +31,41 @@ Jadwal les saat ini dikelola manual lewat WhatsApp dan Google Sheets, sehingga b
 Tautan unduh (Google Drive): **BELUM DIISI**
 
 Model intent dimuat otomatis oleh `ai-service` (variabel `MODEL_PATH`, default `artifacts/intent_model.joblib`). Jika mengunduh dari Drive, letakkan file pada lokasi di atas. File `.pkl` butuh `scikit-learn==1.9.1`; muat hanya file dari repo ini.
+
+## Perbandingan model klasifikasi intent
+
+Data: 361 pesan sintetis (284 latih, 77 uji) dan 18 pesan di luar topik (OOD). Semua model memakai data yang sama.
+
+| Model | Accuracy | Macro F1 | Weighted F1 | Cakupan in-domain | Penolakan OOD | Skor gabungan |
+| --- | --- | --- | --- | --- | --- | --- |
+| Linear SVC terkalibrasi, TF-IDF kata (**dipilih**) | 0,6494 | 0,5755 | 0,5868 | 100,0% | 94,4% | 0,8403 |
+| Logistic Regression, TF-IDF kata | 0,6364 | 0,5686 | 0,5799 | 89,6% | 100,0% | 0,8286 |
+| Linear SVC terkalibrasi, FeatureUnion | 0,6234 | 0,5517 | 0,5627 | 98,7% | 94,4% | 0,8267 |
+| Logistic Regression, FeatureUnion | 0,6104 | 0,5396 | 0,5504 | 100,0% | 94,4% | 0,8247 |
+| Complement Naive Bayes, FeatureUnion | 0,6104 | 0,5263 | 0,5366 | 100,0% | 94,4% | 0,8247 |
+
+Accuracy dan F1 diukur sebelum ambang batas (threshold); cakupan, penolakan OOD, dan skor gabungan setelahnya. Hasil lengkap 9 konfigurasi ada di `ai-service/artifacts/model_metrics.json`.
+
+Skor gabungan = 0,40 × akurasi setelah ambang batas + 0,35 × penolakan OOD + 0,25 × cakupan.
+
+**Alasan pemilihan:** Linear SVC terkalibrasi dengan TF-IDF kata memiliki accuracy, F1, dan skor gabungan tertinggi, serta menerima semua pesan in-domain. Logistic Regression TF-IDF kata menolak OOD lebih baik (100%), tetapi lebih banyak menolak pesan yang sebenarnya relevan.
+
+**Keterbatasan:** ambang batas dan model dipilih memakai data uji, sehingga angkanya cenderung optimistis. Datanya sintetis, bukan pesan asli, jadi kinerja pada pesan WhatsApp nyata belum diketahui. Tim Data Science sudah menyediakan dataset yang lebih baru (`data-science/data/intent/`), tetapi model ini belum dilatih ulang dengannya.
+
+## Sumber data, library, dan layanan
+
+| Sumber | Dipakai untuk | Keterangan |
+| --- | --- | --- |
+| Spreadsheet jadwal Sunar Sanggita | Analisis data science dan dasbor | Data asli UMKM, disamarkan sebelum masuk repo; izin lisan dari pemilik |
+| `ai-service/data/intent_dataset.csv` | Melatih dan menguji model intent | Data sintetis buatan tim |
+| `data-science/data/raw/`, `processed/` | Model kehadiran dan konversi trial | Data dummy buatan tim |
+| OpenAI API | Ringkasan jadwal | Layanan berbayar, perlu `OPENAI_API_KEY` |
+| WAHA | Pengiriman pesan WhatsApp | Opsional |
+| scikit-learn, pandas, NumPy, SciPy, joblib | Model ML | Open source |
+| FastAPI, Pydantic, Uvicorn, OpenAI Python SDK | `ai-service` | Open source |
+| Express, Prisma, Joi, PostgreSQL | `backend` | Open source |
+| React, Vite, Tailwind CSS, Radix UI, shadcn/ui, Axios | `frontend` | Open source |
+| Streamlit, Plotly, Matplotlib, openpyxl | Dasbor dan analisis | Open source |
 
 ## Setup environment
 
