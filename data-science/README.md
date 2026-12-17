@@ -10,7 +10,7 @@ Sunar Sanggita mengelola jadwal les musik secara manual di Google Sheets dan gru
 
 ## Pertanyaan bisnis
 
-1. Pada jadwal mingguan periode November 2026, berapa persen interval 30 menit di tiap cabang yang jumlah sesinya melebihi jumlah ruang, dan pada hari serta jam apa? Hasilnya untuk menetapkan batas kuota ruang di aplikasi.
+1. Pada jadwal mingguan periode November 2026, berapa persen interval 30 menit di cabang Soka yang jumlah sesinya melebihi jumlah ruang (2 ruang, dari sheet ketersediaan), pada hari dan jam apa, dan berapa puncak sesi bersamaan di cabang lain? Hasilnya untuk menetapkan batas kuota ruang di aplikasi.
 2. Pada jadwal mingguan periode November 2026, berapa jam mengajar tiap pengajar, dan berapa persen dari total jam yang dipegang tiga pengajar terpadat? Hasilnya untuk pembagian jadwal siswa baru.
 3. Berapa persen siswa di Database Siswa per November 2026 yang berstatus OFF, secara keseluruhan dan per alat musik? Hasilnya untuk menentukan data status siswa yang perlu dicatat aplikasi.
 4. Dari seluruh siswa di daftar Follow Up Trial per November 2026, berapa persen yang menjadi siswa reguler, dan berapa persen yang tidak punya hasil akhir tercatat? Hasilnya untuk menentukan kebutuhan fitur follow-up trial.
