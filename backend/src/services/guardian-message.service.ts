@@ -118,6 +118,8 @@ export const guardianMessageService = {
         data: {
           classification: result.classification,
           model: result.model,
+          needsManualReview: result.needsManualReview,
+          suggestedAction: result.suggestedAction,
           classifiedAt: new Date(),
         },
       });

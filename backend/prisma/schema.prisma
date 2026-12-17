@@ -309,6 +309,8 @@ model GuardianMessage {
   classification    String?   @map("klasifikasi") @db.Text
   classifiedAt      DateTime? @map("waktu_klasifikasi") @db.Timestamptz
   model             String?   @map("model_ai") @db.Text
+  needsManualReview Boolean?  @map("perlu_verifikasi_manual")
+  suggestedAction   String?   @map("saran_tindakan") @db.Text
   guardian          Guardian? @relation(fields: [guardianId], references: [id], onDelete: SetNull)
 
   @@unique([wahaSession, externalMessageId], map: "pesan_wali_sesi_id_eksternal_key")
