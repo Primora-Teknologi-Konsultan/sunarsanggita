@@ -39,7 +39,9 @@ export async function getStudentStatusHistory(id, options = {}) {
 }
 
 export function studentToApiForm(student) {
-  return { name: student?.name || '', instrument: student?.primaryInstrumentId || '', contactType: student?.guardianId ? 'guardian' : 'self', whatsapp: student?.whatsapp || '', guardianMode: 'existing', guardianId: student?.guardianId || '', guardianName: '', guardianPhone: '' }
+  return { name: student?.name || '', instrument: student?.primaryInstrumentId || '', contactType: student?.guardianId ? 'guardian' : 'self', whatsapp: student?.whatsapp || '', guardianMode: 'existing', guardianId: student?.guardianId || '', guardianName: '', guardianPhone: '',
+    ...(student ? { status: student.status, statusReason: '' } : {}),
+  }
 }
 
 export function validateApiStudent(form, instruments, guardians, original) {
@@ -48,6 +50,10 @@ export function validateApiStudent(form, instruments, guardians, original) {
   const preservingInstrument = original && form.instrument === original.primaryInstrumentId
   if (!preservingInstrument && !instruments.some((row) => row.id === form.instrument && row.isActive)) errors.instrument = 'Pilih instrumen aktif yang tersedia dari server.'
   if (original?.instruments.length > 1 && !preservingInstrument) errors.instrument = 'Instrumen siswa dengan beberapa relasi belum dapat diubah melalui form ini.'
+  if (original && form.status !== undefined) {
+    if (!Object.hasOwn(studentStatusLabels, form.status)) errors.status = 'Pilih status siswa yang tersedia.'
+    else if (form.status !== original.status && form.statusReason?.trim().length > 2000) errors.statusReason = 'Alasan maksimal 2.000 karakter.'
+  }
   if (!['self', 'guardian'].includes(form.contactType)) errors.contactType = 'Pilih jenis kontak siswa.'
   if ((form.contactType === 'self' || form.whatsapp.trim()) && !normalizeTeacherWhatsapp(form.whatsapp)) errors.whatsapp = 'Masukkan nomor WhatsApp siswa yang valid dengan awalan 08, +62, atau 62.'
   if (form.contactType === 'guardian') {
@@ -56,7 +62,7 @@ export function validateApiStudent(form, instruments, guardians, original) {
     } else if (form.guardianMode === 'new') {
       if (form.guardianName.trim().length < 2 || form.guardianName.trim().length > 100) errors.guardianName = 'Nama wali harus terdiri dari 2–100 karakter.'
       if (!normalizeTeacherWhatsapp(form.guardianPhone)) errors.guardianPhone = 'Masukkan nomor WhatsApp wali yang valid dengan awalan 08, +62, atau 62.'
-    } else errors.guardianMode = 'Pilih wali existing atau wali baru.'
+    } else errors.guardianMode = 'Pilih Wali Terdaftar atau Wali Baru.'
   }
   return errors
 }
@@ -72,6 +78,11 @@ export function studentPatch(original, form, guardianId = null) {
   if (form.instrument !== original.primaryInstrumentId) {
     if (original.instruments.length > 1) throw new Error('Perubahan instrumen multi-relasi belum didukung. Relasi lama dipertahankan.')
     patch.instrumentIds = data.instrumentIds
+  }
+  if (form.status !== undefined && form.status !== original.status) {
+    patch.status = form.status
+    const reason = form.statusReason?.trim()
+    if (reason) patch.statusReason = reason
   }
   return patch
 }
@@ -131,7 +142,7 @@ export function studentApiError(error, mutation = false) {
   return { error: message }
 }
 
-const duplicateResult = (guardian) => ({ error: 'Nomor WhatsApp wali sudah terdaftar. Periksa identitasnya dan pilih Gunakan Wali Ini; data wali existing tidak diubah.', duplicateGuardian: guardian })
+const duplicateResult = (guardian) => ({ error: 'Nomor WhatsApp wali sudah terdaftar. Periksa datanya sebelum memilih Gunakan Wali Ini.', duplicateGuardian: guardian })
 
 // Two official requests are NOT atomic. onGuardianCreated retains the confirmed UUID
 // in the open form before attempting the student request; no POST is retried here.
@@ -167,11 +178,12 @@ export async function saveStudentWithGuardian({ form, original = null, instrumen
     const data = responseData(response)
     let student
     try { student = studentFromApi(data) } catch { throw new Error('Server menyatakan penyimpanan berhasil, tetapi format respons belum sesuai. Periksa daftar siswa sebelum mencoba lagi; jangan langsung mengulang penyimpanan.') }
+    if (payload.status && student.status !== payload.status) throw uncertainStudentAction()
     return { student }
   } catch (error) {
     const result = studentApiError(error, mutation)
     if (created) result.error = `Wali ${created.name} berhasil dibuat dan tetap tersimpan. Penyimpanan siswa belum berhasil dikonfirmasi. Wali tersebut sudah dipilih pada form dan akan digunakan saat Anda mencoba kembali. ${result.error}`
-    else if (stage === 'wali' && mutation && !error.response) result.error = `Hasil pembuatan wali belum dapat dipastikan. Periksa pilihan wali existing sebelum mencoba kembali. ${result.error}`
+    else if (stage === 'wali' && mutation && !error.response) result.error = `Hasil pembuatan wali belum dapat dipastikan. Periksa pilihan Wali Terdaftar sebelum mencoba lagi. ${result.error}`
     return { ...result, createdGuardian: created }
   }
 }

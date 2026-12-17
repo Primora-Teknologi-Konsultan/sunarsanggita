@@ -26,9 +26,6 @@ export async function getBranches(options = {}) {
 }
 
 // Kebijakan sementara, bukan keputusan bisnis final: tidak memilih di antara beberapa cabang.
-export function studioBranchPolicy(branches) {
-  const active = branches.filter((row) => row.isActive)
-  if (!active.length) return { branch: null, reason: 'Tambah Studio belum dapat disimpan karena tidak ada cabang aktif. Hubungi admin atau tim backend.' }
-  if (active.length !== 1) return { branch: null, reason: 'Tambah Studio belum dapat disimpan karena terdapat beberapa cabang aktif. Aturan pemilihan cabang masih menunggu konfirmasi tim.' }
-  return { branch: active[0], reason: '' }
+export function activeStudioBranches(branches) {
+  return branches.filter((row) => row.isActive === true)
 }

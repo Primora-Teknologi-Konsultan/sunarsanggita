@@ -11,6 +11,19 @@ const escape = async () => {
 }
 const detail = '.detail-student-dialog'
 const confirm = '.student-action-dialog'
+const edit = '.edit-student-dialog'
+const statusConfirm = '.student-status-confirm-dialog'
+const key = async (key, code) => {
+  for (const type of ['keyDown', 'keyUp']) await p.send('Input.dispatchKeyEvent', {type, key, code:key, windowsVirtualKeyCode:code})
+}
+const select = async (selector, value) => {
+  await ev('document.querySelector('+JSON.stringify(selector)+').focus()')
+  await key('ArrowDown', 40)
+  const option = '[role="option"][data-value="'+value+'"]'
+  await until('document.querySelector('+JSON.stringify(option)+')')
+  await click(option)
+  await until('!document.querySelector("[role=option]")')
+}
 const openDetail = async name => {
   await click('button[aria-label="Detail Siswa: '+name+'"]')
   await until('document.querySelector(".detail-student-dialog button[data-variant=destructive]")')
@@ -26,7 +39,8 @@ try {
  const id=n=>'b1000000-0000-4000-8000-'+String(n).padStart(12,'0')
  const instrument={id:id(10),name:'Piano Fixture',isActive:true}
  const students=['Siswa Bersejarah','Siswa Baru'].map((name,n)=>({id:id(n+1),name,whatsapp:'6281200000001',guardianId:null,guardian:null,status:'AKTIF',instruments:[{instrument,isPrimary:true}]}))
- const f=window.studentFixture={students,mutations:[],history:[],listReads:0,fail:false,hold:false}
+ const guardian={id:id(11),name:'Wali Terdaftar Fixture',whatsapp:'6281200000002',students:[]}
+ const f=window.studentFixture={students,mutations:[],history:[],detailReads:0,historyReads:0,listReads:0,fail:false,hold:false}
  api.defaults.baseURL='https://sunar-fixture.invalid/api'
  api.defaults.adapter=async config=>{
    const {url,method}=config
@@ -36,12 +50,25 @@ try {
    if(url==='/auth/login')return ok({accessToken:'fixture.'+btoa(JSON.stringify({exp:Math.floor(Date.now()/1000)+3600}))+'.fixture',tokenType:'Bearer',user:profile})
    if(url==='/auth/me')return ok(profile)
    if(url==='/instruments')return ok([instrument])
+   if(url==='/guardians'&&method==='get')return ok([guardian])
+   if(url==='/guardians/'+guardian.id&&method==='get')return ok(guardian)
    if(url==='/students'&&method==='get'){f.listReads++;return ok(students)}
+   if(url==='/students'&&method==='post'){
+     const body=JSON.parse(config.data)
+     f.mutations.push({method,url,body})
+     const created={id:id(3),...body,status:'AKTIF',guardian:body.guardianId?guardian:null,instruments:[{instrument,isPrimary:true}]}
+     students.push(created)
+     return ok(created)
+   }
    if(url?.startsWith('/students/')){
      const [,,studentId,sub]=url.split('/')
      const index=students.findIndex(row=>row.id===studentId)
      if(index===-1)fail(404,'Siswa tidak ditemukan')
-     if(method==='get')return ok(sub==='status-history'?f.history.filter(row=>row.studentId===studentId):students[index])
+     if(method==='get'){
+       if(sub==='status-history'){f.historyReads++;return ok(f.history.filter(row=>row.studentId===studentId))}
+       f.detailReads++
+       return ok(students[index])
+     }
      const body=config.data?JSON.parse(config.data):null
      f.mutations.push({method,url,body})
      if(method==='delete'){
@@ -52,8 +79,9 @@ try {
      if(method==='patch'){
        if(f.fail)fail(500,'Fixture gagal')
        if(f.hold)await new Promise(resolve=>{f.release=resolve})
-       f.history.push({id:id(50+f.history.length),studentId,previousStatus:students[index].status,newStatus:body.status,reason:body.statusReason,createdAt:new Date().toISOString(),actor:profile})
-       students[index]={...students[index],status:body.status}
+       const {statusReason,...patch}=body
+       if(patch.status&&patch.status!==students[index].status)f.history.push({id:id(50+f.history.length),studentId,previousStatus:students[index].status,newStatus:patch.status,reason:statusReason,createdAt:new Date().toISOString(),actor:profile})
+       students[index]={...students[index],...patch}
        return ok(students[index])
      }
    }
@@ -68,6 +96,11 @@ try {
   await ev('history.pushState({},"","/admin/data-siswa");dispatchEvent(new PopStateEvent("popstate"))')
   await until('document.querySelector(".student-table")?.textContent.includes("Siswa Bersejarah")')
   await openDetail('Siswa Bersejarah')
+  for (const width of [320, 375, 390, 768, 1440]) {
+    await p.send('Emulation.setDeviceMetricsOverride', {width,height:700,deviceScaleFactor:1,mobile:width<768})
+    assert.ok(await ev('(()=>{const modal=document.querySelector(".detail-student-dialog"); const grid=modal.querySelector(".studio-detail-metrics"); return grid&&modal.getBoundingClientRect().width<=innerWidth&&modal.scrollWidth<=modal.clientWidth+1&&grid.scrollWidth<=grid.clientWidth+1})()'), 'Detail modal must fit viewport '+width)
+  }
+  await p.send('Emulation.setDeviceMetricsOverride', {width:320,height:568,deviceScaleFactor:1,mobile:true})
   await click(detail+' button[data-variant=destructive]')
   await until('document.activeElement.textContent==="Batal"')
   assert.ok(await ev('(()=>{const d=document.querySelector(".student-action-dialog");return d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().width<=innerWidth})()'))
@@ -138,6 +171,78 @@ try {
   await until('document.activeElement.matches(".student-add")&&window.studentFixture.listReads>=3')
   assert.deepEqual(await ev('window.studentFixture.mutations.map(m=>m.method)'),['delete','patch','patch','patch','delete'])
   console.log('PASS cancellation, history conflict, API failure, double-submit guard, NONAKTIF/status history, DELETE 204, refresh and focus at mobile and desktop widths')
+
+  await p.send('Emulation.setDeviceMetricsOverride',{width:320,height:700,deviceScaleFactor:1,mobile:true})
+  await click('button[aria-label="Edit Siswa: Siswa Bersejarah"]')
+  const status = edit+' #new-schedule-status'
+  await until('document.querySelector('+JSON.stringify(status)+')?.textContent==="Aktif"')
+  assert.equal(await ev('document.querySelector("#student-status-reason")'),null)
+  const tree = await p.send('Accessibility.getFullAXTree')
+  assert.ok(tree.nodes.some(node=>node.role?.value==='combobox'&&node.name?.value==='Status Siswa'))
+  await select(status,'CUTI')
+  await until('document.querySelector("#student-status-reason")')
+  await fill('#student-status-reason','  Cuti semester  ','HTMLTextAreaElement')
+  const beforeStatus = await count()
+  await click(edit+' .schedule-save')
+  await until('document.activeElement.matches(".student-status-confirm-dialog footer button")&&document.activeElement.textContent==="Batal"')
+  assert.ok(await ev('document.querySelector(".student-status-confirm-dialog").textContent.includes("dari Aktif menjadi Cuti")'))
+  assert.equal(await count(),beforeStatus)
+  await escape()
+  await until('!document.querySelector(".student-status-confirm-dialog")&&document.activeElement.matches(".edit-student-dialog .schedule-save")')
+  assert.equal(await ev('document.querySelector("#student-status-reason").value'),'  Cuti semester  ')
+  assert.equal(await count(),beforeStatus)
+  await select(status,'AKTIF')
+  assert.equal(await ev('document.querySelector("#student-status-reason")'),null)
+  await click(edit+' .schedule-save')
+  await until('!document.querySelector(".edit-student-dialog")')
+  assert.equal(await count(),beforeStatus)
+  await click('button[aria-label="Edit Siswa: Siswa Bersejarah"]')
+  await until('document.querySelector('+JSON.stringify(status)+')?.textContent==="Aktif"')
+  await select(status,'CUTI')
+  await fill('#student-status-reason','  Cuti semester  ','HTMLTextAreaElement')
+  const readsBefore = await ev('(()=>{const {listReads,detailReads,historyReads}=window.studentFixture;return [listReads,detailReads,historyReads]})()')
+  await click(edit+' .schedule-save')
+  await until('document.querySelector(".student-status-confirm-dialog")')
+  await ev('window.studentFixture.hold=true')
+  await ev('(()=>{const save=document.querySelector(".student-status-confirm-dialog footer button:last-child");save.click();save.click()})()')
+  await until('window.studentFixture.mutations.length==='+String(beforeStatus+1)+'&&document.querySelector(".student-status-confirm-dialog footer").getAttribute("aria-busy")==="true"')
+  assert.ok(await ev('document.activeElement.matches(".student-status-confirm-dialog footer button:last-child[aria-disabled=true]")'))
+  await escape()
+  assert.ok(await ev('Boolean(document.querySelector(".student-status-confirm-dialog"))'))
+  await ev('window.studentFixture.hold=false;window.studentFixture.release()')
+  await until('!document.querySelector(".edit-student-dialog")&&!document.querySelector(".student-status-confirm-dialog")&&document.querySelector(".student-status-history")?.textContent.includes("Cuti semester")')
+  await until('document.querySelector(".student-table")?.textContent.includes("Status: Cuti")')
+  assert.ok(await ev('document.querySelector(".detail-student-dialog .studio-detail-status")?.textContent==="Cuti"'))
+  assert.deepEqual(await ev('window.studentFixture.mutations.at(-1).body'),{status:'CUTI',statusReason:'Cuti semester'})
+  assert.equal(await count(),beforeStatus+1)
+  assert.ok(await ev('(()=>{const {listReads,detailReads,historyReads}=window.studentFixture;return [listReads,detailReads,historyReads].every((v,i)=>v>'+JSON.stringify(readsBefore)+'[i])})()'))
+  await until('document.activeElement.closest(".detail-student-dialog")')
+  await escape()
+  await until('!document.querySelector(".detail-student-dialog")')
+
+  await click('.student-add')
+  const add = '.add-student-dialog'
+  await until('document.querySelector(".add-student-dialog #new-schedule-instrument")')
+  assert.ok(await ev('!document.querySelector(".add-student-dialog #new-schedule-status")'))
+  await fill('#new-student-name','Siswa Default Fixture')
+  await select('#new-schedule-instrument','b1000000-0000-4000-8000-000000000010')
+  await click(add+' input[name=contactType][value=guardian]')
+  await until('document.querySelector(".add-student-dialog")?.textContent.includes("Wali/Orang Tua")&&document.querySelector(".add-student-dialog")?.textContent.includes("Data Wali")')
+  assert.ok(await ev('document.querySelector(".add-student-dialog").textContent.includes("Wali Terdaftar")&&document.querySelector(".add-student-dialog").textContent.includes("Wali Baru")'))
+  await click(add+' input[name=guardianMode][value=new]')
+  await until('document.querySelector("#new-student-guardianName")&&document.querySelector("#new-student-guardianPhone")')
+  await click(add+' input[name=guardianMode][value=existing]')
+  await until('document.querySelector("#new-schedule-guardianId")')
+  await select('#new-schedule-guardianId','b1000000-0000-4000-8000-000000000011')
+  await until('document.querySelector(".add-student-dialog dl")?.textContent.includes("Wali Terdaftar Fixture")')
+  assert.ok(await ev('document.querySelector(".add-student-dialog dl").textContent.includes("6281200000002")'))
+  await click(add+' .schedule-save')
+  await until('!document.querySelector(".add-student-dialog")&&document.querySelector(".student-table")?.textContent.includes("Siswa Default Fixture")')
+  const created = await ev('window.studentFixture.mutations.at(-1)')
+  assert.equal(created.method,'post')
+  assert.deepEqual(Object.keys(created.body).sort(),['guardianId','instrumentIds','name','whatsapp'])
+  assert.ok(await ev('document.querySelector(".student-table").textContent.includes("Status: Aktif")'))
+  console.log('PASS edit-only status, cancellation/no-op, one confirmed PATCH with optional reason, fresh list/detail/history, mobile focus, and Add preserving guardian controls and API default')
 } finally {
   p.close()
 }

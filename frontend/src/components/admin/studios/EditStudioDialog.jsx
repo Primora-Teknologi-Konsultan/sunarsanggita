@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Info, Pencil } from 'lucide-react'
+import { GitBranch, Info, Lock, Pencil } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { studioToEditForm } from '@/utils/editStudio'
@@ -35,7 +35,16 @@ function EditForm({ studio, onSave, savingRef }) {
     } finally { savingRef.current = false; setSaving(false) }
   }
   return <form ref={formRef} noValidate onSubmit={submit} aria-busy={saving}>
-    <StudioFormFields form={form} errors={errors} onChange={changeField} disabled={saving} />
+    <StudioFormFields form={form} errors={errors} onChange={changeField} disabled={saving}>
+      <div className="schedule-form-field">
+        <label htmlFor="edit-studio-branch">Cabang</label>
+        <div className="student-form-input studio-branch-readonly">
+          <span className="schedule-form-icon"><GitBranch size={20} aria-hidden="true" /></span>
+          <input id="edit-studio-branch" value={studio.branchName || 'Tidak tersedia'} readOnly />
+          <Lock className="studio-branch-lock" size={18} aria-hidden="true" />
+        </div>
+      </div>
+    </StudioFormFields>
     <section className="schedule-detail-info student-add-info" aria-labelledby="studio-edit-info"><h3 id="studio-edit-info"><Info size={21} aria-hidden="true" />Informasi Tambahan</h3>
       <ul><li>Perubahan kapasitas maksimal akan memengaruhi validasi penambahan dan perubahan jadwal les.</li><li>Pengurangan kapasitas mengikuti validasi slot yang sudah tersimpan pada backend.</li></ul>
     </section>
@@ -48,7 +57,7 @@ function EditForm({ studio, onSave, savingRef }) {
 export default function EditStudioDialog({ studio, request, onSave, onOpenChange, returnFocusRef, fallbackFocusRef }) {
   const savingRef = useRef(false)
   return <Dialog open onOpenChange={(open) => { if (!savingRef.current) onOpenChange(open) }}>
-    <DialogContent className="add-schedule-dialog add-student-dialog" closeLabel="Tutup modal Edit Studio"
+    <DialogContent className="add-schedule-dialog add-student-dialog studio-form-dialog" closeLabel="Tutup modal Edit Studio"
       onCloseAutoFocus={(event) => { event.preventDefault(); (returnFocusRef.current?.isConnected ? returnFocusRef.current : fallbackFocusRef.current)?.focus() }}
       onInteractOutside={(event) => { if (savingRef.current || event.target.closest?.('[data-sonner-toaster]')) event.preventDefault() }}>
       <header className="schedule-dialog-header"><span className="schedule-dialog-header-icon"><Pencil size={44} strokeWidth={1.4} aria-hidden="true" /></span>

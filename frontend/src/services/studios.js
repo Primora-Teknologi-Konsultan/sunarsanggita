@@ -7,7 +7,7 @@ export function studioFromApi(row) {
   if (typeof row.address !== 'string' || typeof row.branchId !== 'string' || !Number.isSafeInteger(row.maxCapacity) || row.maxCapacity < 1) {
     throw new Error('Format data studio dari server tidak sesuai. Hubungi admin.')
   }
-  return { ...record, branchId: row.branchId, location: row.address, maxCapacity: row.maxCapacity }
+  return { ...record, branchId: row.branchId, branchName: row.branch?.name, location: row.address, maxCapacity: row.maxCapacity }
 }
 
 export async function getStudios(options = {}) {

@@ -9,23 +9,29 @@ try {
   const branchId = '10000000-0000-4000-8000-000000000001'
   const id = '20000000-0000-4000-8000-000000000001'
   const row = { id, branchId, name: 'Studio Fixture', address: 'Alamat Studio Fixture', maxCapacity: 8, isActive: false }
+  let branchesFail = false
   const calls = []
   const ok = (config, data) => ({ config, status: 200, statusText: 'OK', headers: {}, data: { success: true, data } })
   setAccessToken('fixture-token')
   api.defaults.adapter = async (config) => {
     calls.push(config)
     assert.equal(config.headers.get('Authorization'), 'Bearer fixture-token')
+    if (config.url === '/branches' && branchesFail) throw new Error('Daftar cabang gagal dimuat')
     if (config.url === '/branches') return ok(config, [{ id: branchId, name: 'Cabang Fixture', isActive: true }])
     if (config.url === '/instruments') return ok(config, [{ id, name: 'Piano', isActive: true }])
     return ok(config, config.url === '/studios' && config.method === 'get' ? [row] : row)
   }
   assert.deepEqual(await catalog.getInstruments(), [{ id, name: 'Piano', isActive: true }])
   const branches = await catalog.getBranches()
-  assert.equal(catalog.studioBranchPolicy(branches).branch.id, branchId)
-  assert.equal(catalog.studioBranchPolicy([]).branch, null)
-  assert.equal(catalog.studioBranchPolicy([{ ...branches[0], isActive: false }]).branch, null)
-  assert.equal(catalog.studioBranchPolicy([...branches, { ...branches[0], id }]).branch, null)
-  console.log('PASS authenticated instruments/branches and exactly-one-active-branch policy; no selection for zero/multiple')
+  assert.deepEqual(catalog.activeStudioBranches(branches), branches)
+  assert.deepEqual(catalog.activeStudioBranches([]), [])
+  assert.deepEqual(catalog.activeStudioBranches([{ ...branches[0], isActive: false }]), [])
+  const multiple = [...branches, { ...branches[0], id }]
+  assert.deepEqual(catalog.activeStudioBranches(multiple), multiple)
+  branchesFail = true
+  await assert.rejects(catalog.getBranches(), /Daftar cabang gagal dimuat/)
+  branchesFail = false
+  assert.deepEqual(await catalog.getBranches(), branches)
 
   const [view] = await studios.getStudios()
   assert.equal(view.id, id)
