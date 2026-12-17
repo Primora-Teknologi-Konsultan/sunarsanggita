@@ -2,7 +2,8 @@ import { api } from '@/services/api'
 import { responseData } from '@/services/catalogs'
 import { isApiUuid } from '@/services/guardians'
 import { getStudent } from '@/services/students'
-import { getSchedule } from '@/services/schedules'
+import { scheduleEditEligibility } from '@/services/scheduleEditing'
+import { getSchedule, isActiveScheduleEnrollment } from '@/services/schedules'
 
 const active = (enrollment) => enrollment.confirmationStatus !== 'DIBATALKAN'
 export function canEnrollStudent(student, schedule) {
@@ -41,4 +42,44 @@ export async function inspectEnrollment(scheduleId, studentId) {
   const schedule = await getSchedule(scheduleId) // Deliberately bypass the reader cache.
   const registered = schedule.enrollments.find((row) => row.studentId === studentId && active(row))
   return { schedule, registered: registered || null, canTry: !schedule.enrollments.some((row) => row.studentId === studentId) && schedule.status === 'DIBUKA' && schedule.classRemaining > 0 }
+}
+
+export const manualConfirmationLabels = {
+  MENUNGGU: 'Menunggu Jawaban',
+  DIKONFIRMASI: 'Konfirmasi Hadir',
+  DIBATALKAN: 'Batal Mengikuti Sesi',
+}
+
+export function canChangeEnrollmentConfirmation(schedule, participant, now = Date.now()) {
+  return Boolean(schedule && participant && !scheduleEditEligibility(schedule, now) &&
+    isApiUuid(participant.enrollmentId) && isActiveScheduleEnrollment(participant))
+}
+
+export async function changeEnrollmentConfirmation(schedule, participant, confirmationStatus) {
+  if (!Object.hasOwn(manualConfirmationLabels, confirmationStatus) || !canChangeEnrollmentConfirmation(schedule, participant)) {
+    return { error: 'Konfirmasi hanya dapat diubah untuk peserta aktif pada sesi mendatang.' }
+  }
+  if (participant.confirmationStatus === confirmationStatus) return { unchanged: true }
+  const uncertain = { uncertain: true, error: 'Hasil penyimpanan belum pasti. Kembali dan muat ulang Detail sebelum mencoba lagi.' }
+  let sent = false
+  try {
+    const latest = await getSchedule(schedule.scheduleId)
+    const current = latest.enrollments.find(row => row.enrollmentId === participant.enrollmentId)
+    if (!sameSession(schedule, latest) || !canChangeEnrollmentConfirmation(latest, current) ||
+      current.studentId !== participant.studentId || current.confirmationStatus !== participant.confirmationStatus) {
+      return { needsRefresh: true, error: 'Jadwal atau status peserta sudah berubah. Kembali dan muat ulang Detail.' }
+    }
+    sent = true
+    const result = responseData(await api.patch(`/enrollments/${encodeURIComponent(current.enrollmentId)}/confirmation`, { confirmationStatus }))
+    if (result?.id !== current.enrollmentId || result.scheduleId !== latest.scheduleId ||
+      result.studentId !== current.studentId || result.confirmationStatus !== confirmationStatus) return uncertain
+    return { saved: true }
+  } catch (error) {
+    const status = error.response?.status
+    if (sent && (!status || status >= 500)) return uncertain
+    if (status === 409 || status === 404) return { needsRefresh: true, error: error.response?.data?.message || 'Data peserta sudah berubah. Muat ulang Detail.' }
+    if (status === 401) return { error: 'Sesi Anda telah berakhir. Silakan masuk kembali.' }
+    if (status === 403) return { error: 'Anda tidak memiliki izin untuk mengubah konfirmasi.' }
+    return { error: status ? error.response?.data?.message || 'Konfirmasi belum berhasil disimpan.' : 'Jadwal belum dapat diperiksa. Periksa koneksi Anda.' }
+  }
 }

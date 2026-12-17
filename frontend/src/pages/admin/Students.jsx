@@ -45,7 +45,9 @@ export default function Students() {
         toast.success(original ? 'Data siswa berhasil diperbarui!' : 'Siswa berhasil ditambahkan!', { description: original ? 'Perubahan informasi siswa berhasil disimpan.' : 'Data siswa baru telah berhasil disimpan.' })
         void list.load({ keepData: true })
       }
-      setAddOpen(false); setPendingAction(null)
+      const statusChanged = original && form.status !== original.status && result.student.status === form.status
+      setAddOpen(false)
+      setPendingAction(statusChanged ? { type: 'detail', studentId: result.student.id } : null)
     } else if (result.error) toast.error(original ? 'Gagal memperbarui data siswa' : 'Gagal menambahkan siswa', { description: result.error })
     return result
   }
@@ -68,7 +70,7 @@ export default function Students() {
       {list.data && <StudentTable pagination={pagination} onPageChange={setPage} onAction={handleAction} emptyMessage={!students.length ? 'Belum ada siswa yang terdaftar.' : undefined} />}
     </section>
     {addOpen && <AddStudentDialog {...catalogs} onOpenChange={setAddOpen} onSave={(form, onGuardianCreated) => save(form, onGuardianCreated)} returnFocusRef={addButtonRef} />}
-    {pendingAction && <StudentRecordDialog key={pendingAction.studentId} {...pendingAction} {...catalogs} onRecordChanged={recordChanged} onSave={(original, form, onGuardianCreated) => save(form, onGuardianCreated, original)}
+    {pendingAction && <StudentRecordDialog key={`${pendingAction.type}:${pendingAction.studentId}`} {...pendingAction} {...catalogs} onRecordChanged={recordChanged} onSave={(original, form, onGuardianCreated) => save(form, onGuardianCreated, original)}
       returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
   </div>
 }

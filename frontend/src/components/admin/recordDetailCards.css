@@ -1,0 +1,19 @@
+.record-detail-identifier { margin: 0 0 6px; color: var(--admin-badge); font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; }
+.record-detail-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 6px 0 0; list-style: none; }
+.record-detail-chips li { min-width: 0; padding: 3px 9px; border-radius: 999px; background: var(--admin-background); font-size: .8125rem; overflow-wrap: anywhere; }
+.record-detail-note { display: block; width: 100%; color: var(--muted-foreground); }
+.record-detail-guardian { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 8px 0 0; }
+.record-detail-guardian dt { color: var(--muted-foreground); font-size: .8125rem; }
+.record-detail-guardian dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.add-schedule-dialog.record-detail-modal .record-detail-footer { justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.record-detail-modal .record-detail-delete { margin-inline-end: auto; border-color: transparent; background: transparent; color: #b42336; }
+.record-detail-modal .record-detail-delete:hover { border-color: transparent; background: #fff1f2; }
+.record-detail-modal .student-status-history { margin-top: 12px; }
+.record-detail-modal .student-status-history ol { display: grid; gap: 8px; padding-inline-start: 1.5rem; margin: 8px 0 0; list-style: decimal; }
+.record-detail-modal .student-status-history li { margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; }
+.record-detail-modal .student-status-history h3 { display: flex; align-items: center; gap: 8px; }
+.record-detail-modal .student-status-history h3 svg { flex-shrink: 0; color: var(--admin-badge); }
+.record-detail-modal .student-status-history.record-detail-history { padding: 16px; }
+@media (max-width: 400px) {
+  .record-detail-guardian { grid-template-columns: minmax(0, 1fr); }
+}

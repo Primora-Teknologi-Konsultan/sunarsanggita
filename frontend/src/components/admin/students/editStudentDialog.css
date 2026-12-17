@@ -1,6 +1,8 @@
 .edit-student-dialog .student-edit-footer { margin-top: 38px; }
 .student-edit-warning { margin: 16px 0 0; color: #895000; font-size: 13px; line-height: 1.5; }
 .student-edit-warning:empty { display: none; }
+.edit-student-dialog #student-status-reason { width: 100%; min-height: 5rem; resize: vertical; padding: .75rem; border: 1px solid #cbd5e1; border-radius: .875rem; font: inherit; }
+.edit-student-dialog #student-status-reason:focus-visible { outline: 3px solid #5666f1; outline-offset: 2px; }
 @media (max-height: 740px) {
   .edit-student-dialog .student-edit-footer { margin-top: 28px; }
 }

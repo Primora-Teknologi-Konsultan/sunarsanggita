@@ -47,3 +47,11 @@
   .detail-schedule-dialog .schedule-detail-footer button { width: 100%; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .schedule-disclosure > summary > svg, .schedule-inactive-participants > summary > svg { transition: none; } }
+
+.schedule-participant-confirmation { margin-top: .75rem; }
+.enrollment-confirmation-dialog .enrollment-confirmation-summary { margin: 0 0 1rem; overflow-wrap: anywhere; }
+.enrollment-confirmation-dialog .enrollment-confirmation-summary p { margin: .25rem 0; }
+.enrollment-confirmation-dialog .schedule-dialog-footer { margin-top: 1rem; }
+@media (max-width: 550px) {
+  .enrollment-confirmation-dialog .schedule-dialog-footer > button { width: 100%; }
+}

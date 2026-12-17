@@ -12,6 +12,8 @@ import ScheduleHistory from './ScheduleHistory'
 import ScheduleParticipants from './ScheduleParticipants'
 import AddSessionStudent from './AddSessionStudent'
 import TransferSessionStudent from './TransferSessionStudent'
+import EnrollmentConfirmationDialog from './EnrollmentConfirmationDialog'
+import { canChangeEnrollmentConfirmation } from '@/services/scheduleEnrollments'
 import CancelScheduleDialog from './CancelScheduleDialog'
 import { canCancelSession } from '@/services/scheduleCancellation'
 import { scheduleEditVersion } from '@/services/scheduleEditing'
@@ -19,7 +21,7 @@ import { scheduleFormMessage } from '@/utils/creationCapacity'
 import './addScheduleDialog.css'
 import './detailScheduleDialog.css'
 
-export function ScheduleDetails({ schedule, enrollmentId, reader, participantActions, participantForm, notice }) {
+export function ScheduleDetails({ schedule, enrollmentId, reader, participantActions, participantForm, notice, confirmationAction }) {
   const participants = activeSessionEnrollments(schedule)
   const inactive = schedule.enrollments.filter(row => schedule.status === 'DIBATALKAN' || !isActiveScheduleEnrollment(row))
   const rows = [
@@ -38,7 +40,7 @@ export function ScheduleDetails({ schedule, enrollmentId, reader, participantAct
       <p className="schedule-roster-capacity" role="status">{schedule.status === 'DIBATALKAN' ? 'Sesi dibatalkan. Tidak ada peserta aktif.' : `${schedule.classUsed} dari ${schedule.classCapacity} tempat terisi. Tersedia ${schedule.classRemaining} tempat.`}</p>
       {participants.length > 1 && <p className="schedule-roster-help">Waktu dan lokasi berlaku untuk semua siswa.</p>}
       {enrollmentId && !schedule.enrollments.some(row => row.enrollmentId === enrollmentId) && <p role="status">Siswa yang dipilih tidak ditemukan. Muat ulang Detail.</p>}
-      {participants.length ? <ScheduleParticipants enrollments={participants} enrollmentId={enrollmentId} /> : schedule.status !== 'DIBATALKAN' && <p>Belum ada peserta aktif.</p>}
+      {participants.length ? <ScheduleParticipants enrollments={participants} enrollmentId={enrollmentId} confirmationAction={confirmationAction} /> : schedule.status !== 'DIBATALKAN' && <p>Belum ada peserta aktif.</p>}
       {participantActions}
       {notice && <p role="status">{notice}</p>}
       {participantForm}
@@ -62,6 +64,8 @@ export default function DetailScheduleDialog({ scheduleId, enrollmentId, reader,
   const selectedEnrollment = request.data?.enrollments.find(row => row.enrollmentId === enrollmentId)
   const canTransfer = selectedEnrollment && isActiveScheduleEnrollment(selectedEnrollment) && ['DIBUKA', 'DITUTUP'].includes(request.data.status)
   const [showCancel, setShowCancel] = useState(false)
+  const [confirmation, setConfirmation] = useState(null)
+  const confirmationTrigger = useRef(null)
   const cancelTriggerRef = useRef(null)
   const focusRoster = useRef(false)
   useEffect(() => { if (request.status === 'success' && focusRoster.current) { focusRoster.current = false; document.getElementById('session-students-title')?.focus() } }, [request.status, request.data])
@@ -85,6 +89,13 @@ export default function DetailScheduleDialog({ scheduleId, enrollmentId, reader,
     toast.success('Siswa berhasil dipindahkan!')
     if (!updated || checks.some(row => row.status === 'rejected')) toast.warning('Pemindahan tersimpan, tetapi sebagian informasi belum berhasil dimuat. Muat ulang Detail; jangan pindahkan ulang.')
   }
+  async function confirmationChanged() {
+    const updated = await reloadDetail()
+    await onEnrollmentChange?.()
+    setConfirmation(null)
+    toast.success('Konfirmasi siswa berhasil disimpan.')
+    if (!updated) toast.warning('Detail belum berhasil dimuat. Pilih Muat Ulang Detail.')
+  }
   async function cancellationChanged(result) {
     reader.clear()
     const history = await Promise.allSettled([reader.detail(scheduleId, { fresh: true }), reader.history(scheduleId, { fresh: true })])
@@ -107,6 +118,13 @@ export default function DetailScheduleDialog({ scheduleId, enrollmentId, reader,
       {request.data && <>
         <div className="schedule-detail-tools"><Button variant="outline" className="schedule-cancel" disabled={enrollmentBusy} onClick={reloadDetail}><RefreshCw aria-hidden="true" />Muat Ulang Detail</Button></div>
         <ScheduleDetails schedule={request.data} enrollmentId={enrollmentId} reader={reader} notice={transferNotice}
+          confirmationAction={{
+            canChange: row => !enrollmentBusy && request.status === 'success' && canChangeEnrollmentConfirmation(request.data, row),
+            open: (row, trigger) => {
+              confirmationTrigger.current = trigger
+              setConfirmation({ schedule: request.data, participant: row })
+            },
+          }}
           participantActions={<><div className="schedule-session-actions">
             <Button variant="default" className="schedule-save" disabled={enrollmentBusy || request.status !== 'success' || request.data.status !== 'DIBUKA'} aria-expanded={showEnrollment} aria-controls="session-enrollment-area" onClick={() => { setShowTransfer(false); setShowEnrollment(!showEnrollment) }}><UserPlus aria-hidden="true" />{showEnrollment ? 'Tutup Form Penambahan Siswa' : 'Tambah Siswa ke Sesi'}</Button>
             <Button variant="outline" className="schedule-cancel" disabled={enrollmentBusy || request.status !== 'success' || !canTransfer} aria-expanded={showTransfer} aria-controls="session-transfer-area" aria-describedby={!enrollmentId ? 'participant-transfer-help' : undefined} onClick={() => { setShowEnrollment(false); setShowTransfer(!showTransfer) }}><ArrowRightLeft aria-hidden="true" />{showTransfer ? 'Tutup Form Pemindahan' : 'Pindahkan Siswa'}</Button>
@@ -121,6 +139,8 @@ export default function DetailScheduleDialog({ scheduleId, enrollmentId, reader,
           <Button variant="default" className="schedule-save" disabled={enrollmentBusy || request.data?.status === 'DIBATALKAN'} onClick={onEdit}><Pencil aria-hidden="true" />Edit Jadwal</Button>
         </div>
       </footer>
+      {confirmation && <EnrollmentConfirmationDialog {...confirmation} triggerRef={confirmationTrigger}
+        onBusyChange={setEnrollmentBusy} onChanged={confirmationChanged} onClose={() => setConfirmation(null)} />}
       {showCancel && request.data && <CancelScheduleDialog scheduleId={scheduleId} reader={reader} triggerRef={cancelTriggerRef} onBusyChange={setEnrollmentBusy} onChanged={cancellationChanged} onOpenChange={setShowCancel} />}
     </DialogContent>
   </Dialog>

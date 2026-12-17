@@ -14,7 +14,7 @@ try{
  await ev(`(async()=>{
  const{api}=await import('/src/services/api.js'),id=n=>'b5000000-0000-4000-8000-'+String(n).padStart(12,'0')
  const teacher={id:id(90),user:{name:'Pengajar Fixture'}},instrument={id:id(91),name:'Piano'},studio={id:id(92),name:'Studio Fixture'}
- const slot=n=>({id:id(n),teacherId:teacher.id,teacher,instrumentId:instrument.id,instrument,studioId:studio.id,studio,startsAt:'2044-06-'+(n===1?'01':'08')+'T08:00:00+08:00',endsAt:'2044-06-'+(n===1?'01':'08')+'T09:00:00+08:00',updatedAt:'2044-01-01T00:00:00+08:00',status:'DIBUKA',capacity:3,locationType:'STUDIO',recurringScheduleId:id(999),_count:{enrollments:2},enrollments:[1,2,3].map(x=>({id:id(n*100+x),scheduleId:id(n),studentId:id(200+x),student:{id:id(200+x),name:'Peserta Fixture '+x},confirmationStatus:x===3?'DIBATALKAN':'MENUNGGU'}))})
+ const slot=n=>({id:id(n),teacherId:teacher.id,teacher,instrumentId:instrument.id,instrument,studioId:studio.id,studio,startsAt:'2044-06-'+(n===1?'01':'08')+'T08:00:00+08:00',endsAt:'2044-06-'+(n===1?'01':'08')+'T09:00:00+08:00',updatedAt:'2044-01-01T00:00:00+08:00',status:'DIBUKA',capacity:3,locationType:'STUDIO',recurringScheduleId:id(999),_count:{enrollments:2},enrollments:[1,2,3].map(x=>({id:id(n*100+x),scheduleId:id(n),studentId:id(400+x),student:{id:id(400+x),name:'Peserta Fixture '+x},confirmationStatus:x===3?'DIBATALKAN':'MENUNGGU'}))})
  const a=window.cancelFixture={api,original:api.defaults.adapter,originalBase:api.defaults.baseURL,id,slots:[slot(1),slot(2)],history:[],mode:'success',calls:[],releases:[],detailError:false}
  api.defaults.baseURL='https://sunar-fixture.invalid/api'
  api.defaults.adapter=async config=>{
@@ -25,7 +25,21 @@ try{
  if(['/teachers','/studios','/instruments'].includes(config.url))return ok([])
  if(config.url==='/schedules')return ok(a.slots.filter(s=>Date.parse(s.startsAt)>=Date.parse(config.params.from)&&Date.parse(s.startsAt)<=Date.parse(config.params.to)))
  if(config.url.endsWith('/history'))return ok(a.history.filter(h=>config.url.includes(h.scheduleId)))
- if(config.url==='/capacity/studios')return ok({...config.params,endTime:'08:30',studios:[{studioId:studio.id,name:studio.name,capacity:8,used:a.slots[0].status==='DIBATALKAN'?0:2,remaining:a.slots[0].status==='DIBATALKAN'?8:6,isFull:false}]})
+ if(config.url==='/capacity/studios'){
+ const slot=a.slots.find(s=>s.startsAt.startsWith(config.params.date))
+ const used=slot&&slot.status!=='DIBATALKAN'?slot.enrollments.filter(e=>e.confirmationStatus!=='DIBATALKAN').length:0
+
+ return ok({...config.params,endTime:'08:30',studios:[{studioId:studio.id,name:studio.name,capacity:8,used,remaining:8-used,isFull:false}]})
+ }
+ const participant=a.slots.flatMap(s=>s.enrollments).find(e=>config.url==='/enrollments/'+e.id+'/confirmation')
+ if(config.method==='patch'&&participant){
+ if(a.mode==='hold')await new Promise(resolve=>a.releases.push(resolve))
+ if(a.mode==='409')throw {config,response:{status:409,data:{message:'Data peserta berubah'}}}
+ const payload=JSON.parse(config.data)
+ if(Object.keys(payload).join(',')!=='confirmationStatus'||!['MENUNGGU','DIKONFIRMASI','DIBATALKAN'].includes(payload.confirmationStatus))throw Error('Invalid confirmation payload')
+ participant.confirmationStatus=payload.confirmationStatus
+ return ok(participant)
+ }
  const row=a.slots.find(s=>config.url==='/schedules/'+s.id)
  if(config.method==='get'&&row){if(a.detailError)throw {config,response:{status:500,data:{}}};return ok(row)}
  if(config.method==='patch'&&row){
@@ -119,7 +133,7 @@ try{
  assert.equal(await ev('[...document.querySelectorAll(".lesson-row-actions button")].find(b=>b.getAttribute("aria-label")?.startsWith("Edit Jadwal")).disabled'),true)
  console.log('PASS whole-session soft cancellation, reason/affected roster, stale preflight, error retention, single mutation/close lock, recurring sibling unchanged, history/raw confirmations retained, active capacity/statistics released and canceled trace row')
  await ev('history.pushState({},"","/admin/jadwal-les?date=2044-06-08");dispatchEvent(new PopStateEvent("popstate"))')
- await until('document.querySelector(".lesson-table").textContent.includes("8 Jun")')
+ await until('document.querySelector(".lesson-table")?.textContent.includes("8 Jun")')
  await click('.lesson-row-actions button[aria-label^="Lihat Detail"]');await until('document.querySelector("#session-students-title")')
  await ev('window.cancelFixture.detailError=true');await parentButton('Batalkan Sesi');await until('document.querySelector(".cancel-schedule-dialog .data-load-error")')
  await ev('window.cancelFixture.detailError=false');await click('.cancel-schedule-dialog .data-load-error button');await until('document.querySelector("#cancel-session-reason")')
@@ -130,5 +144,62 @@ try{
  await ev('[...document.querySelectorAll(".cancel-schedule-dialog button")].find(b=>b.textContent==="Kembali").click()');await until('!document.querySelector(".cancel-schedule-dialog")')
  await cancel();assert.equal(await ev('document.querySelector(".cancel-schedule-dialog button[type=submit]").disabled'),true);assert.equal(await posts(),count)
  assert.ok(await ev('window.cancelFixture.calls.every(c=>c.method==="get"||c.url==="/auth/login"||c.method==="patch"&&c.url.startsWith("/schedules/"))'))
- console.log('PASS GET error/retry, timeout inspection/no retry/remount lock, keyboard nested focus trap/Escape/restoration, AX and 320–1440 responsive; single-student action explicitly deferred; all mutations mock')
+ console.log('PASS GET error/retry, timeout inspection/no retry/remount lock, keyboard nested focus trap/Escape/restoration, AX and 320–1440 responsive; initial single-student case preserved; all mutations mock')
+
+ await click('.cancel-schedule-dialog .schedule-dialog-close');await until('!document.querySelector(".cancel-schedule-dialog")')
+ await ev('window.cancelFixture.mode="success"')
+ const confirmation='.enrollment-confirmation-dialog'
+ const openConfirmation=async()=>{
+   await click('button[aria-label="Ubah Konfirmasi: Peserta Fixture 1"]')
+   await until('document.querySelector(".enrollment-confirmation-dialog [role=combobox]")')
+ }
+ const chooseConfirmation=async value=>{
+   await click(confirmation+' [role=combobox]')
+   await until('document.querySelector('+JSON.stringify('[role=option][data-value="'+value+'"]')+')')
+   await click('[role=option][data-value="'+value+'"]')
+   await until('!document.querySelector("[role=option]")')
+ }
+ await openConfirmation()
+ assert.ok(await ev('document.querySelector(".enrollment-confirmation-dialog button[type=submit]").disabled'))
+ assert.match(await ev('document.querySelector(".enrollment-confirmation-dialog [role=combobox]").textContent'),/Menunggu Jawaban/)
+ for(const width of [320,375,390,768,1440]){
+   await p.send('Emulation.setDeviceMetricsOverride',{width,height:700,deviceScaleFactor:1,mobile:width<768})
+   await ev('new Promise(r=>requestAnimationFrame(r))')
+   assert.ok(await ev('(()=>{const m=document.querySelector(".enrollment-confirmation-dialog");return m.scrollWidth<=m.clientWidth+1&&m.getBoundingClientRect().width<=innerWidth})()'),'Confirmation dialog must fit '+width)
+ }
+ await chooseConfirmation('DIKONFIRMASI')
+ await ev('window.cancelFixture.mode="409"');await click(confirmation+' button[type=submit]')
+ await until('document.querySelector(".enrollment-confirmation-dialog [role=alert]")?.textContent.includes("Data peserta berubah")')
+ assert.ok(await ev('document.querySelector(".enrollment-confirmation-dialog button[type=submit]").disabled'))
+ await click(confirmation+' .schedule-dialog-close');await until('!document.querySelector(".enrollment-confirmation-dialog")')
+ await openConfirmation();await chooseConfirmation('DIKONFIRMASI')
+ await ev('window.cancelFixture.mode="hold"')
+ const beforeConfirm=await posts()
+ await ev('document.querySelector(".enrollment-confirmation-dialog form").requestSubmit();document.querySelector(".enrollment-confirmation-dialog form").requestSubmit()')
+ await until('window.cancelFixture.releases.length===1')
+ await ev('window.cancelFixture.mode="success";window.cancelFixture.releases.splice(0).forEach(fn=>fn())')
+ await until('!document.querySelector(".enrollment-confirmation-dialog")')
+ assert.equal(await posts(),beforeConfirm+1)
+ const participantId=await ev('window.cancelFixture.id(201)')
+ assert.deepEqual(await ev('window.cancelFixture.calls.filter(c=>c.method==="patch").at(-1)'),{method:'patch',url:'/enrollments/'+participantId+'/confirmation',payload:{confirmationStatus:'DIKONFIRMASI'}})
+ await openConfirmation()
+ assert.match(await ev('document.querySelector(".enrollment-confirmation-dialog [role=combobox]").textContent'),/Konfirmasi Hadir/)
+ await chooseConfirmation('MENUNGGU');await click(confirmation+' button[type=submit]')
+ await until('!document.querySelector(".enrollment-confirmation-dialog")')
+ assert.equal(await ev('window.cancelFixture.slots[1].enrollments[0].confirmationStatus'),'MENUNGGU')
+ await openConfirmation();await chooseConfirmation('DIBATALKAN')
+ const beforeCancel=await posts()
+ await click(confirmation+' button[type=submit]')
+ await until('document.querySelector(".enrollment-confirmation-dialog h2")?.textContent.includes("Batalkan Keikutsertaan")')
+ assert.equal(await posts(),beforeCancel)
+ await click(confirmation+' button[type=submit]')
+ await until('!document.querySelector(".enrollment-confirmation-dialog")')
+ await until('document.querySelector(".schedule-roster-capacity")?.textContent.includes("1 dari 3")&&document.querySelector(".detail-schedule-dialog .schedule-physical-capacity")?.textContent.includes("1/8")')
+ assert.equal(await posts(),beforeCancel+1)
+ assert.equal(await ev('window.cancelFixture.slots[1].status'),'DIBUKA')
+ assert.deepEqual(await ev('window.cancelFixture.slots[1].enrollments.map(e=>e.confirmationStatus)'),['DIBATALKAN','MENUNGGU','DIBATALKAN'])
+ assert.ok(await ev('!document.querySelector('+JSON.stringify('button[aria-label="Ubah Konfirmasi: Peserta Fixture 1"]')+')'))
+ assert.match(await ev('document.querySelector(".schedule-inactive-participants").textContent'),/Peserta Fixture 1/)
+ await until('document.querySelector(".lesson-table .schedule-physical-capacity")?.textContent.includes("1/8")')
+ console.log('PASS manual confirmation: exact enrollment PATCH, all three statuses, conflict, duplicate-submit guard, individual cancellation, physical and class refresh, and five viewport widths')
 }finally{await p.send('Emulation.setTimezoneOverride',{timezoneId:'Asia/Jakarta'}).catch(()=>{});await ev('if(window.cancelFixture){window.cancelFixture.api.defaults.adapter=window.cancelFixture.original;window.cancelFixture.api.defaults.baseURL=window.cancelFixture.originalBase;delete window.cancelFixture}').catch(()=>{});p.close()}

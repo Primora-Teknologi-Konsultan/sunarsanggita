@@ -23,7 +23,7 @@ export default function LessonScheduleTable({ pagination, reader, onPageChange, 
             {row.detailState === 'limited' && <span className="schedule-api-secondary">Buka Detail untuk melihat siswa.</span>}
           </th><td>{row.instrument}{row.seriesId && <span className="schedule-api-secondary">Berulang</span>}</td><td>{row.teacher}</td>
           <td>{row.locationType === 'visit' ? <span className="lesson-visit"><House size={20} aria-hidden="true" /><span>Visit — {row.visitAddress}</span></span> : row.studio}</td>
-          <td><ApiScheduleCapacity slot={row} reader={reader} /></td>
+          <td><ApiScheduleCapacity key={`${row.studioId}:${row.startsAt}:${row.classUsed}`} slot={row} reader={reader} /></td>
           <td><div className="lesson-row-actions">{[{ action: 'edit', label: 'Edit Jadwal', icon: SquarePen }, { action: 'detail', label: 'Lihat Detail', icon: Eye }].map(({ action, label, icon: Icon }) => <Button key={action} className="lesson-icon-button" disabled={action === 'edit' && row.status === 'DIBATALKAN'} aria-label={`${label}: ${scheduleFormMessage(row.student)}, ${row.startTime} WITA`} aria-haspopup="dialog" onClick={(event) => onAction(action, row, event.currentTarget)}>
             <Icon size={21} aria-hidden="true" /><span role="tooltip" className="lesson-tooltip">{label}</span>
           </Button>)}</div></td>

@@ -68,6 +68,25 @@ try {
   console.log('PASS required/name/active-instrument/contact validation before any request and lossless string phone normalization')
 
   const edit = service.studentToApiForm(student)
+  assert.equal(edit.status, 'AKTIF')
+  assert.equal(edit.statusReason, '')
+  const statuses = ['CALON', 'TRIAL_TERJADWAL', 'TRIAL_SELESAI', 'MENUNGGU_KEPUTUSAN', 'AKTIF', 'CUTI', 'BERHENTI', 'TIDAK_LANJUT', 'NONAKTIF']
+  assert.deepEqual(Object.keys(service.studentStatusLabels), statuses)
+  for (const status of statuses) {
+    const candidate = { ...edit, status, statusReason: '  Alasan uji  ' }
+    assert.deepEqual(service.validateApiStudent(candidate, catalog, [guardian], student), {})
+    assert.deepEqual(service.studentPatch(student, candidate, guardian.id),
+      status === student.status ? {} : { status, statusReason: 'Alasan uji' })
+  }
+  assert.deepEqual(service.studentPayload({ ...own, status: 'CALON', statusReason: 'Uji' }), service.studentPayload(own))
+  assert.ok(service.validateApiStudent({ ...edit, status: 'UNKNOWN' }, catalog, [guardian], student).status)
+  assert.ok(service.validateApiStudent({ ...edit, status: 'CUTI', statusReason: 'x'.repeat(2001) }, catalog, [guardian], student).statusReason)
+  assert.deepEqual(service.studentPatch(student, { ...edit, status: 'CUTI', statusReason: ' ' }, guardian.id), { status: 'CUTI' })
+  assert.deepEqual(service.studentPatch(student, { ...edit, statusReason: 'Uji', name: 'Revisi' }, guardian.id), { name: 'Revisi' })
+  const savedStatus = await service.saveStudentWithGuardian({ form: { ...edit, status: 'CUTI', statusReason: '  Alasan uji  ' }, original: student, instruments: catalog, guardians: [guardian] })
+  assert.equal(savedStatus.student.status, 'CUTI')
+  assert.deepEqual(calls.at(-1), { method: 'patch', url: '/students/' + student.id, body: { status: 'CUTI', statusReason: 'Alasan uji' } })
+  console.log('PASS nine recognized statuses, checked optional reason and minimal PATCH, creation keeps backend default')
   assert.deepEqual(service.studentPatch(student, edit, guardian.id), {})
   assert.deepEqual(service.studentPatch(student, { ...edit, name: 'Revisi' }, guardian.id), { name: 'Revisi' })
   const countBeforeNoop = calls.filter((row) => row.method === 'patch').length
@@ -130,7 +149,15 @@ try {
   assert.ok(markup.includes('aria-describedby="new-student-whatsapp-help new-student-whatsapp-error"'))
   assert.ok(!markup.includes('name="guardianName"'))
   assert.ok(!markup.includes('name="status"'))
-  console.log('PASS semantic radio group, linked optional/required fields, associated errors, hidden guardian controls absent, no new status-management UI')
+  const editMarkup = renderToStaticMarkup(createElement(Fields, { form: edit, student, errors: {}, onChange: () => {}, instruments: { status: 'success', data: catalog }, guardians: { status: 'success', data: [guardian] }, disabled: false }))
+  assert.ok(editMarkup.indexOf('for="new-schedule-instrument"') < editMarkup.indexOf('for="new-schedule-status"'))
+  assert.ok(editMarkup.includes('for="new-schedule-status"'))
+  assert.ok(!editMarkup.includes('name="statusReason"'))
+  for (const label of ['Data Wali', 'Wali Terdaftar', 'Wali Baru']) assert.ok(editMarkup.includes(label))
+  const withReason = renderToStaticMarkup(createElement(Fields, { form: { ...edit, status: 'CUTI' }, student, errors: { statusReason: 'Alasan terlalu panjang' }, onChange: () => {}, instruments: { status: 'success', data: catalog }, guardians: { status: 'success', data: [guardian] }, disabled: false }))
+  assert.ok(withReason.includes('for="student-status-reason"'))
+  assert.ok(withReason.includes('aria-describedby="student-status-reason-error"'))
+  console.log('PASS semantic radio group, labels and associated errors, status selector in Edit, conditional reason and no status selector in Add')
   const actionCalls = calls.length
   deleteResponse = 409
   await assert.rejects(service.deleteStudent(student.id), error => {

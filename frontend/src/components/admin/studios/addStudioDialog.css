@@ -1,1 +1,38 @@
 .studio-capacity-help { margin: 5px 0 0 7px; font-size: 12px; line-height: 1.5; color: #58667d; }
+
+.studio-form-dialog .student-form-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid #a7a7ac;
+  border-radius: 14px;
+}
+
+.studio-form-dialog .student-form-input input,
+.studio-form-dialog .student-form-input .app-control {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px 10px 59px;
+  border: 0;
+  border-radius: inherit;
+  font-size: 14px;
+}
+
+.studio-form-dialog .student-form-input input:focus-visible,
+.studio-form-dialog .student-form-input .app-control:focus-visible {
+  outline: 3px solid #323b8b;
+  outline-offset: 2px;
+}
+
+.studio-form-dialog .student-form-input.studio-branch-readonly { background: #f3f4f7; }
+.studio-form-dialog .studio-branch-readonly input { padding-right: 44px; background: transparent; text-overflow: ellipsis; }
+.studio-branch-lock { position: absolute; inset-inline-end: 16px; color: #58667d; pointer-events: none; }
+
+.studio-form-dialog .student-add-info,
+.studio-form-dialog .student-add-footer { margin-top: 24px; }
+
+@media (max-width: 550px) {
+  .studio-form-dialog .student-add-info,
+  .studio-form-dialog .student-add-footer { margin-top: 18px; }
+}
