@@ -7,8 +7,9 @@ Jadwal les saat ini dikelola manual lewat WhatsApp dan Google Sheets, sehingga b
 ## Masalah yang diselesaikan model AI
 
 - **Pengguna sasaran:** admin operasional Sunar Sanggita yang menerima pesan WhatsApp dari orang tua atau murid, serta pengajar yang memeriksa jadwalnya.
-- **Sebelum ada solusi:** jadwal dikelola manual lewat WhatsApp dan Google Sheets. Sehari sebelum jadwal (H-1), admin mengonfirmasi apakah murid akan hadir. Balasan dan pesan lain, seperti izin, ganti jadwal, pertanyaan jadwal, atau pendaftaran, dibaca dan dipilah satu per satu.
-- **Penanganan oleh model:** klasifikasi intent memilah pesan masuk menjadi `daftar`, `izin_batal`, `jadwal_ulang`, `tanya_jadwal`, atau `lainnya`. Pesan yang meragukan atau di luar topik ditandai untuk diperiksa admin.
+- **Sebelum ada solusi:** jadwal dikelola manual lewat WhatsApp dan Google Sheets. Sehari sebelum jadwal (H-1), admin mengingatkan dan mengonfirmasi apakah murid akan hadir. Admin sering lupa melakukannya.
+- **Solusi:** sistem menjadwalkan pengingat otomatis sehingga tidak bergantung pada ingatan admin (pengiriman ke WhatsApp memerlukan WAHA). Model AI mengelompokkan pesan balasan menjadi `daftar`, `izin_batal`, `jadwal_ulang`, `tanya_jadwal`, atau `lainnya`, lalu menandai pesan yang perlu diperiksa admin. Hasil klasifikasi tersimpan di database dan belum ditampilkan di aplikasi web.
+- **Konfirmasi kehadiran:** balasan "hadir" dari wali otomatis mengubah status konfirmasi, bila hanya satu jadwal dalam 48 jam menunggu jawaban. Bagian ini memakai pencocokan kata, bukan model AI.
 - **Fitur Generative AI:** `ai-service` menyediakan ringkasan jadwal harian lewat OpenAI API (`POST /ai/schedule-summary`). Endpoint ini belum dipanggil oleh aplikasi web.
 
 ## Struktur proyek
