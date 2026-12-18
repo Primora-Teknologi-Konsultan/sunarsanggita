@@ -73,7 +73,7 @@ export default function DetailScheduleDialog({ scheduleId, enrollmentId, reader,
   async function enrollmentChanged(result) {
     focusRoster.current = true
     const updated = await reloadDetail()
-    await onEnrollmentChange?.()
+    await onEnrollmentChange?.([request.data, updated])
     if (result.observed) toast.info('Siswa sudah terdaftar pada sesi.', { description: 'Pendaftaran telah diperiksa. Tidak ada pendaftaran baru yang dibuat.' })
     else toast.success('Siswa berhasil ditambahkan ke sesi!', { description: 'Jadwal siswa lain tidak berubah. Pengiriman pesan belum dipastikan.' })
     if (!updated) toast.warning('Pendaftaran terverifikasi, tetapi Detail belum berhasil dimuat.', { description: 'Muat ulang Detail; jangan membuat sesi atau pendaftaran ulang.' })
@@ -83,15 +83,15 @@ export default function DetailScheduleDialog({ scheduleId, enrollmentId, reader,
     const checks = await Promise.allSettled([reader.detail(result.sourceScheduleId, { fresh: true }), reader.detail(result.targetScheduleId, { fresh: true }), reader.history(result.sourceScheduleId, { fresh: true }), reader.history(result.targetScheduleId, { fresh: true })])
     focusRoster.current = true
     const updated = await request.load({ keepData: true })
-    await onEnrollmentChange?.()
+    await onEnrollmentChange?.([request.data, updated, result.target])
     setShowTransfer(false)
     setTransferNotice(result.student + ' berhasil dipindahkan.')
     toast.success('Siswa berhasil dipindahkan!')
     if (!updated || checks.some(row => row.status === 'rejected')) toast.warning('Pemindahan tersimpan, tetapi sebagian informasi belum berhasil dimuat. Muat ulang Detail; jangan pindahkan ulang.')
   }
-  async function confirmationChanged() {
+  async function confirmationChanged(status) {
     const updated = await reloadDetail()
-    await onEnrollmentChange?.()
+    await onEnrollmentChange?.(status === 'DIBATALKAN' ? [request.data, updated] : [])
     setConfirmation(null)
     toast.success('Konfirmasi siswa berhasil disimpan.')
     if (!updated) toast.warning('Detail belum berhasil dimuat. Pilih Muat Ulang Detail.')
@@ -101,7 +101,7 @@ export default function DetailScheduleDialog({ scheduleId, enrollmentId, reader,
     const history = await Promise.allSettled([reader.detail(scheduleId, { fresh: true }), reader.history(scheduleId, { fresh: true })])
     focusRoster.current = true
     const updated = await request.load({ keepData: true })
-    await onEnrollmentChange?.()
+    await onEnrollmentChange?.([request.data, updated])
     setShowCancel(false)
     if (updated?.status === 'DIBATALKAN') { setShowEnrollment(false); setShowTransfer(false) }
     if (result.saved) toast.success('Sesi berhasil dibatalkan.')

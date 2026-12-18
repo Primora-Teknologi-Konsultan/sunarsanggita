@@ -36,7 +36,7 @@ export default function EnrollmentConfirmationDialog({ schedule, participant, tr
     try {
       const result = await changeEnrollmentConfirmation(schedule, participant, status)
       if (result.saved) {
-        try { await onChanged() }
+        try { await onChanged(status) }
         catch { setFailure({ needsRefresh: true, error: 'Konfirmasi sudah tersimpan. Kembali dan muat ulang Detail untuk melihat hasilnya.' }) }
       } else if (result.error) setFailure(result)
     } finally {

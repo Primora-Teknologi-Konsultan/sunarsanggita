@@ -32,3 +32,15 @@ export function scheduleCapacityInterval(slot) {
   const start = Math.floor(Date.parse(slot.startsAt) / 1800000) * 1800000
   return { date: scheduleDate(start), startTime: scheduleTime(start), endTime: scheduleTime(start + 1800000), endDate: scheduleDate(start + 1800000) }
 }
+
+export function affectedStudioScheduleIds(rows, changedSlots) {
+  const windows = changedSlots.filter(slot => slot?.studioId && slot.locationType === 'studio')
+    .map(slot => ({ studioId: slot.studioId, start: Date.parse(slot.startsAt), end: Date.parse(slot.endsAt) }))
+  return new Set(rows.filter(row => {
+    if (!row.studioId || row.locationType !== 'studio' || row.status === 'DIBATALKAN') return false
+    // The capacity card starts at the preceding 30-minute boundary.
+    const start = Math.floor(Date.parse(row.startsAt) / 1800000) * 1800000
+    const end = Math.max(Date.parse(row.endsAt), start + 1800000)
+    return windows.some(window => row.studioId === window.studioId && window.start < end && window.end > start)
+  }).map(row => row.scheduleId))
+}

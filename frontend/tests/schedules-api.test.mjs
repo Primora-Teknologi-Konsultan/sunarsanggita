@@ -103,6 +103,22 @@ try {
   assert.ok(peak <= SCHEDULE_READ_LIMITS.concurrency)
   console.log('PASS N+1 deduplication, cached Detail/history/capacity, failed-only retries and bounded automatic fanout/concurrency')
 
+  let finishOld, startedOld
+  const oldStarted = new Promise(resolve => { startedOld = resolve })
+  const capacityKey = 'capacity:2026-12-08:08:30'
+  const oldCapacity = reader.resource(capacityKey, () => {
+    startedOld()
+    return new Promise(resolve => { finishOld = resolve })
+  }).catch(error => error)
+  await oldStarted
+  reader.clear()
+  assert.equal(await reader.resource(capacityKey, async () => 1), 1)
+  finishOld(2)
+  assert.equal((await oldCapacity).code, 'ERR_CANCELED')
+  assert.equal(await reader.resource(capacityKey, async () => 99), 1, 'Late capacity response must not replace current cache')
+  console.log('PASS invalidation rejects late capacity responses without overwriting the fresh count')
+
+
   reader.clear(); hold = true; releases = []
   const abort1 = new AbortController(), abort2 = new AbortController()
   const first = reader.detail(uuid(1), { signal: abort1.signal }).catch((error) => error)

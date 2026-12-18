@@ -20,7 +20,7 @@ import { getTeachers } from '@/services/teachers'
 import { isApiUuid } from '@/services/guardians'
 import { createScheduleReader } from '@/services/scheduleReader'
 import { apiScheduleStatistics, filterApiScheduleRows, scheduleApiError } from '@/services/schedules'
-import { scheduleDate, scheduleRange, scheduleWeekday, shiftScheduleDate, validScheduleDate, formatScheduleDate, scheduleDateForWeekday } from '@/utils/scheduleDates'
+import { scheduleDate, scheduleRange, scheduleWeekday, shiftScheduleDate, validScheduleDate, formatScheduleDate, scheduleDateForWeekday, affectedStudioScheduleIds } from '@/utils/scheduleDates'
 import { paginateItems } from '@/utils/pagination'
 import { formatSchedulePeriod } from '@/utils/schedulePresentation'
 import { scheduleFormMessage } from '@/utils/creationCapacity'
@@ -45,6 +45,7 @@ export default function LessonSchedules() {
   const [reader] = useState(createScheduleReader)
   const [filters, setFilters] = useState(() => ({ day: upcoming ? null : scheduleWeekday(routeDate || today), studio: isApiUuid(studioParameter) ? studioParameter : studioParameter === 'Visit' ? 'Visit' : '', instrument: '', teacher: '', search: '' }))
   const [page, setPage] = useState(1), [pendingAction, setPendingAction] = useState(null)
+  const [capacityRevisions, setCapacityRevisions] = useState({})
   const [savedSchedule, setSavedSchedule] = useState(null)
   const addButtonRef = useRef(null), detailTriggerRef = useRef(null), queuedEditRef = useRef(null)
   useEffect(() => { document.title = 'Manajemen Jadwal Les | Sunar Sanggita Music'; return () => reader.clear() }, [reader])
@@ -75,6 +76,17 @@ export default function LessonSchedules() {
   function action(type, row, trigger) {
     if (trigger) detailTriggerRef.current = trigger
     setPendingAction({ type, scheduleId: row?.scheduleId, enrollmentId: row?.enrollmentId })
+  }
+  function refreshAfterEnrollment(changedSlots) {
+    const affected = affectedStudioScheduleIds(list.data?.rows || [], changedSlots)
+    if (affected.size) {
+      setCapacityRevisions(previous => {
+        const next = { ...previous }
+        for (const id of affected) next[id] = (previous[id] || 0) + 1
+        return next
+      })
+    }
+    return list.load({ keepData: true })
   }
   const refresh = () => { reader.clear(); void list.load() }
   function showSavedSchedule(record) {
@@ -127,11 +139,11 @@ export default function LessonSchedules() {
       {list.data && <>
         {!!list.data.failed && <p className="schedule-api-error" role="status">Data siswa pada {list.data.failed} jadwal belum berhasil dimuat. Coba muat ulang.</p>}
         {!!list.data.limited && <p className="schedule-api-notice" role="status">Nama siswa pada {list.data.limited} jadwal belum ditampilkan. Buka Detail atau pilih rentang tanggal yang lebih pendek.</p>}
-        <LessonScheduleTable pagination={pagination} reader={reader} onPageChange={setPage} onAction={action} onRetry={() => list.load({ keepData: true })} emptyMessage={!slots.length ? filters.search || filters.instrument || filters.teacher || filters.studio ? 'Tidak ada jadwal yang sesuai.' : 'Belum ada jadwal pada periode ini.' : undefined} />
+        <LessonScheduleTable pagination={pagination} reader={reader} capacityRevisions={capacityRevisions} onPageChange={setPage} onAction={action} onRetry={() => list.load({ keepData: true })} emptyMessage={!slots.length ? filters.search || filters.instrument || filters.teacher || filters.studio ? 'Tidak ada jadwal yang sesuai.' : 'Belum ada jadwal pada periode ini.' : undefined} />
       </>}
     </div>
     {pendingAction?.type === 'detail' && <DetailScheduleDialog key={`${pendingAction.scheduleId}:${pendingAction.enrollmentId}`} {...pendingAction} reader={reader} returnFocusRef={detailTriggerRef}
-      onEnrollmentChange={() => list.load({ keepData: true })} onOpenChange={(open) => { if (!open) setPendingAction(null) }} onEdit={() => { queuedEditRef.current = { ...pendingAction, type: 'edit' }; setPendingAction(null) }}
+      onEnrollmentChange={refreshAfterEnrollment} onOpenChange={(open) => { if (!open) setPendingAction(null) }} onEdit={() => { queuedEditRef.current = { ...pendingAction, type: 'edit' }; setPendingAction(null) }}
       onAfterClose={() => { const queued = queuedEditRef.current; queuedEditRef.current = null; if (queued) setPendingAction(queued) }} />}
     {pendingAction?.type === 'add' && <AddScheduleDialog reader={reader} teachers={teachers} studios={studios} instruments={instruments} onCreated={createdSchedule} onFound={(record) => { showSavedSchedule(record); toast.info('Jadwal ditemukan. Tidak ada jadwal baru yang dibuat.') }} returnFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
     {pendingAction?.type === 'edit' && <EditScheduleDialog scheduleId={pendingAction.scheduleId} reader={reader} teachers={teachers} studios={studios} instruments={instruments} onSaved={editedSchedule} returnFocusRef={detailTriggerRef} fallbackFocusRef={addButtonRef} onOpenChange={(open) => { if (!open) setPendingAction(null) }} />}
