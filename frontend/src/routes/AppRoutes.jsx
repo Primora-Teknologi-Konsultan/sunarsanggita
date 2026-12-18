@@ -1,4 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import PageLoader from '@/components/common/PageLoader'
+import { Button } from '@/components/ui/button'
 import Login from '@/pages/Login'
 import TeacherDashboard from '@/pages/pengajar/TeacherDashboard'
 import AdminLayout from '@/layouts/AdminLayout'
@@ -10,12 +12,21 @@ import Teachers from '@/pages/admin/Teachers'
 import Studios from '@/pages/admin/Studios'
 import ScheduleConfirmations from '@/pages/admin/ScheduleConfirmations'
 
-export default function AppRoutes({ user, onLogin, onLogout, sessionMessage }) {
+export default function AppRoutes({ user, onLogin, onLogout, sessionMessage, restoring, restoreError, retryRestore }) {
   function dashboard(role) {
     if (!user) return <Navigate to="/login" replace />
     if (user.role !== role) return <Navigate to={`/${user.role}/dashboard`} replace />
     return <TeacherDashboard user={user} onLogout={onLogout} />
   }
+  if (restoring) return <PageLoader label="Memeriksa sesi..." />
+  if (restoreError) return <main className="page-loader"><div>
+    <h1>Sesi belum dapat diperiksa</h1>
+    <p role="alert">{restoreError}</p>
+    <div className="mt-4 flex flex-wrap justify-center gap-2">
+      <Button variant="default" onClick={retryRestore}>Coba Lagi</Button>
+      <Button variant="outline" onClick={onLogout}>Keluar</Button>
+    </div>
+  </div></main>
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to={`/${user.role}/dashboard`} replace /> : <Login onLogin={onLogin} sessionMessage={sessionMessage} />} />
