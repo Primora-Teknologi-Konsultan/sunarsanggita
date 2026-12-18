@@ -64,7 +64,7 @@ export default function TransferSessionStudent({ schedule, enrollmentId, reader,
       const result = await transferStudent(context.data, destination.data.target, reason)
       if (result.saved) {
         setLocked(true)
-        try { await onChanged({ ...result.saved, student: context.data.student.name }) }
+        try { await onChanged({ ...result.saved, target: destination.data.target, student: context.data.student.name }) }
         catch { setError('Siswa berhasil dipindahkan, tetapi tampilan belum diperbarui. Muat ulang Detail dan daftar jadwal. Jangan pindahkan ulang.') }
       } else {
         setError(result.error)

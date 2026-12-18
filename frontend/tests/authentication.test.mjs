@@ -36,7 +36,7 @@ try {
   assert.equal(requests[0].headers.get('Authorization'), undefined)
   assert.match(requests[1].headers.get('Authorization'), /^Bearer /)
   for (const key of ['password', 'pin', 'accessToken', 'token']) assert.equal(Object.hasOwn(admin, key), false)
-  console.log('PASS Admin payload, verified profile, role normalization and memory-only session metadata')
+  console.log('PASS Admin payload, verified profile, role normalization and secret-free session metadata')
 
   for (const [teacherCode, pin] of [['PGJ42', '430981'], ['PGJ00', '000123'], ['PGJ0042', '042137'], ['PGJ-ABCDEF12', '108294']]) {
     setup('PENGAJAR', { teacherCode })
@@ -109,6 +109,83 @@ try {
   await api.get('/auth/me')
   assert.equal(requests.at(-1).headers.get('Authorization'), undefined)
   console.log('PASS protected-request 401 invalidates session and logout removes Bearer token')
+
+  const stored = new Map()
+  globalThis.sessionStorage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) }
+  const storedKey = 'sunar-access-token'
+  const savedToken = token()
+  setup('ADMIN', { token: savedToken })
+  await auth.login({ username: 'test-admin', password: 'fixture-password' })
+  assert.deepEqual([...stored], [[storedKey, savedToken]])
+  const { user: restoredAdmin } = await auth.restoreSession()
+  assert.equal(restoredAdmin.role, 'admin')
+  assert.equal(requests.at(-1).url, '/auth/me')
+  assert.equal(requests.at(-1).headers.get('Authorization'), 'Bearer ' + savedToken)
+  setup('PENGAJAR')
+  const { user: restoredTeacher } = await auth.restoreSession()
+  assert.equal(restoredTeacher.role, 'pengajar')
+  assert.equal(restoredTeacher.teacherId, 'teacher-uuid')
+  assert.deepEqual(requests.map(({ url }) => url), ['/auth/me'])
+
+  for (const value of ['broken-token', token(-10)]) {
+    stored.set(storedKey, value)
+    assert.deepEqual(await auth.restoreSession(), { invalid: true })
+    assert.equal(stored.size, 0)
+    assert.equal(requests.length, 1, 'Invalid local JWT does not call /auth/me')
+  }
+  stored.set(storedKey, savedToken)
+  api.defaults.adapter = async config => { throw { code: 'ERR_NETWORK', request: {}, config } }
+  assert.match((await auth.restoreSession()).error, /Tidak dapat terhubung/)
+  assert.equal(stored.get(storedKey), savedToken)
+  for (const status of [429, 503, 401, 403]) {
+    stored.set(storedKey, savedToken)
+    api.defaults.adapter = async config => { throw { response: { status }, config } }
+    const restored = await auth.restoreSession()
+    if (status >= 429) { assert.ok(restored.error); assert.equal(stored.get(storedKey), savedToken) }
+    else { assert.deepEqual(restored, { invalid: true }); assert.equal(stored.size, 0) }
+  }
+  setup('ADMIN', { profile: { id: 'user-uuid', role: 'ADMIN', isActive: false } })
+  stored.set(storedKey, savedToken)
+  assert.deepEqual(await auth.restoreSession(), { invalid: true })
+  assert.equal(stored.size, 0)
+
+  setup()
+  stored.set(storedKey, savedToken)
+  let releaseRestore
+  api.defaults.adapter = config => new Promise(resolve => { releaseRestore = () => resolve(ok(config, fixture)) })
+  const pendingRestore = auth.restoreSession()
+  while (!releaseRestore) await Promise.resolve()
+  clearAccessToken()
+  releaseRestore()
+  assert.equal(await pendingRestore, null)
+  assert.equal(stored.size, 0)
+
+  setup('ADMIN', { token: savedToken })
+  await auth.login({ username: 'test-admin', password: 'fixture-password' })
+  let rejectOld
+  api.defaults.adapter = config => new Promise((_, reject) => { rejectOld = () => reject({ response: { status: 401 }, config }) })
+  const stale401 = api.get('/old').catch(error => error)
+  while (!rejectOld) await Promise.resolve()
+  clearAccessToken()
+  setup('ADMIN', { token: savedToken })
+  await auth.login({ username: 'test-admin', password: 'fixture-password' })
+  rejectOld()
+  assert.equal((await stale401).response.status, 401)
+  assert.equal(stored.get(storedKey), savedToken, 'An old 401 cannot clear a new session, even with an identical JWT')
+  await api.get('/auth/me')
+  assert.equal(requests.at(-1).headers.get('Authorization'), 'Bearer ' + savedToken)
+  clearAccessToken()
+  assert.deepEqual(await auth.restoreSession(), { user: null })
+  assert.equal(stored.size, 0)
+
+  const blocked = () => { throw new Error('Storage blocked') }
+  globalThis.sessionStorage = { getItem: blocked, setItem: blocked, removeItem: blocked }
+  setup()
+  assert.equal((await auth.login({ username: 'test-admin', password: 'fixture-password' })).role, 'admin')
+  assert.deepEqual(await auth.restoreSession(), { user: null })
+  clearAccessToken()
+  delete globalThis.sessionStorage
+  console.log('PASS tab token only, restore by role, invalid and inactive session, retry, logout, stale restore/401, and blocked storage')
 
   assert.equal(Object.keys(validateLogin({ username: ' ', password: '' })).length, 2)
   assert.equal(Object.keys(validateTeacherLogin({ teacherCode: '', pin: '' })).length, 2)

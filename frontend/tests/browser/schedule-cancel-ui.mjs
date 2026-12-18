@@ -15,7 +15,8 @@ try{
  const{api}=await import('/src/services/api.js'),id=n=>'b5000000-0000-4000-8000-'+String(n).padStart(12,'0')
  const teacher={id:id(90),user:{name:'Pengajar Fixture'}},instrument={id:id(91),name:'Piano'},studio={id:id(92),name:'Studio Fixture'}
  const slot=n=>({id:id(n),teacherId:teacher.id,teacher,instrumentId:instrument.id,instrument,studioId:studio.id,studio,startsAt:'2044-06-'+(n===1?'01':'08')+'T08:00:00+08:00',endsAt:'2044-06-'+(n===1?'01':'08')+'T09:00:00+08:00',updatedAt:'2044-01-01T00:00:00+08:00',status:'DIBUKA',capacity:3,locationType:'STUDIO',recurringScheduleId:id(999),_count:{enrollments:2},enrollments:[1,2,3].map(x=>({id:id(n*100+x),scheduleId:id(n),studentId:id(400+x),student:{id:id(400+x),name:'Peserta Fixture '+x},confirmationStatus:x===3?'DIBATALKAN':'MENUNGGU'}))})
- const a=window.cancelFixture={api,original:api.defaults.adapter,originalBase:api.defaults.baseURL,id,slots:[slot(1),slot(2)],history:[],mode:'success',calls:[],releases:[],detailError:false}
+ const otherStudio={id:id(93),name:'Studio Lain Fixture'}
+ const a=window.cancelFixture={slot,otherStudio,api,original:api.defaults.adapter,originalBase:api.defaults.baseURL,id,slots:[slot(1),slot(2)],history:[],mode:'success',calls:[],releases:[],detailError:false}
  api.defaults.baseURL='https://sunar-fixture.invalid/api'
  api.defaults.adapter=async config=>{
  a.calls.push({url:config.url,method:config.method,params:config.params,payload:config.data&&JSON.parse(config.data)})
@@ -26,10 +27,13 @@ try{
  if(config.url==='/schedules')return ok(a.slots.filter(s=>Date.parse(s.startsAt)>=Date.parse(config.params.from)&&Date.parse(s.startsAt)<=Date.parse(config.params.to)))
  if(config.url.endsWith('/history'))return ok(a.history.filter(h=>config.url.includes(h.scheduleId)))
  if(config.url==='/capacity/studios'){
- const slot=a.slots.find(s=>s.startsAt.startsWith(config.params.date))
- const used=slot&&slot.status!=='DIBATALKAN'?slot.enrollments.filter(e=>e.confirmationStatus!=='DIBATALKAN').length:0
-
- return ok({...config.params,endTime:'08:30',studios:[{studioId:studio.id,name:studio.name,capacity:8,used,remaining:8-used,isFull:false}]})
+ const start=Date.parse(config.params.date+'T'+config.params.startTime+':00+08:00'),end=start+1800000
+ const studios=[studio,otherStudio].map(room=>{
+ const used=a.slots.filter(s=>s.studioId===room.id&&s.status!=='DIBATALKAN'&&Date.parse(s.startsAt)<end&&Date.parse(s.endsAt)>start)
+   .flatMap(s=>s.enrollments).filter(e=>e.confirmationStatus!=='DIBATALKAN').length
+ return {studioId:room.id,name:room.name,capacity:8,used,remaining:8-used,isFull:false}
+ })
+ return ok({...config.params,endTime:'08:30',studios})
  }
  const participant=a.slots.flatMap(s=>s.enrollments).find(e=>config.url==='/enrollments/'+e.id+'/confirmation')
  if(config.method==='patch'&&participant){
@@ -187,19 +191,48 @@ try{
  await chooseConfirmation('MENUNGGU');await click(confirmation+' button[type=submit]')
  await until('!document.querySelector(".enrollment-confirmation-dialog")')
  assert.equal(await ev('window.cancelFixture.slots[1].enrollments[0].confirmationStatus'),'MENUNGGU')
+ // Add companion rows only after the original whole-session assertions.
+ await ev(`(()=>{const f=window.cancelFixture
+ for(const [n,name,start,end,room] of [
+ [3,'Waktu Sama','08:00','09:00',null],[4,'Waktu Beririsan','08:30','09:30',null],
+ [5,'Waktu Berikutnya','09:00','10:00',null],[6,'Studio Berbeda','07:30','08:30',f.otherStudio]
+ ]){
+ const slot=f.slot(n), enrollment=slot.enrollments[0]
+ Object.assign(slot,{startsAt:'2044-06-08T'+start+':00+08:00',endsAt:'2044-06-08T'+end+':00+08:00',enrollments:[enrollment],_count:{enrollments:1}})
+ if(room)Object.assign(slot,{studioId:room.id,studio:room})
+ enrollment.student.name=name
+ f.slots.push(slot)
+ }
+ })()`)
+ // Reopen Detail after a list reload so all four companion rows are mounted.
+ await click('.detail-schedule-dialog > .schedule-dialog-close');await until('!document.querySelector(".detail-schedule-dialog")')
+ await ev('[...document.querySelectorAll(".schedule-period-controls button")].find(b=>b.textContent==="Muat Ulang").click()')
+ const capacityAt=(name,value)=>until(`[...document.querySelectorAll('.lesson-table tbody tr')].find(row=>row.querySelector('th')?.textContent.includes(${JSON.stringify(name)}))?.querySelector('.lesson-capacity-meta')?.textContent.includes(${JSON.stringify(value)})`)
+ await capacityAt('Waktu Sama','3/8')
+ await capacityAt('Waktu Beririsan','4/8')
+ await capacityAt('Waktu Berikutnya','2/8')
+ await capacityAt('Studio Berbeda','1/8')
+ await click('.lesson-row-actions button[aria-label^="Lihat Detail: Peserta Fixture 1"]');await until('document.querySelector("#session-students-title")')
  await openConfirmation();await chooseConfirmation('DIBATALKAN')
+ const beforeCapacity=await ev('window.cancelFixture.calls.length')
  const beforeCancel=await posts()
  await click(confirmation+' button[type=submit]')
  await until('document.querySelector(".enrollment-confirmation-dialog h2")?.textContent.includes("Batalkan Keikutsertaan")')
  assert.equal(await posts(),beforeCancel)
  await click(confirmation+' button[type=submit]')
  await until('!document.querySelector(".enrollment-confirmation-dialog")')
- await until('document.querySelector(".schedule-roster-capacity")?.textContent.includes("1 dari 3")&&document.querySelector(".detail-schedule-dialog .schedule-physical-capacity")?.textContent.includes("1/8")')
+ await until('document.querySelector(".schedule-roster-capacity")?.textContent.includes("1 dari 3")&&document.querySelector(".detail-schedule-dialog .schedule-physical-capacity")?.textContent.includes("2/8")')
  assert.equal(await posts(),beforeCancel+1)
  assert.equal(await ev('window.cancelFixture.slots[1].status'),'DIBUKA')
  assert.deepEqual(await ev('window.cancelFixture.slots[1].enrollments.map(e=>e.confirmationStatus)'),['DIBATALKAN','MENUNGGU','DIBATALKAN'])
  assert.ok(await ev('!document.querySelector('+JSON.stringify('button[aria-label="Ubah Konfirmasi: Peserta Fixture 1"]')+')'))
  assert.match(await ev('document.querySelector(".schedule-inactive-participants").textContent'),/Peserta Fixture 1/)
- await until('document.querySelector(".lesson-table .schedule-physical-capacity")?.textContent.includes("1/8")')
+ await capacityAt('Peserta Fixture 2','2/8')
+ await capacityAt('Waktu Sama','2/8')
+ await capacityAt('Waktu Beririsan','3/8')
+ await capacityAt('Waktu Berikutnya','2/8')
+ await capacityAt('Studio Berbeda','1/8')
+ const refreshed=await ev('window.cancelFixture.calls.slice('+beforeCapacity+').filter(c=>c.url==="/capacity/studios").map(c=>c.params.startTime).sort()')
+ assert.deepEqual(refreshed,['08:00','08:30'], 'Each affected interval refreshes once; unaffected intervals do not refetch')
  console.log('PASS manual confirmation: exact enrollment PATCH, all three statuses, conflict, duplicate-submit guard, individual cancellation, physical and class refresh, and five viewport widths')
 }finally{await p.send('Emulation.setTimezoneOverride',{timezoneId:'Asia/Jakarta'}).catch(()=>{});await ev('if(window.cancelFixture){window.cancelFixture.api.defaults.adapter=window.cancelFixture.original;window.cancelFixture.api.defaults.baseURL=window.cancelFixture.originalBase;delete window.cancelFixture}').catch(()=>{});p.close()}

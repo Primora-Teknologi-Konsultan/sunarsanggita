@@ -1,8 +1,12 @@
 import { once } from 'node:events'
 
 export async function browserPage() {
-  const targets = await (await fetch('http://127.0.0.1:9234/json/list')).json()
-  const socket = new WebSocket(targets.find((row) => row.type === 'page').webSocketDebuggerUrl)
+  // Each fixture gets its own tab so sessionStorage from a prior test cannot restore a mock login.
+  const debuggerUrl = 'http://127.0.0.1:' + (process.env.SUNAR_CDP_PORT || '9234')
+  const targetResponse = await fetch(debuggerUrl + '/json/new?about:blank', { method: 'PUT' })
+  if (!targetResponse.ok) throw new Error('Could not open an isolated fixture tab')
+  const target = await targetResponse.json()
+  const socket = new WebSocket(target.webSocketDebuggerUrl)
   await once(socket, 'open')
   let sequence = 0
   const pending = new Map()
@@ -36,5 +40,6 @@ export async function browserPage() {
   const on = (method, fn) => listeners.set(method, [...(listeners.get(method) || []), fn])
   await send('Page.enable')
   await send('Runtime.enable')
-  return { send, evaluate, until, on, close: () => socket.close() }
+  await send('Page.bringToFront')
+  return { send, evaluate, until, on, close: () => { socket.close(); void fetch(debuggerUrl + '/json/close/' + target.id).catch(() => {}) } }
 }

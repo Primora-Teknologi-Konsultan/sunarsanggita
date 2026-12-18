@@ -130,9 +130,9 @@ Jika PowerShell memblokir `npm.ps1`, gunakan `npm.cmd`, misalnya `npm.cmd run de
 
 ### Autentikasi dan sesi
 
-[services/api.js](src/services/api.js) menyediakan Axios dengan timeout 15 detik dan Bearer token dalam memori. [services/auth.js](src/services/auth.js) memakai `POST /auth/login`, lalu memverifikasi identitas melalui `GET /auth/me`; role `ADMIN` dan `PENGAJAR` dinormalisasi untuk routing.
+[services/api.js](src/services/api.js) menyediakan Axios dengan timeout 15 detik dan Bearer token dalam memori yang dipulihkan dari sessionStorage setelah reload. [services/auth.js](src/services/auth.js) memakai `POST /auth/login`, lalu memverifikasi identitas melalui `GET /auth/me`; role `ADMIN` dan `PENGAJAR` dinormalisasi untuk routing.
 
-Password, PIN, dan token tidak disimpan pada localStorage/sessionStorage. Refresh halaman mengakhiri sesi; logout, masa berlaku JWT, dan respons 401 yang relevan juga membersihkan sesi. Tidak ada fallback login lokal. PIN awal Pengajar hanya disimpan sementara selama dialog kredensial terbuka dan dibersihkan saat ditutup atau logout.
+Hanya access token disimpan pada sessionStorage untuk mempertahankan sesi dan URL saat reload. Password dan PIN tidak disimpan. Saat dibuka ulang, aplikasi memverifikasi sesi melalui GET /auth/me. Logout, masa berlaku JWT, dan respons 401 yang relevan membersihkan token. Tidak ada fallback login lokal. PIN awal Pengajar hanya disimpan sementara selama dialog kredensial terbuka dan dibersihkan saat ditutup atau logout.
 
 ## Catatan teknis dan batasan MVP
 
