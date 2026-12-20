@@ -1,6 +1,98 @@
 # Sunar Sanggita AI Service
 
-Layanan FastAPI untuk menghasilkan ringkasan jadwal harian berbahasa Indonesia yang ringkas dan ramah *screen reader* bagi pengajar Sunar Sanggita Music.
+Layanan FastAPI untuk menghasilkan ringkasan jadwal harian berbahasa Indonesia yang ringkas dan ramah *screen reader* bagi pengajar Sunar Sanggita Music, serta mengklasifikasikan *intent* pesan WhatsApp masuk.
+
+## Ringkasan Proyek
+
+Tim membandingkan 9 konfigurasi model klasifikasi teks (Logistic Regression, Calibrated LinearSVC, Complement Naive Bayes, dan Multinomial Naive Bayes dengan variasi fitur `word`/FeatureUnion dan parameter `C`) untuk mengklasifikasikan 5 intent pesan WhatsApp wali murid (`daftar`, `izin_batal`, `jadwal_ulang`, `tanya_jadwal`, `lainnya`). Evaluasi dilakukan pada 77 data uji terpisah dari 284 data latih (total 361 baris, dipisah berdasarkan `template_id` tanpa tumpang tindih) serta 18 contoh pesan di luar domain. Model terpilih `calibrated_svc_word_c1.0` mencapai Accuracy `0,6494`, Macro F1 `0,5755`, dan Weighted F1 `0,5868`. Dengan Triple-Gate OOD (`confidence >= 0,35`, `domain_similarity >= 0,20`, `in_vocab_ratio >= 0,45`), cakupan *in-domain* mencapai `100%` (`77/77`) dan penolakan OOD mencapai `94,44%` (`17/18`). Komponen generatif menggunakan OpenAI Responses API (Structured Outputs, tanpa PII, `store=false`) untuk ringkasan jadwal dengan *fallback* template deterministik. Keterbatasan saat ini: dataset sintetis; kelas `lainnya` memiliki F1 `0,0` (dimitigasi dengan 3 zona keputusan yang meneruskan `confidence < 0,65`, kelas `lainnya`, atau OOD ke admin); dan layanan AI belum di-deploy online.
+
+## Permasalahan & Tujuan
+
+- **Pengguna sasaran *(perlu dikonfirmasi tim)*:** Admin/pemilik tempat les musik Sunar Sanggita dan wali murid yang mengirim pesan lewat WhatsApp (serta pengajar untuk fitur ringkasan jadwal).
+- **Kondisi sebelum solusi *(perlu dikonfirmasi tim)*:** Admin membaca dan memilah pesan WhatsApp masuk secara manual, dan pengajar tunanetra membutuhkan ringkasan jadwal harian yang aman dibacakan *screen reader*.
+- **Tujuan:** Mengotomatiskan klasifikasi intent pesan WhatsApp (beserta deteksi *out-of-domain*) dan menyusun ringkasan jadwal harian berbahasa Indonesia dalam teks polos.
+- **Input:**
+  - `POST /predict/intent`: JSON `{"text": "<pesan WhatsApp>"}` (maks 1000 karakter).
+  - `POST /ai/schedule-summary`: JSON jadwal non-PII (`tanggal` dan daftar `sesi`).
+- **Output:**
+  - `POST /predict/intent`: JSON berisi `intent`, `model_name`, `confidence`, `is_out_of_domain`, `needs_manual_review`, `suggested_action`, `ood_reasons`, `message`, dan `probabilities`.
+  - `POST /ai/schedule-summary`: JSON berisi `tanggal`, `ringkasan` (teks polos tanpa Markdown/emoji, jam `15.00`), dan `sumber` (`"ai"` atau `"template"`).
+
+## Sumber Dataset, Library, dan API
+
+- **Dataset (`data/intent_dataset.csv`):** 361 baris sintetis (`sumber: sintetis`, dibuat dari skrip `data-science/scripts/make_intent_dataset.py`; detail asal-usul kalimat template *perlu dilengkapi tim DS*).
+- **Library utama (`requirements.txt` & `requirements-ml.txt`):** `fastapi>=0.115.0,<1.0.0`, `uvicorn[standard]>=0.30.0,<1.0.0`, `pydantic>=2.9.0,<3.0.0`, `openai>=1.70.0,<3.0.0`, `httpx>=0.27.0,<1.0.0`, `scikit-learn==1.9.1`, `joblib==1.6.0`, `pandas>=3.1.2,<4.0.0`, `numpy>=2.5.5,<3.0.0`, `scipy>=1.18.1,<2.0.0`.
+- **API Proprietary:** OpenAI Responses API (`AsyncOpenAI.responses.parse`, `store=false`, `max_output_tokens=800`) hanya untuk ringkasan jadwal, tidak menggantikan model klasifikasi ML.
+
+## Preprocessing Teks (`app/preprocessing.py`)
+
+Fungsi `clean_text(text)` menjalankan langkah berikut secara berurutan:
+1. Mengubah teks ke huruf kecil dan menormalisasi whitespace.
+2. Menghapus emoji/karakter non-ASCII serta tanda baca/simbol dekoratif (kecuali pola jam seperti `19:30` / `19.30` / `jam 4`).
+3. Menormalisasi ekspresi waktu ke format 4 digit (`HHMM`, misalnya `jam 4` → `0400`, `19:30` → `1930`).
+4. Memetakan singkatan/slang WhatsApp Indonesia ke bentuk baku (`sy` → `saya`, `blm` → `belum`, `bs` → `bisa`, `krn` → `karena`, `gak` → `tidak`).
+5. Menghapus kata sapaan/partikel pengisi (`halo`, `kak`, `ya`) sambil mempertahankan kata negasi penting (`jangan`, `bukan`).
+
+Contoh dari `tests/test_intent_router.py`:
+- Sebelum: `"Halo kak, sy blm bs dtg krn gak enak badan jam 4 atau 19:30 ya!"`
+- Sesudah (`clean_text`): memuat `"saya"`, `"belum"`, `"bisa"`, `"tidak"`, `"0400"`, `"1930"`, tanpa `"halo"`, `"kak"`, `"ya"`.
+
+## Keseimbangan Kelas & Evaluasi (`data/intent_dataset.csv` & `artifacts/model_metrics.json`)
+
+- **Distribusi 5 kelas (total 361 baris):** `daftar` (`79`), `jadwal_ulang` (`80`), `izin_batal` (`79`), `tanya_jadwal` (`80`), `lainnya` (`43`).
+- **Penanganan:** Seluruh model di `train.py` (mis. `train.py:117,130,143`) menggunakan `class_weight="balanced"` (atau penyeimbang kelas sesuai estimator).
+- **Split & Pencegahan Kebocoran:** 284 data latih dan 77 data uji dipisah berdasarkan `template_id` (`36` template latih, `10` template uji, `0` tumpang tindih).
+- **Augmentasi data:** Tidak ada augmentasi data sintetis tambahan di `train.py` (dataset langsung dibaca dari `data/intent_dataset.csv`).
+- **Keterbatasan kelas `lainnya`:** Jumlah data paling sedikit (`43` baris) dan F1 pada data uji `0,0`; dimitigasi dengan zona keputusan (`INTENT_REVIEW_THRESHOLD=0,65`) sehingga semua prediksi `lainnya` atau `confidence < 0,65` diteruskan ke admin (`needs_manual_review=True`).
+
+### Perbandingan 9 Konfigurasi Model (`artifacts/model_metrics.json`)
+
+| Konfigurasi | Accuracy | Macro F1 | Weighted F1 | Lainnya F1 | Cakupan In-Domain | Penolakan OOD | Selection Score |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`calibrated_svc_word_c1.0`** *(terpilih)* | **0,6494** | **0,5755** | **0,5868** | 0,0 | **1,0000** | 0,9444 | **0,7499** |
+| `logreg_word_c1.0` | 0,6364 | 0,5686 | 0,5799 | 0,0 | 0,8961 | **1,0000** | 0,7425 |
+| `calibrated_svc_fu_c0.5` | 0,6234 | 0,5517 | 0,5627 | 0,0 | 0,9870 | 0,9444 | 0,7331 |
+| `calibrated_svc_fu_c1.0` | 0,6234 | 0,5517 | 0,5627 | 0,0 | 0,9870 | 0,9444 | 0,7331 |
+| `logreg_fu_c1.0` | 0,6104 | 0,5396 | 0,5504 | 0,0 | 1,0000 | 0,9444 | 0,7276 |
+| `logreg_fu_c2.0` | 0,6104 | 0,5396 | 0,5504 | 0,0 | 1,0000 | 0,9444 | 0,7276 |
+| `multinomial_nb_fu` | 0,6104 | 0,5396 | 0,5504 | 0,0 | 1,0000 | 0,9444 | 0,7276 |
+| `logreg_fu_c0.5` | 0,6104 | 0,5396 | 0,5504 | 0,0 | 0,9740 | 0,9444 | 0,7237 |
+| `complement_nb_fu` | 0,6104 | 0,5263 | 0,5366 | 0,0 | 1,0000 | 0,9444 | 0,7229 |
+
+- **Alasan pemilihan & pengaruh hyperparameter:** `calibrated_svc_word_c1.0` dipilih karena mencatat `Accuracy` (`0,6494`), `Macro F1` (`0,5755`), `Weighted F1` (`0,5868`), dan `selection_score` (`0,7499`) tertinggi dengan cakupan *in-domain* `100%` (`77/77`). Penambahan fitur char n-gram (`fu`) menurunkan Accuracy `LinearSVC` (`0,6494` → `0,6234`) dan `LogisticRegression` (`0,6364` → `0,6104`), sedangkan perubahan `C` (`0,5` vs `1,0` vs `2,0`) pada `fu` tidak mengubah Accuracy (`0,6234` untuk SVC, `0,6104` untuk LogReg).
+- **F1 per kelas (`calibrated_svc_word_c1.0`):** `daftar` (`0,8421`, support `16`), `izin_batal` (`0,8571`, support `15`), `jadwal_ulang` (`0,5116`, support `16`), `tanya_jadwal` (`0,6667`, support `16`), `lainnya` (`0,0`, support `14`).
+
+## Evaluasi 18 Contoh Out-of-Domain (`train.py:OOD_SAMPLES`)
+
+| No | Teks Contoh OOD | Ditolak? | Alasan Gerbang |
+| :---: | :--- | :---: | :--- |
+| 1 | Halo mas, saya mau pesan nasi goreng spesial 2 porsi diantar ke rumah ya | Ya | `low_in_vocab_ratio` |
+| 2 | Hari ini di Denpasar hujan deras atau cerah ya? | Ya | `low_in_vocab_ratio` |
+| 3 | Mas tolong cek transfer rekening BCA saya tadi malam kok belum masuk ke saldo | Ya | `low_in_vocab_ratio` |
+| 4 | Ada promo paket pulsa dan kuota internet Telkomsel yang murah bulan ini? | Ya | `low_in_vocab_ratio` |
+| 5 | Paket belanja online Shopee saya kok masih tertahan di gudang kurir ya? | Ya | `low_in_vocab_ratio` |
+| 6 | Permisi, alamat rumah sakit umum terdekat dari jalan Sudirman di mana ya? | Ya | `low_domain_similarity` |
+| 7 | Kode OTP verifikasi akun saya belum masuk ke SMS dari tadi | Ya | `low_in_vocab_ratio` |
+| 8 | Driver ojek online-nya sudah sampai depan gang atau masih di jalan? | Ya | `low_in_vocab_ratio` |
+| 9 | Token listrik PLN 100 ribu saya gagal diinput ke meteran, muncul tulisan periksa | Ya | `low_in_vocab_ratio` |
+| 10 | Wifi IndiHome di rumah lagi mati total, lampu LOS kedip merah terus | Ya | `low_in_vocab_ratio` |
+| 11 | Apakah masih ada lowongan kerja bagian kasir atau admin toko di sini? | Ya | `low_in_vocab_ratio` |
+| 12 | Tiket bioskop film malam ini jam 19.30 masih ada kursi kosong? | Ya | `low_in_vocab_ratio` |
+| 13 | Kamar hotel untuk akhir minggu depan di Ubud tarif per malamnya berapa? | Ya | `low_in_vocab_ratio` |
+| 14 | Bisa servis AC rumah yang tidak dingin dan bocor hari Minggu? | Ya | `low_confidence` |
+| 15 | Obat batuk untuk anak umur 5 tahun yang aman diminum sebelum tidur apa ya? | **Tidak** | — *(lolos gerbang; temuan 1/18)* |
+| 16 | Baju batik ukuran L yang kemarin saya lihat di etalase masih ready stok? | Ya | `low_in_vocab_ratio` |
+| 17 | Pajak motor tahunan bisa dibayar lewat aplikasi Samsat online nggak? | Ya | `low_in_vocab_ratio` |
+| 18 | Saya mau ajukan pengembalian dana pesanan kopi yang tumpah saat pengiriman | Ya | `low_in_vocab_ratio` |
+
+## Prompt Ringkasan Jadwal (`app/ai_client.py`)
+
+Prompt menggunakan `SYSTEM_INSTRUCTIONS` (instruksi ketat berbahasa Indonesia tanpa Markdown/emoji, melarang tebakan/saran, dan mewajibkan format jam titik) bersama `text_format=AISummaryStructured` (Structured Outputs). **Saat ini belum ada contoh *few-shot* di dalam `SYSTEM_INSTRUCTIONS`.**
+
+## Dokumentasi API (`docs/openapi.json` & Swagger Lokal)
+
+- **File statis:** Skema OpenAPI diekspor ke `docs/openapi.json` lewat `python scripts/export_openapi.py` dan dapat dibuka di Swagger Editor atau diimpor ke Postman.
+- **Swagger UI lokal:** Nonaktif secara bawaan (`ENABLE_DOCS=false`) dan ditolak saat start bila `APP_ENV=production` (Issue #9). Untuk menguji secara lokal: set `APP_ENV=development` dan `ENABLE_DOCS=true`, lalu buka `http://127.0.0.1:8000/docs`.
 
 ## Cara Menjalankan
 

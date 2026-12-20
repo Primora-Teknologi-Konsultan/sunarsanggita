@@ -1,0 +1,561 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sunar Sanggita AI Service",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/schedule-summary": {
+      "post": {
+        "summary": "Create Schedule Summary",
+        "operationId": "create_schedule_summary_ai_schedule_summary_post",
+        "parameters": [
+          {
+            "name": "X-Internal-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleSummaryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intent/health": {
+      "get": {
+        "tags": [
+          "ml-intent"
+        ],
+        "summary": "Intent Health",
+        "description": "Memeriksa status kesiapan model klasifikasi intent.",
+        "operationId": "intent_health_intent_health_get",
+        "parameters": [
+          {
+            "name": "X-Internal-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntentHealthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/model/metrics": {
+      "get": {
+        "tags": [
+          "ml-intent"
+        ],
+        "summary": "Get Model Metrics",
+        "description": "Mengembalikan ringkasan metrik evaluasi model ML Intent terbaru.",
+        "operationId": "get_model_metrics_model_metrics_get",
+        "parameters": [
+          {
+            "name": "X-Internal-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Model Metrics Model Metrics Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/predict/intent": {
+      "post": {
+        "tags": [
+          "ml-intent"
+        ],
+        "summary": "Predict Intent",
+        "description": "Mengklasifikasikan intent pesan WhatsApp masuk beserta deteksi OOD.",
+        "operationId": "predict_intent_predict_intent_post",
+        "parameters": [
+          {
+            "name": "X-Internal-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "IntentHealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "model_loaded": {
+            "type": "boolean",
+            "title": "Model Loaded"
+          },
+          "selected_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Model"
+          },
+          "service_version": {
+            "type": "string",
+            "title": "Service Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "model_loaded",
+          "selected_model",
+          "service_version"
+        ],
+        "title": "IntentHealthResponse",
+        "description": "Status kesiapan modul ML Intent."
+      },
+      "IntentRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Text",
+            "description": "Teks pesan WhatsApp masuk yang akan diklasifikasikan."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "IntentRequest",
+        "description": "Payload permintaan klasifikasi intent pesan WhatsApp."
+      },
+      "IntentResponse": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "cleaned_text": {
+            "type": "string",
+            "title": "Cleaned Text"
+          },
+          "intent": {
+            "type": "string",
+            "title": "Intent"
+          },
+          "predicted_label_raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Label Raw"
+          },
+          "model_name": {
+            "type": "string",
+            "title": "Model Name"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "domain_similarity": {
+            "type": "number",
+            "title": "Domain Similarity"
+          },
+          "in_vocab_ratio": {
+            "type": "number",
+            "title": "In Vocab Ratio"
+          },
+          "is_out_of_domain": {
+            "type": "boolean",
+            "title": "Is Out Of Domain"
+          },
+          "needs_manual_review": {
+            "type": "boolean",
+            "title": "Needs Manual Review"
+          },
+          "suggested_action": {
+            "type": "string",
+            "title": "Suggested Action"
+          },
+          "ood_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ood Reasons"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "probabilities": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Probabilities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "cleaned_text",
+          "intent",
+          "predicted_label_raw",
+          "model_name",
+          "confidence",
+          "domain_similarity",
+          "in_vocab_ratio",
+          "is_out_of_domain",
+          "needs_manual_review",
+          "suggested_action",
+          "ood_reasons",
+          "message",
+          "probabilities"
+        ],
+        "title": "IntentResponse",
+        "description": "Payload hasil klasifikasi intent beserta sinyal out-of-domain."
+      },
+      "ScheduleSessionIn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "jam": {
+            "type": "string",
+            "maxLength": 5,
+            "minLength": 5,
+            "title": "Jam"
+          },
+          "alat": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Alat"
+          },
+          "ruang": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Ruang"
+          },
+          "jumlah_murid": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Jumlah Murid"
+          },
+          "tidak_hadir": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Tidak Hadir"
+          },
+          "menunggu_acc": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Menunggu Acc"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "jam",
+          "alat",
+          "ruang",
+          "jumlah_murid",
+          "tidak_hadir",
+          "menunggu_acc"
+        ],
+        "title": "ScheduleSessionIn"
+      },
+      "ScheduleSummaryRequest": {
+        "properties": {
+          "tanggal": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 10,
+            "title": "Tanggal"
+          },
+          "sesi": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleSessionIn"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Sesi"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tanggal",
+          "sesi"
+        ],
+        "title": "ScheduleSummaryRequest"
+      },
+      "ScheduleSummaryResponse": {
+        "properties": {
+          "tanggal": {
+            "type": "string",
+            "title": "Tanggal"
+          },
+          "ringkasan": {
+            "type": "string",
+            "title": "Ringkasan"
+          },
+          "sumber": {
+            "type": "string",
+            "enum": [
+              "template",
+              "ai"
+            ],
+            "title": "Sumber"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tanggal",
+          "ringkasan",
+          "sumber"
+        ],
+        "title": "ScheduleSummaryResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
