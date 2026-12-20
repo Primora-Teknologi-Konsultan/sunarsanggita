@@ -55,7 +55,7 @@ app.include_router(intent_router)
    - `METRICS_PATH` (default `artifacts/model_metrics.json`)
    - `INTENT_CONFIDENCE_THRESHOLD` (opsional, default `0.35` dari artefak model)
    - `INTENT_REVIEW_THRESHOLD` (default `0.65`)
-   - `AI_SERVICE_TOKEN` (opsional; jika diisi, endpoint mewajibkan header `Authorization: Bearer <token>` agar cocok dengan `backend/src/services/ai.service.ts`)
+   - `INTERNAL_API_KEY` (wajib diisi untuk header `X-Internal-Key`; harus sama dengan nilai `AI_SERVICE_TOKEN` di `backend/src/services/ai.service.ts`)
 
 ---
 
@@ -74,7 +74,7 @@ app.include_router(intent_router)
 
 ## Kesesuaian dengan Backend (`backend/src/services/ai.service.ts`)
 
-Backend pada `origin/main` sudah memanggil `POST ${AI_SERVICE_BASE_URL}/predict/intent` dengan payload `{"text": "..."}` dan opsional header `Authorization: Bearer ${AI_SERVICE_TOKEN}`, lalu membaca:
+Backend pada `origin/main` sudah memanggil `POST ${AI_SERVICE_BASE_URL}/predict/intent` dengan payload `{"text": "..."}` (catatan: backend masih perlu diselaraskan dari header `Authorization: Bearer ${AI_SERVICE_TOKEN}` ke `X-Internal-Key: ${INTERNAL_API_KEY}`), lalu membaca:
 - `classification` ← `payload.intent`
 - `model` ← `payload.model_name`
 
