@@ -29,7 +29,7 @@ Jadwal les saat ini dikelola manual lewat WhatsApp dan Google Sheets, sehingga b
 | Risiko tidak hadir (data dummy) | `data-science/models/no_show_model.pkl` |
 | Konversi trial (data dummy) | `data-science/models/trial_model.pkl` |
 
-Tautan unduh (Google Drive): **BELUM DIISI**
+Tautan unduh (Google Drive): **https://drive.google.com/drive/folders/1G6HInRpu61EOdIX-QL2Ml_v-mkWbsNyh?usp=drive_link**
 
 Model intent dimuat otomatis oleh `ai-service` (variabel `MODEL_PATH`, default `artifacts/intent_model.joblib`). Jika mengunduh dari Drive, letakkan file pada lokasi di atas. File `.pkl` butuh `scikit-learn==1.9.1`; muat hanya file dari repo ini.
 
