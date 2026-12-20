@@ -18,7 +18,7 @@ Jadwal les saat ini dikelola manual lewat WhatsApp dan Google Sheets, sehingga b
 | --- | --- | --- | --- |
 | `frontend/` | Aplikasi web admin dan pengajar | React, Vite, Tailwind CSS, shadcn/ui, Axios | [README.md](frontend/README.md) |
 | `backend/` | REST API, penjadwalan, notifikasi | Node.js, Express, TypeScript, Prisma, PostgreSQL | [README.md](backend/README.md), [API_CONTRACT.md](backend/API_CONTRACT.md) |
-| `ai-service/` | Klasifikasi intent pesan dan ringkasan jadwal | Python, FastAPI, scikit-learn, OpenAI API | [README.md](ai-service/README.md), [README_ML_INTENT.md](ai-service/README_ML_INTENT.md) |
+| `ai-service/` | Klasifikasi intent pesan dan ringkasan jadwal | Python, FastAPI, scikit-learn, OpenAI API | [README.md](ai-service/README.md) |
 | `data-science/` | Pengolahan data, analisis, dasbor | pandas, scikit-learn, Streamlit | [README.md](data-science/README.md) |
 
 ## Model Machine Learning
